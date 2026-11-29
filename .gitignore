@@ -13,3 +13,7 @@ dist
 
 # oude build-uitvoer (lokaal, niet nodig in git)
 .next-ai-group-oud/
+.next.old-patrick/
+
+# tijdelijke research-/werkbestanden (lokaal)
+scratchpad/
