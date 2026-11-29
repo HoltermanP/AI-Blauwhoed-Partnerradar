@@ -1,6 +1,8 @@
 // Dashboard en startpagina: chatten en zoeken in partners én projecten (US-28), kerncijfers en openstaand werk, signalen
 // (US-06/21/28/32/33), matchkwaliteit (US-43), recente runs en wijzigingen (US-46). De details per onderwerp staan op hun
 // eigen pagina (datakwaliteit, verrijking, discovery); hier alleen de samenvatting met doorklik.
+// Rolafhankelijk: een gebruiker ziet projecten, partners en matching; een beheerder ziet daarnaast datakwaliteit,
+// verrijking, discovery/vrijgave, signalen, AI-verbruik en recente wijzigingen (alles achter het recht 'beheer').
 import Link from "next/link";
 import { huidigeGebruiker, heeftRecht } from "@/lib/auth";
 import { signalenVoor } from "@/lib/domain/signalen";
@@ -35,6 +37,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const { soort, q = "", web, vraag } = await searchParams;
   const [db, gebruiker] = await Promise.all([getDb(), huidigeGebruiker()]);
   const magBewerken = heeftRecht(gebruiker.rol, "bewerken");
+  // Beheerder-weergave: datakwaliteit, verrijking, discovery/vrijgave, signalen en AI-verbruik. Een gewone gebruiker
+  // ziet een opgeschoonde versie gericht op projecten, partners en matching.
+  const magBeheer = heeftRecht(gebruiker.rol, "beheer");
 
   const perStatus = (s: string) => db.partners.filter((p) => p.status === s).length;
   const openKandidaten = db.kandidaten.filter((k) => k.status === "nieuw").length;
@@ -86,9 +91,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         resultaten={q.trim() ? <DirecteResultaten db={db} q={q} /> : undefined}
       />
 
-      {verbruik.overschreden ? (
+      {magBeheer && verbruik.overschreden ? (
         <Melding soort="fout">AI-budget bereikt: {verbruik.bewerkingen} van {verbruik.budgetBewerkingen} bewerkingen deze maand (100%). Geplande verrijkingsrondes starten niet; chat en verrijking van één partner blijven werken. <Link href="/beheer/verbruik">AI-verbruik</Link></Melding>
-      ) : verbruik.waarschuwing ? (
+      ) : magBeheer && verbruik.waarschuwing ? (
         <Melding soort="waarschuwing">AI-verbruik boven 80%: {verbruik.bewerkingen} van {verbruik.budgetBewerkingen} bewerkingen deze maand. <Link href="/beheer/verbruik">AI-verbruik</Link></Melding>
       ) : null}
 
@@ -96,32 +101,41 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <div className="metriekRij">
         <Metriek waarde={perStatus("bekend") + perStatus("preferred")} label="Partners" sub={<Link href="/partners">{perStatus("preferred")} preferred · {perStatus("prospect")} prospects</Link>} />
         <Metriek waarde={db.projecten.length} label="Projecten" sub={<Link href="/projecten">{db.matchRuns.length} matchruns</Link>} />
-        <Metriek waarde={`${pctVan(verdeling.gevalideerd)}%`} label="Waarden gevalideerd" sub={<Link href="/datakwaliteit">{dataSign.length} datasignalen · {geenBronPartners} zonder bron</Link>} />
-        <Metriek waarde={openVoorstellen} label="Verrijkingsvoorstellen" sub={<Link href="/verrijking">Beoordelen</Link>} />
-        <Metriek waarde={openKandidaten} label="Nieuwe kandidaten" sub={<Link href="/discovery">Beoordelen</Link>} />
-        <Metriek waarde={openConcepten} label="Wacht op vrijgave" sub={<Link href="/vrijgave">Vrijgave</Link>} />
-        <Metriek waarde={<span style={{ color: kritiek ? "var(--red)" : undefined }}>{kritiek}</span>} label="Kritieke signalen" sub={<a href="#signalen">Bekijk</a>} />
-        <Metriek waarde={`${verbruik.bewerkingen}/${verbruik.budgetBewerkingen}`} label="AI-bewerkingen" sub={<Link href="/beheer/verbruik">{Math.round(verbruik.pct)}% van budget</Link>} />
+        {hitrate !== null ? (
+          <Metriek waarde={`${hitrate}%`} label="Top-3 hitrate" sub={<Link href="/projecten">matchkwaliteit</Link>} />
+        ) : null}
+        {magBeheer ? (
+          <>
+            <Metriek waarde={`${pctVan(verdeling.gevalideerd)}%`} label="Waarden gevalideerd" sub={<Link href="/datakwaliteit">{dataSign.length} datasignalen · {geenBronPartners} zonder bron</Link>} />
+            <Metriek waarde={openVoorstellen} label="Verrijkingsvoorstellen" sub={<Link href="/verrijking">Beoordelen</Link>} />
+            <Metriek waarde={openKandidaten} label="Nieuwe kandidaten" sub={<Link href="/discovery">Beoordelen</Link>} />
+            <Metriek waarde={openConcepten} label="Wacht op vrijgave" sub={<Link href="/vrijgave">Vrijgave</Link>} />
+            <Metriek waarde={<span style={{ color: kritiek ? "var(--red)" : undefined }}>{kritiek}</span>} label="Kritieke signalen" sub={<a href="#signalen">Bekijk</a>} />
+            <Metriek waarde={`${verbruik.bewerkingen}/${verbruik.budgetBewerkingen}`} label="AI-bewerkingen" sub={<Link href="/beheer/verbruik">{Math.round(verbruik.pct)}% van budget</Link>} />
+          </>
+        ) : null}
       </div>
 
       <div className="raster raster-zij">
         <div>
-          <Kaart
-            id="signalen"
-            titel={`Signalen (${signalen.length})`}
-            acties={
-              <nav className="soortFilter" aria-label="Filter signalen">
-                {SOORTEN.map((s) => (
-                  <Link key={s.id} href={s.id === "alle" ? "/dashboard" : `/dashboard?soort=${s.id}`} className={(soort ?? "alle") === s.id ? "active" : ""} scroll={false}>
-                    {s.label}
-                    <span>{s.id === "alle" ? alleSignalen.length : alleSignalen.filter((x) => x.soort === s.id).length}</span>
-                  </Link>
-                ))}
-              </nav>
-            }
-          >
-            <SignaalLijst signalen={signalen} />
-          </Kaart>
+          {magBeheer ? (
+            <Kaart
+              id="signalen"
+              titel={`Signalen (${signalen.length})`}
+              acties={
+                <nav className="soortFilter" aria-label="Filter signalen">
+                  {SOORTEN.map((s) => (
+                    <Link key={s.id} href={s.id === "alle" ? "/dashboard" : `/dashboard?soort=${s.id}`} className={(soort ?? "alle") === s.id ? "active" : ""} scroll={false}>
+                      {s.label}
+                      <span>{s.id === "alle" ? alleSignalen.length : alleSignalen.filter((x) => x.soort === s.id).length}</span>
+                    </Link>
+                  ))}
+                </nav>
+              }
+            >
+              <SignaalLijst signalen={signalen} />
+            </Kaart>
+          ) : null}
 
           <Kaart titel="Recente matchruns">
             {recenteRuns.length === 0 ? (
@@ -200,29 +214,31 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               </>
             )}
             <p className="muted klein-tekst" style={{ marginTop: 10 }}>
-              {runsZonderFeedback} van {db.matchRuns.length} matchruns zonder feedback. Gewichten bijstellen: <Link href="/beheer/gewichten">gewichtsprofielen</Link>.
+              {runsZonderFeedback} van {db.matchRuns.length} matchruns zonder feedback.{magBeheer ? <> Gewichten bijstellen: <Link href="/beheer/gewichten">gewichtsprofielen</Link>.</> : null}
             </p>
           </Kaart>
 
-          <Kaart titel="Recente wijzigingen" acties={<Link href="/beheer/audit">Volledige audit</Link>}>
-            {recenteAudit.length === 0 ? (
-              <p className="muted">Nog geen wijzigingen.</p>
-            ) : (
-              <ul className="lijst auditLijst">
-                {recenteAudit.map((a) => (
-                  <li key={a.id}>
-                    <small className="muted">
-                      {datumTijd(a.op)} · {a.door} <Badge>{a.gebruikersrol}</Badge>
-                    </small>
-                    <div>
-                      <b>{a.entiteit}</b> {a.entiteitId} — {a.actie}
-                      {a.details ? <span className="muted"> · {a.details}</span> : null}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Kaart>
+          {magBeheer ? (
+            <Kaart titel="Recente wijzigingen" acties={<Link href="/beheer/audit">Volledige audit</Link>}>
+              {recenteAudit.length === 0 ? (
+                <p className="muted">Nog geen wijzigingen.</p>
+              ) : (
+                <ul className="lijst auditLijst">
+                  {recenteAudit.map((a) => (
+                    <li key={a.id}>
+                      <small className="muted">
+                        {datumTijd(a.op)} · {a.door} <Badge>{a.gebruikersrol}</Badge>
+                      </small>
+                      <div>
+                        <b>{a.entiteit}</b> {a.entiteitId} — {a.actie}
+                        {a.details ? <span className="muted"> · {a.details}</span> : null}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Kaart>
+          ) : null}
 
         </div>
       </div>
