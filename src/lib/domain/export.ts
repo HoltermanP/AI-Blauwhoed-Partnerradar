@@ -5,7 +5,8 @@ import { totaalscore } from "./tevredenheid";
 import { basisveldVerificatie, VERIFICATIE_LABEL, verificatieVan } from "./verificatie";
 import { onderbouwKandidaat } from "./onderbouwing";
 import { STATUS_LABEL } from "../format";
-import type { Database, MatchRun } from "./types";
+import { effectieveFactoren } from "./derive";
+import type { Database, MatchRun, PartnerFactor } from "./types";
 
 function cel(v: unknown): string {
   const s = v === null || v === undefined ? "" : String(v);
@@ -151,4 +152,47 @@ export function matchRijen(run: MatchRun, db: Database) {
   );
   const uitsluitingen = run.resultaat.flatMap((r) => r.uitsluitingen.map((u) => ({ Rol: r.rol, Partner: u.partnerNaam, Soort: u.soort, Reden: u.reden })));
   return { kandidaten, criteria, uitsluitingen, toelichting: [{ Toelichting: MATCH_DISCLAIMER, Gestart: run.gestartOp, Door: run.door }] };
+}
+
+/** Eén waarde leesbaar voor een tabel of Excel-cel (geen herkomsttekst: die staat in de uitgebreide export). */
+function factorWaardeTekst(w: PartnerFactor["waarde"]): string | number {
+  if (Array.isArray(w)) return w.join(", ");
+  if (typeof w === "boolean") return w ? "Ja" : "Nee";
+  if (typeof w === "object" && w !== null) return `${w.min}–${w.max}`;
+  return w;
+}
+
+/**
+ * Tabel met alle marktpartijen en alle factoren als kolommen (één cel per marktpartij en factor; bij factoren met opties één
+ * kolom per optie). Gebruikt voor de tabelweergave in de app en de Excel-export. Afgeleide waarden doen mee.
+ */
+export function factorTabel(db: Database, metGearchiveerd = false) {
+  const kernkolommen = ["Marktpartij", "KVK", "Status", "Rollen", "Plaats", "Website", "Medewerkers"];
+  const kolommen: Array<{ naam: string; factorId: string; optieId?: string }> = [];
+  db.factoren.forEach((f) => {
+    const eenheid = f.schaal.soort === "getal" || f.schaal.soort === "bereik" ? (f.schaal.eenheid ? ` (${f.schaal.eenheid})` : "") : "";
+    if (f.opties?.length) f.opties.forEach((o) => kolommen.push({ naam: `${f.naam}: ${o.label}`, factorId: f.id, optieId: o.id }));
+    else kolommen.push({ naam: `${f.naam}${eenheid}`, factorId: f.id });
+  });
+  const nu = new Date();
+  const rijen = exportPartners(db, metGearchiveerd)
+    .sort((a, b) => a.naam.localeCompare(b.naam, "nl"))
+    .map((p) => {
+      const waarden = effectieveFactoren(p, db, nu);
+      const rij: Record<string, string | number> = {
+        Marktpartij: p.naam,
+        KVK: p.kvk,
+        Status: STATUS_LABEL[p.status],
+        Rollen: p.rollen.join(", "),
+        Plaats: p.vestigingsplaats,
+        Website: p.website ?? "",
+        Medewerkers: p.medewerkers ?? ""
+      };
+      kolommen.forEach((k) => {
+        const w = waarden.filter((x) => x.factorId === k.factorId && (k.optieId ? x.optieId === k.optieId : true));
+        rij[k.naam] = w.map((x) => factorWaardeTekst(x.waarde)).join(" | ");
+      });
+      return rij;
+    });
+  return { kolommen: [...kernkolommen, ...kolommen.map((k) => k.naam)], rijen };
 }

@@ -28,7 +28,7 @@ import { selecteerPartners, standaardSchema, teDraaienRonde, volgendeRonde } fro
 import type { AIBewerking } from "../src/lib/domain/types";
 import { leesBasisprofiel, sbiTekst } from "../src/lib/domain/kvk";
 import { bingDoelUrl, diagnoseTekst } from "../src/lib/domain/webzoek";
-import { MATCH_DISCLAIMER, matchRijen, waardenRijen } from "../src/lib/domain/export";
+import { MATCH_DISCLAIMER, factorTabel, matchRijen, waardenRijen } from "../src/lib/domain/export";
 import { regelOnderbouwingRol, regelVerbandAnalyse } from "../src/lib/domain/onderbouwing";
 import { controleerVerwijderen, pseudoniem, verwijderPartnerDefinitief, VERWIJDERD } from "../src/lib/domain/verwijderen";
 import { volledigeExportJson, volledigeExportTabellen } from "../src/lib/domain/volledigeExport";
@@ -826,6 +826,14 @@ check("OTAP database-aanduiding toont het Neon-endpoint", databaseAanduiding("po
     dbO.partners[0].certificaten.push({ id: "cx", type: "CO2-prestatieladder" as never, nummer: "1", geldigTot: "2027-01-01" });
     const uit = migreerV18(dbO);
     check("Migratie v18: verwijderde factor, waarde en CO2-certificaat weg", uit.factoren === 1 && uit.waarden === 1 && !dbO.factoren.some((f) => f.id === "co2_ladder") && !dbO.partners[0].factoren.some((f) => f.factorId === "co2_ladder") && !dbO.partners[0].certificaten.some((c) => (c.type as string) === "CO2-prestatieladder"), uit);
+  }
+
+  // Tabel en Excel met alle marktpartijen en alle factoren
+  {
+    const dbT = maakSeedDatabase();
+    const t = factorTabel(dbT);
+    check("Factorentabel: elke factor een kolom, elke zichtbare marktpartij een rij", dbT.factoren.filter((f) => !f.opties?.length).every((f) => t.kolommen.some((k) => k.startsWith(f.naam))) && t.rijen.length === dbT.partners.filter((p) => p.status !== "concept" && p.status !== "gearchiveerd").length && t.rijen.every((r) => t.kolommen.every((k) => k in r)));
+    check("Factorentabel: waarde van een marktpartij staat in de cel", t.rijen.some((r) => t.kolommen.slice(7).some((k) => r[k] !== "")));
   }
 
   // Discovery: alleen echte bouwpartners

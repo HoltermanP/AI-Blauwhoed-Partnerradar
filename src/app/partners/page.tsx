@@ -111,13 +111,17 @@ export default async function PartnersPagina({ searchParams }: { searchParams: P
           magBewerken ? (
             <>
               <PartnerImport magBewerken={magBewerken} />
+              <Knop href="/partners/factoren" variant="secundair">Tabel met alle factoren</Knop>
+              <Knop href="/api/export/partners?formaat=factoren" variant="secundair">Export alle factoren (Excel)</Knop>
               <Knop href="/api/export/partners?formaat=xlsx" variant="secundair">Export (Excel)</Knop>
               <Knop href="/api/export/partners" variant="secundair">Export (CSV)</Knop>
               <Knop href="/api/export/partners?formaat=pdf" variant="secundair">Export (PDF)</Knop>
               <Knop href="/partners/nieuw">Nieuwe marktpartij</Knop>
             </>
           ) : (
-            <><Knop href="/api/export/partners?formaat=xlsx" variant="secundair">Export (Excel)</Knop>
+            <><Knop href="/partners/factoren" variant="secundair">Tabel met alle factoren</Knop>
+              <Knop href="/api/export/partners?formaat=factoren" variant="secundair">Export alle factoren (Excel)</Knop>
+              <Knop href="/api/export/partners?formaat=xlsx" variant="secundair">Export (Excel)</Knop>
               <Knop href="/api/export/partners" variant="secundair">Export (CSV)</Knop><Knop href="/api/export/partners?formaat=pdf" variant="secundair">Export (PDF)</Knop></>
           )
         }
