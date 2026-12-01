@@ -21,7 +21,7 @@ function cert(id: string, type: Certificaat["type"], nummer: string, geldigTot: 
   return { id, type, nummer, geldigTot, niveau, geverifieerdOp };
 }
 
-function partner(p: Partial<Partner> & Pick<Partner, "id" | "naam" | "kvk" | "vestigingsplaats" | "rollen" | "omschrijving">): Marktpartij {
+function partner(p: Partial<Partner> & Pick<Partner, "id" | "naam" | "kvk" | "vestigingsplaats" | "rollen" | "omschrijving">): Partner {
   return {
     rechtsvorm: "B.V.",
     locatie: geocode(p.vestigingsplaats) ?? { lat: 52.1, lng: 5.3 },

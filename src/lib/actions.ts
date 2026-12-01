@@ -364,7 +364,7 @@ export async function importeerPartners(rijen: ImportRij[], bronnaam: string, br
     // Geocodeer vooraf (PDOK, met cache); onbekende plaats -> midden van Nederland met tag.
     const locaties = new Map<string, Geo | null>();
     for (const p of partners) if (p.plaats && !locaties.has(p.plaats)) locaties.set(p.plaats, (await geocodeer(p.plaats))?.locatie ?? null);
-    const uitkomst = await muteer(g, { entiteit: "partner", entiteitId: "import", actie: "marktpartijen geïmporteerd", details: `${bronnaam}: ${partners.length} organisaties` }, (db) => voegPartnersToe(db, marktpartijen, locaties, bronnaam, nieuwId, bron));
+    const uitkomst = await muteer(g, { entiteit: "partner", entiteitId: "import", actie: "marktpartijen geïmporteerd", details: `${bronnaam}: ${partners.length} organisaties` }, (db) => voegPartnersToe(db, partners, locaties, bronnaam, nieuwId, bron));
     uitkomst.gelezen = rijen.length;
     await slaNuOp();
     revalidatePath("/partners");

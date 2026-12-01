@@ -129,7 +129,7 @@ export function samenvattingVoor(kandidaat: DiscoveryCandidate, project?: Projec
  * US-54: een geaccepteerde kandidaat wordt een concept (niet direct een zichtbare prospect). Pas na vrijgave door een
  * beheerder telt hij mee. De samenvatting wordt de onderbouwing van het voorstel.
  */
-export function kandidaatNaarConcept(k: DiscoveryCandidate, door: string, nu = new Date(), herkomstSoort: "discovery" | "ai-aandraag" = "discovery"): Marktpartij {
+export function kandidaatNaarConcept(k: DiscoveryCandidate, door: string, nu = new Date(), herkomstSoort: "discovery" | "ai-aandraag" = "discovery"): Partner {
   const p = kandidaatNaarPartner(k, nu);
   p.status = "concept";
   p.statusReden = `${herkomstSoort === "discovery" ? "Discovery-kandidaat geaccepteerd" : "Door AI aangedragen"} (${k.bron}); wacht op vrijgave door een beheerder.`;
