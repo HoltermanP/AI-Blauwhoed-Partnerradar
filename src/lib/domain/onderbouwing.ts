@@ -42,7 +42,7 @@ export function onderbouwKandidaat(k: Kandidaat): { tekst: string; aandachtspunt
   if (zwak.length) zinnen.push(`Minder sterk is de marktpartij op ${lijst(zwak.map(criteriumZin))}.`);
   const treffers = k.semantischeTreffers.filter((t) => !t.startsWith("profiel gevoed door"));
   if (k.semantischeScore !== null && k.semantischeScore >= 25) zinnen.push(`Het profiel sluit inhoudelijk aan bij de projectomschrijving${treffers.length ? ` (onder meer ${lijst(treffers.slice(0, 4))})` : ""}.`);
-  if (k.afstandKm !== null && !k.criteria.some((c) => c.factorId === "reisafstand")) zinnen.push(`De vestiging ligt op ${k.afstandKm} km van de projectlocatie.`);
+  if (k.afstandKm !== null) zinnen.push(`De vestiging ligt op ${k.afstandKm} km van de projectlocatie.`);
   if (bekend.length) {
     const vg = k.verificatiegraad ?? 0;
     zinnen.push(

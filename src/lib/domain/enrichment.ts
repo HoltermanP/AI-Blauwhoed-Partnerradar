@@ -12,7 +12,6 @@ const REGELS: Regel[] = [
   { factorId: "mpg", veld: "MPG-score", patroon: /mpg[^0-9]{0,30}(0[.,]\d{1,2})/i, waarde: (m) => Number(m[1].replace(",", ".")), aantoonbaar: (_m, ctx) => /(berekening|nmd|gerealiseerd|opgeleverd|gemeten)/i.test(ctx), },
   { factorId: "beng", veld: "BENG-2", patroon: /beng[^0-9]{0,40}(\d{1,3})\s?kwh/i, waarde: (m) => Number(m[1]), aantoonbaar: (_m, ctx) => /(gemeten|opgeleverd|rapport)/i.test(ctx) },
   { factorId: "biobased", veld: "Aandeel biobased", patroon: /(\d{1,3})\s?%\s?(biobased|bio-based)/i, waarde: (m) => Number(m[1]), aantoonbaar: (_m, ctx) => /(berekening|materialenpaspoort|rapport)/i.test(ctx) },
-  { factorId: "co2_ladder", veld: "CO2-prestatieladder", patroon: /co2[- ]?prestatieladder[^0-9]{0,20}(niveau|trede)?\s?([1-5])/i, waarde: (m) => Number(m[2]), aantoonbaar: () => true },
   { factorId: "bouwsysteem", optieId: "houtbouw", veld: "Bouwsysteem: houtbouw", patroon: /(clt|kruislaaghout|houtskeletbouw|houtbouw|hsb)/i, waarde: () => 3, aantoonbaar: (_m, ctx) => /(opgeleverd|gerealiseerd|referentie)/i.test(ctx) },
   { factorId: "bouwsysteem", optieId: "prefab_beton", veld: "Bouwsysteem: prefab beton", patroon: /prefab\s?beton/i, waarde: () => 3, aantoonbaar: (_m, ctx) => /(opgeleverd|gerealiseerd|referentie)/i.test(ctx) },
   { factorId: "prefabricage", veld: "Prefabricagegraad", patroon: /(modulair|fabrieksmatig|prefab|industrieel bouwen)/i, waarde: () => 3, aantoonbaar: (_m, ctx) => /(\d{2,3}\s?%|fabriek)/i.test(ctx) },

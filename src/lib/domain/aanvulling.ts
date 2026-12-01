@@ -127,7 +127,6 @@ export function laadAanvulling(db: Database, locaties: Map<string, Geo | null>, 
       if (idx < 0) factoren.push(record);
       else if (typeof m.waarde === "number" && m.waarde > Number(factoren[idx].waarde)) factoren[idx] = record;
     });
-    if (a.medewerkers) factoren.push({ factorId: "organisatieomvang", waarde: a.medewerkers, bron: "web", betrouwbaarheid: 0.5, status: "voorgesteld", peildatum: AANVULLING.peildatum, bewijs: { soort: "url", ref: a.bronUrl, label: a.bronUrl } });
     const tags = [...(a.certificaten ?? []).map((c) => `certificaat:${c}`), ...(a.kenmerken ?? []), ...(a.blauwhoedRelatie ? ["blauwhoed-relatie"] : [])];
     const bestaand = (a.kvk && db.partners.find((p) => p.kvk === a.kvk)) || vindPartner(db, a.naam);
     if (bestaand) {

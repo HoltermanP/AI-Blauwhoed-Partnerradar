@@ -69,7 +69,7 @@ import { openstaandeEvaluaties } from "../src/lib/domain/evaluatieproces";
 import { teamCombinaties } from "../src/lib/domain/verbanden";
 import { bewezenTeams } from "../src/lib/domain/team";
 import { importeerProjecten } from "../src/lib/domain/projectimport";
-import { migreerV14, migreerV16 } from "../src/lib/domain/migratie";
+import { migreerV14, migreerV18, VERWIJDERDE_FACTOREN } from "../src/lib/domain/migratie";
 import { beoordeelRelevantie, isUitgeslotenDomein, zoektermenVoorProject } from "../src/lib/domain/relevantie";
 import { externeBedrijfsLinks } from "../src/lib/domain/webzoek";
 import { CATEGORIEEN, categorieVan } from "../src/lib/domain/kosten";
@@ -250,7 +250,7 @@ check("US-30 claims gesplitst", claims.aantoonbaar.length === 1 && claims.geclai
   oud.aiBewerkingen = [{ id: "x", soort: "verrijkingsronde", door: "s", op: "2026-08-01T00:00:00Z", aanroepen: [{ model: "claude-opus-5", doel: "d", invoerTokens: 1_000_000, uitvoerTokens: 0, kostenUsd: 5, op: "" } as unknown as AIBewerking["aanroepen"][number]], invoerTokens: 1_000_000, uitvoerTokens: 0, kostenUsd: 5 } as unknown as AIBewerking];
   migreerDatabase(oud, new Map());
   const i = oud.instellingen;
-  check("Migratie v11: budget, modellen, schema, registers en kosten in euro", i.aiBudget?.bewerkingenPerMaand === 750 && i.modellen?.extractie === "claude-haiku-4-5" && i.verrijkingsschema?.frequentie === "uit" && i.registerbronnen?.length === 3 && oud.aiBewerkingen[0].kostenEur === 2.5 && !("aiBudgetUsdPerMaand" in i));
+  check("Migratie v11: budget, modellen, schema, registers en kosten in euro", i.aiBudget?.bewerkingenPerMaand === 750 && i.modellen?.extractie === "claude-haiku-4-5" && i.verrijkingsschema?.frequentie === "uit" && i.registerbronnen?.length === 2 && oud.aiBewerkingen[0].kostenEur === 2.5 && !("aiBudgetUsdPerMaand" in i));
 }
 
 // US-56: verrijkingsschema — volgende ronde (Nederlandse tijd), omvang
@@ -591,11 +591,11 @@ const groepD = (async () => {
   const pr = JSON.parse(JSON.stringify(pw)) as typeof pw;
   pr.certificaten = [{ id: "c1", type: "VCA", nummer: "1", geldigTot: "2027-01-01" }, { id: "c2", type: "FSC", nummer: "2", geldigTot: "2027-01-01" }];
   check("US-62 echo van de zoekterm telt niet als vondst", !partnerInRegister(`Resultaten voor ${pr.naam}: geen certificaathouders`, pr, true) && partnerInRegister(`Resultaten voor ${pr.naam}: ${pr.naam} te Utrecht, geldig`, pr, true));
-  const uitk = await controleerRegisters(pr, [reg, { ...reg, id: "r2", naam: "FSC", url: "https://example.org/fsc?q={naam}", certificaat: "FSC" }, { ...reg, id: "r3", naam: "CO2", certificaat: "CO2-prestatieladder" }], async (url) => (url.includes("/fsc") ? `Zoekresultaten voor ${pr.naam}: geen resultaten` : `Zoekresultaten voor ${pr.naam}: ${pr.naam} te Utrecht`));
+  const uitk = await controleerRegisters(pr, [reg, { ...reg, id: "r2", naam: "FSC", url: "https://example.org/fsc?q={naam}", certificaat: "FSC" }, { ...reg, id: "r3", naam: "PEFC", certificaat: "PEFC" }], async (url) => (url.includes("/fsc") ? `Zoekresultaten voor ${pr.naam}: geen resultaten` : `Zoekresultaten voor ${pr.naam}: ${pr.naam} te Utrecht`));
   const bevestigen = verwerkRegisterUitkomsten(pr, uitk);
   const vca = pr.certificaten.find((c) => c.type === "VCA")!;
   const fsc = pr.certificaten.find((c) => c.type === "FSC")!;
-  check("US-62 vondst wordt een voorstel, nooit automatisch geverifieerd", vca.verificatie !== "geverifieerd" && vca.registerControle?.gevonden === true && bevestigen.map((u) => u.certificaat).sort().join() === "CO2-prestatieladder,VCA");
+  check("US-62 vondst wordt een voorstel, nooit automatisch geverifieerd", vca.verificatie !== "geverifieerd" && vca.registerControle?.gevonden === true && bevestigen.map((u) => u.certificaat).sort().join() === "PEFC,VCA");
   check("US-62 niet gevonden = blijft geclaimd", fsc.verificatie === "geclaimd" && fsc.registerControle?.gevonden === false);
   check("US-62 certificaat zonder geldigheid", certificaatStatus("").label === "geldigheid onbekend");
 })();
@@ -697,11 +697,11 @@ check("OTAP database-aanduiding toont het Neon-endpoint", databaseAanduiding("po
   const p0 = structuredClone(dbU.partners[0]);
   p0.factoren = [
     { factorId: "mpg", waarde: 0.7, bron: "web", betrouwbaarheid: 0.35, peildatum: new Date().toISOString().slice(0, 10), status: "voorgesteld" },
-    { factorId: "co2_ladder", waarde: 3, bron: "opgave", betrouwbaarheid: 0.6, peildatum: "2019-01-01", status: "gevalideerd", gevalideerdDoorRol: "gebruiker" }
+    { factorId: "biobased", waarde: 30, bron: "opgave", betrouwbaarheid: 0.6, peildatum: "2019-01-01", status: "gevalideerd", gevalideerdDoorRol: "gebruiker" }
   ];
   const sig = dataSignalen(dbU, [p0]);
   check("US-03 onbetrouwbare waarde gesignaleerd", sig.some((s) => s.soort === "onbetrouwbaar" && s.sleutel === "factor:mpg"), sig.map((s) => `${s.soort}:${s.sleutel}`));
-  check("US-03 verouderde waarde gesignaleerd (vervaltermijn)", sig.some((s) => s.soort === "verouderd" && s.sleutel === "factor:co2_ladder"));
+  check("US-03 verouderde waarde gesignaleerd (vervaltermijn)", sig.some((s) => s.soort === "verouderd" && s.sleutel === "factor:biobased"));
   check("US-03 ontbrekend verplicht veld gesignaleerd", sig.some((s) => s.soort === "ontbreekt"));
   check("US-03 filter op soort, type en veld", filterSignalen(sig, { soort: "onbetrouwbaar", rol: p0.rollen[0], veld: "factor:mpg" }).length === 1 && filterSignalen(sig, { rol: "houtbouwer" }).length === 0);
   const dbT = { ...dbU, instellingen: { ...dbU.instellingen, basisveldVerval: { website: 1 } } };
@@ -815,18 +815,17 @@ check("OTAP database-aanduiding toont het Neon-endpoint", databaseAanduiding("po
     check("Profielen: gewichten per rol tellen op tot 100 en zijn gelijk verdeeld", somKlopt && gelijk);
     check("gelijkeGewichten: 100 over 3 = 34/33/33", gelijkeGewichten([{ factorId: "a", gevraagd: 1, gewicht: 0 }, { factorId: "b", gevraagd: 1, gewicht: 0 }, { factorId: "c", gevraagd: 1, gewicht: 0 }]).map((e) => e.gewicht).join("/") === "34/33/33");
     const dbA = maakSeedDatabase();
-    const archief = ["fase_expertise", "welstand", "gevel", "signatuur", "natuurinclusief", "bim", "circulariteit", "bouwteam", "prijsniveau", "architectuurstijl", "max_projectomvang", "beschikbaarheid", "reisafstand", "organisatieomvang", "financiele_gezondheid", "afhankelijkheid", "uitsluiting", "co2_ladder", "levertijd"];
-    check("Factoren zonder grondslag staan gearchiveerd", archief.every((id) => dbA.factoren.find((f) => f.id === id)?.actief === false));
+    const verwijderd = VERWIJDERDE_FACTOREN;
+    check("Factoren zonder grondslag in het houtbouwoverzicht bestaan niet meer (afgeleide blijven)", verwijderd.every((id) => !dbA.factoren.some((f) => f.id === id)) && ["evaluatiescore", "kostenvastheid", "planningsbetrouwbaarheid", "afhankelijkheid"].every((id) => dbA.factoren.some((f) => f.id === id)));
     const gebruikt = new Set(GEWICHTSPROFIELEN.flatMap((pr) => Object.values(pr.perRol).flatMap((eisen) => eisen!.map((e) => e.factorId))));
-    check("Standaardprofielen gebruiken geen gearchiveerde factor", archief.every((id) => !gebruikt.has(id)));
-    // Oude database: alle factoren actief, profiel met oude gewichten (versie 1) en een door de beheerder aangepast profiel (versie 2)
+    check("Standaardprofielen gebruiken geen verwijderde factor", verwijderd.every((id) => !gebruikt.has(id)));
+    // Oude database met een verwijderde factor, waarde en CO2-certificaat
     const dbO = maakSeedDatabase();
-    dbO.factoren.forEach((f) => { f.actief = true; f.gearchiveerdOp = undefined; });
-    dbO.gewichtsprofielen[0].perRol.architect![0].gewicht = 55;
-    dbO.gewichtsprofielen[1].versie = 2;
-    dbO.gewichtsprofielen[1].perRol.architect![0].gewicht = 55;
-    const uit = migreerV16(dbO);
-    check("Migratie v16: factoren gearchiveerd, ongewijzigd profiel vervangen, aangepast profiel blijft", uit.gearchiveerd === archief.length && dbO.factoren.find((f) => f.id === "bim")?.actief === false && dbO.gewichtsprofielen[0].perRol.architect![0].gewicht !== 55 && dbO.gewichtsprofielen[1].perRol.architect![0].gewicht === 55, uit);
+    dbO.factoren.push({ ...dbO.factoren[0], id: "co2_ladder", naam: "CO2-prestatieladder" });
+    dbO.partners[0].factoren.push({ factorId: "co2_ladder", waarde: 3, bron: "opgave", betrouwbaarheid: 0.6, peildatum: "2026-01-01", status: "gevalideerd" });
+    dbO.partners[0].certificaten.push({ id: "cx", type: "CO2-prestatieladder" as never, nummer: "1", geldigTot: "2027-01-01" });
+    const uit = migreerV18(dbO);
+    check("Migratie v18: verwijderde factor, waarde en CO2-certificaat weg", uit.factoren === 1 && uit.waarden === 1 && !dbO.factoren.some((f) => f.id === "co2_ladder") && !dbO.partners[0].factoren.some((f) => f.factorId === "co2_ladder") && !dbO.partners[0].certificaten.some((c) => (c.type as string) === "CO2-prestatieladder"), uit);
   }
 
   // Discovery: alleen echte bouwpartners

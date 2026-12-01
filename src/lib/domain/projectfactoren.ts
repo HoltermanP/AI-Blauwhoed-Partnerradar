@@ -63,15 +63,11 @@ export function leidEisenAf(project: Project, factoren: Factor[], profielen: Gew
       // Projectomvang als harde bandbreedte-eis (gewicht 0, factor is hard)
       zet("projectomvang", undefined, project.woningen, 0);
 
-      // Bouwstijl -> architectuurstijl (ontwerpende rollen)
-      if (rol === "architect") zet("architectuurstijl", project.bouwstijl, 3, 15);
-
       // Prijssegment: ervaring met het (eerste) segment
       if (project.prijssegment[0] && rol !== "leverancier") zet("prijssegment", project.prijssegment[0], 2, 8);
 
-      // Duurzaamheidsambitie -> drempels op MPG/biobased/circulariteit
+      // Duurzaamheidsambitie -> drempels op MPG/biobased
       if (project.ambitieDuurzaamheid >= 4 && rol !== "installateur") {
-        zet("circulariteit", undefined, ambitieNiveau - 1, 10);
         if (project.ambitieDuurzaamheid === 5) zet("mpg", undefined, 0.5, 15);
       }
       if (project.ambitieDuurzaamheid >= 3 && rol === "installateur") zet("beng", undefined, project.ambitieDuurzaamheid >= 4 ? 25 : 35, 20);
@@ -81,12 +77,8 @@ export function leidEisenAf(project: Project, factoren: Factor[], profielen: Gew
       if (woord("houtbouw") && rol !== "installateur") zet("bouwsysteem", "houtbouw", 4, 25);
       if (woord("prefab") && (rol === "aannemer" || rol === "leverancier")) zet("prefabricage", undefined, 3, 10);
       if (woord("demontabel") && rol !== "installateur") zet("demontabel", undefined, 3, 10);
-      if (woord("natuurinclusief") && (rol === "architect" || rol === "adviseur")) zet("natuurinclusief", undefined, 3, 10);
-      if (woord("welstand") && rol === "architect") zet("welstand", undefined, 3, 15);
-      if (woord("bouwteam")) zet("bouwteam", undefined, 3, 8);
 
       // Werkgebied/afstand als gewogen factor voor uitvoerende rollen
-      if (rol === "aannemer" || rol === "installateur") zet("reisafstand", undefined, 60, 8);
 
       return { rol, eisen: normaliseer(basis, factoren), semantischGewicht: profiel.semantischGewicht, vrijeOmschrijving: project.omschrijving.slice(0, 200) };
     });
@@ -96,17 +88,14 @@ export function leidEisenAf(project: Project, factoren: Factor[], profielen: Gew
     if (heeft(k.factorId)) kenmerken.push(k);
   };
   kenmerk({ factorId: "projecttype", optieId: project.type, min: 2, label: `Ervaring met ${project.type} (≥2)` });
-  if (project.ambitieDuurzaamheid >= 4) kenmerk({ factorId: "circulariteit", min: ambitieNiveau - 2, label: `Circulariteit ≥${ambitieNiveau - 2}` });
   if (project.ambitieDuurzaamheid === 5) kenmerk({ factorId: "mpg", min: 0.5, label: "MPG ≤ 0,5" });
   if (woorden.has("houtbouw")) kenmerk({ factorId: "bouwsysteem", optieId: "houtbouw", min: 3, label: "Houtbouw ≥3" });
   if (woorden.has("demontabel")) kenmerk({ factorId: "demontabel", min: 3, label: "Demontabel ≥3" });
   if (woorden.has("prefab")) kenmerk({ factorId: "prefabricage", min: 3, label: "Prefabricage ≥3" });
-  if (woorden.has("welstand")) kenmerk({ factorId: "welstand", min: 3, label: "Welstandservaring ≥3" });
-  if (woorden.has("natuurinclusief")) kenmerk({ factorId: "natuurinclusief", min: 3, label: "Natuurinclusief ≥3" });
 
-  toelichting.push(`Projecttype '${project.type}' en omvang ${project.woningen} woningen zijn als eis gezet; bouwstijl '${project.bouwstijl}' voor de architect.`);
+  toelichting.push(`Projecttype '${project.type}' en omvang ${project.woningen} woningen zijn als eis gezet.`);
   if (project.ambitieDuurzaamheid >= 4) toelichting.push(`Duurzaamheidsambitie ${project.ambitieDuurzaamheid}/5 vertaald naar drempels op ${project.ambitieDuurzaamheid === 5 ? "MPG (≤ 0,5) en " : ""}BENG.`);
-  const gevonden = ["houtbouw", "prefab", "demontabel", "natuurinclusief", "welstand", "bouwteam"].filter((w) => woorden.has(w));
+  const gevonden = ["houtbouw", "prefab", "demontabel"].filter((w) => woorden.has(w));
   if (gevonden.length) toelichting.push(`Uit de omschrijving herkend: ${gevonden.join(", ")}.`);
   toelichting.push("Gewichten zijn per rol herverdeeld tot 100%. Controleer en pas aan voordat u opslaat.");
 

@@ -174,7 +174,7 @@ export function hardeFilters(partner: Partner, eis: ProjectRequirement, ctx: Mat
   // sluit pas uit bij meer dan het dubbele; daarbinnen alleen een waarschuwing, want de grens is dan niet echt bekend.
   const afstand = afstandKm(partner.locatie, project.locatie);
   const werkgebiedIsStandaard = partner.werkgebiedKm === IMPORT_STANDAARD_WERKGEBIED_KM;
-  if (afstand > (werkgebiedIsStandaard ? partner.werkgebiedKm * 2 : partner.werkgebiedKm)) return u("regio", `Projectlocatie ligt ${afstand} km van de vestiging, buiten werkgebied van ${partner.werkgebiedKm} km${werkgebiedIsStandaard ? " (standaardwaarde, ruim overschreden)" : ""}.`, "reisafstand");
+  if (afstand > (werkgebiedIsStandaard ? partner.werkgebiedKm * 2 : partner.werkgebiedKm)) return u("regio", `Projectlocatie ligt ${afstand} km van de vestiging, buiten werkgebied van ${partner.werkgebiedKm} km${werkgebiedIsStandaard ? " (standaardwaarde, ruim overschreden)" : ""}.`);
   if (afstand > partner.werkgebiedKm) waarschuwingen?.push(`Projectlocatie ligt ${afstand} km van de vestiging; het werkgebied (${partner.werkgebiedKm} km) is een standaardwaarde en niet vastgesteld, daarom niet uitgesloten.`);
 
   // Capaciteit: projectomvang binnen bandbreedte. Opgave (typische omvang) en historie worden samengevoegd tot één band met marge;
@@ -197,15 +197,15 @@ export function hardeFilters(partner: Partner, eis: ProjectRequirement, ctx: Mat
   if (partner.maxGelijktijdigeProjecten) {
     const belasting = huidigeBelasting(partner, ctx.db, nu);
     if (belasting.aantal >= partner.maxGelijktijdigeProjecten)
-      return u("capaciteit", `Draait al ${belasting.aantal} project(en), maximum gelijktijdig is ${partner.maxGelijktijdigeProjecten}.`, "max_projectomvang");
+      return u("capaciteit", `Draait al ${belasting.aantal} project(en), maximum gelijktijdig is ${partner.maxGelijktijdigeProjecten}.`);
   }
 
   // Beschikbaarheid in projectperiode
   const nietBeschikbaar = partner.beschikbaarheid.find((b) => !b.beschikbaar && periodeOverlapt(b, { van: project.planning.start, tot: project.planning.eind }));
-  if (nietBeschikbaar) return u("beschikbaarheid", `Niet beschikbaar ${nietBeschikbaar.van} t/m ${nietBeschikbaar.tot}${nietBeschikbaar.toelichting ? ` (${nietBeschikbaar.toelichting})` : ""}.`, "beschikbaarheid");
+  if (nietBeschikbaar) return u("beschikbaarheid", `Niet beschikbaar ${nietBeschikbaar.van} t/m ${nietBeschikbaar.tot}${nietBeschikbaar.toelichting ? ` (${nietBeschikbaar.toelichting})` : ""}.`);
 
   // Financiële gezondheid
-  if (partner.financieel?.risicoklasse === "hoog") return u("factor", `Financieel risico hoog: ${partner.financieel.toelichting ?? "zie kerncijfers"}.`, "financiele_gezondheid");
+  if (partner.financieel?.risicoklasse === "hoog") return u("factor", `Financieel risico hoog: ${partner.financieel.toelichting ?? "zie kerncijfers"}.`);
 
   // Harde factoren en minimumeisen uit het projectprofiel
   for (const e of eis.eisen) {
@@ -220,8 +220,7 @@ export function hardeFilters(partner: Partner, eis: ProjectRequirement, ctx: Mat
     if (!pf) continue;
     const { fit } = fitVoor(factor, e.gevraagd, pf.waarde);
     if (fit < 1) {
-      const soort = factor.id === "co2_ladder" || factor.id === "uitsluiting" ? "certificaat" : "factor";
-      return u(soort, `Voldoet niet aan ${e.minimumeis ? "minimumeis" : "harde eis"} '${factor.naam}': ${JSON.stringify(pf.waarde)} versus gevraagd ${JSON.stringify(e.gevraagd)}.`, factor.id);
+      return u("factor", `Voldoet niet aan ${e.minimumeis ? "minimumeis" : "harde eis"} '${factor.naam}': ${JSON.stringify(pf.waarde)} versus gevraagd ${JSON.stringify(e.gevraagd)}.`, factor.id);
     }
   }
   return null;
@@ -235,7 +234,6 @@ export function gewogenScore(partner: Partner, eis: ProjectRequirement, ctx: Mat
   let totaalGewicht = 0;
   let geverifieerdGewicht = 0;
 
-  const verlopenCerts = partner.certificaten.filter((c) => new Date(c.geldigTot) < nu).map((c) => c.type);
 
   eis.eisen.forEach((e) => {
     const factor = ctx.db.factoren.find((f) => f.id === e.factorId);
@@ -245,15 +243,6 @@ export function gewogenScore(partner: Partner, eis: ProjectRequirement, ctx: Mat
     const naam = optieLabel ? `${factor.naam}: ${optieLabel}` : factor.naam;
 
     let pf = zoekWaarde(factoren, e);
-    // Reisafstand komt uit geometrie, niet uit een vastgelegde waarde.
-    if (factor.id === "reisafstand") {
-      pf = { factorId: "reisafstand", waarde: afstandKm(partner.locatie, ctx.project.locatie), bron: "projecthistorie", betrouwbaarheid: 1, peildatum: nu.toISOString().slice(0, 10), afgeleid: true };
-    }
-    if (factor.id === "organisatieomvang" && !pf && partner.medewerkers) {
-      pf = { factorId: "organisatieomvang", waarde: partner.medewerkers, bron: "opgave", betrouwbaarheid: 0.7, peildatum: partner.bijgewerktOp.slice(0, 10) };
-    }
-    // Verlopen certificaat telt niet mee (US-06)
-    if (pf && pf.bron === "certificaat" && factor.id === "co2_ladder" && verlopenCerts.includes("CO2-prestatieladder") && !partner.certificaten.some((c) => c.type === "CO2-prestatieladder" && new Date(c.geldigTot) >= nu)) pf = undefined;
 
     if (!pf) {
       criteria.push({ factorId: factor.id, factorNaam: naam, optieId: e.optieId, gevraagd: e.gevraagd, fit: null, gewicht: e.gewicht, effectiefGewicht: 0, bijdrage: 0, toelichting: "Geen waarde bekend; telt niet mee (gewicht herverdeeld)." });

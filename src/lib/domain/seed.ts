@@ -66,17 +66,11 @@ export const SEED_PARTNERS: Partner[] = [
       f("mpg", 0.48, "projecthistorie", undefined, { bewijs: { soort: "document", ref: "nmd-2025-vathorst", label: "NMD-berekening Houtwijk Vathorst" }, betrouwbaarheid: 0.9 }),
       f("beng", 28, "projecthistorie", undefined, { betrouwbaarheid: 0.85 }),
       f("biobased", 55, "projecthistorie", undefined, { betrouwbaarheid: 0.85 }),
-      f("circulariteit", 4),
-      f("natuurinclusief", 3),
-      f("bouwteam", 5),
-      f("bim", 4),
       f("contractvorm", 5, "opgave", "bouwteam"),
       f("contractvorm", 3, "opgave", "design_build"),
-      f("prijsniveau", 104),
-      f("conceptbouw", 4),
-      f("gevel", 4)
+      f("conceptbouw", 4)
     ],
-    certificaten: [cert("c1", "ISO 9001", "NL-9001-4471", "2027-05-01", undefined, "2025-05-02"), cert("c2", "CO2-prestatieladder", "CO2-5-0921", "2026-10-15", 5, "2025-10-16"), cert("c3", "VCA", "VCA-88213", "2028-01-01"), cert("c4", "FSC", "FSC-C12345", "2027-03-01")],
+    certificaten: [cert("c1", "ISO 9001", "NL-9001-4471", "2027-05-01", undefined, "2025-05-02"), cert("c3", "VCA", "VCA-88213", "2028-01-01"), cert("c4", "FSC", "FSC-C12345", "2027-03-01")],
     contactpersonen: [{ id: "cp1", naam: "R. de Groot", functie: "Commercieel directeur", email: "r.degroot@example.org", grondslag: "overeenkomst", vastgelegdOp: "2024-02-01", bewaartermijnMaanden: 60 }],
     kwalificatie: [
       { item: "verzekering", afgevinkt: true, door: "Inkoper", op: "2025-06-01" },
@@ -113,16 +107,10 @@ export const SEED_PARTNERS: Partner[] = [
       f("mpg", 0.78, "projecthistorie", undefined, { betrouwbaarheid: 0.85 }),
       f("beng", 35, "projecthistorie", undefined, { betrouwbaarheid: 0.8 }),
       f("biobased", 8),
-      f("circulariteit", 2),
-      f("bouwteam", 4),
-      f("bim", 5),
       f("contractvorm", 5, "opgave", "uav_gc"),
-      f("contractvorm", 4, "opgave", "bouwteam"),
-      f("prijsniveau", 98),
-      f("gevel", 4),
-      f("welstand", 2)
+      f("contractvorm", 4, "opgave", "bouwteam")
     ],
-    certificaten: [cert("c5", "ISO 9001", "NL-9001-1120", "2026-09-20", undefined, "2024-09-21"), cert("c6", "ISO 14001", "NL-14001-330", "2027-01-01"), cert("c7", "CO2-prestatieladder", "CO2-3-1180", "2027-06-01", 3, "2025-06-02"), cert("c8", "VCA", "VCA-30012", "2027-11-01")],
+    certificaten: [cert("c5", "ISO 9001", "NL-9001-1120", "2026-09-20", undefined, "2024-09-21"), cert("c6", "ISO 14001", "NL-14001-330", "2027-01-01"), cert("c8", "VCA", "VCA-30012", "2027-11-01")],
     contactpersonen: [{ id: "cp2", naam: "M. Jansen", functie: "Accountmanager", grondslag: "overeenkomst", vastgelegdOp: "2023-05-12", bewaartermijnMaanden: 60 }],
     kwalificatie: [
       { item: "verzekering", afgevinkt: true, door: "Inkoper", op: "2025-02-01" },
@@ -150,8 +138,8 @@ export const SEED_PARTNERS: Partner[] = [
     medewerkers: 35,
     maxGelijktijdigeProjecten: 2,
     typischeProjectomvang: { min: 8, max: 45 },
-    factoren: [f("bouwsysteem", 5, "opgave", "traditioneel"), f("bouwsysteem", 2, "opgave", "houtbouw"), f("prefabricage", 2), f("conceptbouw", 2), f("bouwteam", 3), f("bim", 2), f("prijsniveau", 94), f("contractvorm", 4, "opgave", "bouwteam"), f("gevel", 4)],
-    certificaten: [cert("c9", "VCA", "VCA-77120", "2026-09-10"), cert("c10", "CO2-prestatieladder", "CO2-3-7710", "2026-06-01", 3)],
+    factoren: [f("bouwsysteem", 5, "opgave", "traditioneel"), f("bouwsysteem", 2, "opgave", "houtbouw"), f("prefabricage", 2), f("conceptbouw", 2), f("contractvorm", 4, "opgave", "bouwteam")],
+    certificaten: [cert("c9", "VCA", "VCA-77120", "2026-09-10")],
     financieel: { boekjaar: 2025, omzet: 9_000_000, omzetVorigJaar: 12_500_000, eigenVermogen: 600_000, solvabiliteit: 18, laatsteDeponering: "2025-03-15", betalingsgedrag: "matig", risicoklasse: "midden", toelichting: "Omzetdaling 28% en late deponering 2025; solvabiliteit onder 20%." },
     beschikbaarheid: [{ van: "2026-09-01", tot: "2027-03-31", beschikbaar: false, toelichting: "Volledig bezet op Kernhem fase 3" }],
     tags: ["grondgebonden", "dorps", "crediteur:CR-1003"]
@@ -171,7 +159,7 @@ export const SEED_PARTNERS: Partner[] = [
     omzet: 30_000_000,
     medewerkers: 110,
     typischeProjectomvang: { min: 40, max: 200 },
-    factoren: [f("bouwsysteem", 5, "opgave", "prefab_beton"), f("prefabricage", 4), f("bim", 3)],
+    factoren: [f("bouwsysteem", 5, "opgave", "prefab_beton"), f("prefabricage", 4)],
     certificaten: [cert("c11", "VCA", "VCA-11223", "2027-02-01")],
     tags: ["crediteur:CR-1004"]
   }),
@@ -192,23 +180,11 @@ export const SEED_PARTNERS: Partner[] = [
     maxGelijktijdigeProjecten: 8,
     typischeProjectomvang: { min: 15, max: 200 },
     factoren: [
-      f("architectuurstijl", 5, "opgave", "modern"),
-      f("architectuurstijl", 4, "opgave", "dorps"),
-      f("architectuurstijl", 2, "opgave", "hoogstedelijk"),
-      f("welstand", 4),
       f("conceptbouw", 4),
-      f("signatuur", "Warme houten gevels, natuurlijke materialen, collectieve tuinen, veel daglicht; biobased en circulair ontwerpen met demontabele details."),
       f("bouwsysteem", 5, "opgave", "houtbouw"),
       f("mpg", 0.5, "projecthistorie", undefined, { betrouwbaarheid: 0.85 }),
       f("biobased", 50, "projecthistorie", undefined, { betrouwbaarheid: 0.8 }),
-      f("circulariteit", 4),
-      f("natuurinclusief", 5),
-      f("demontabel", 4),
-      f("bim", 4),
-      f("bouwteam", 4),
-      f("gevel", 5),
-      f("fase_expertise", 5, "opgave", "planvorming"),
-      f("fase_expertise", 4, "opgave", "initiatief")
+      f("demontabel", 4)
     ],
     certificaten: [cert("c12", "BREEAM-expertise", "BRE-EXP-2201", "2027-12-31", undefined, "2025-01-10")],
     kwalificatie: [
@@ -236,21 +212,10 @@ export const SEED_PARTNERS: Partner[] = [
     medewerkers: 45,
     typischeProjectomvang: { min: 60, max: 500 },
     factoren: [
-      f("architectuurstijl", 5, "opgave", "hoogstedelijk"),
-      f("architectuurstijl", 5, "opgave", "modern"),
-      f("architectuurstijl", 4, "opgave", "industrieel"),
-      f("welstand", 3),
-      f("signatuur", "Strakke, hoogstedelijke torens met expressieve plinten; glas, staal en beton; parametrische gevelpatronen."),
       f("bouwsysteem", 4, "opgave", "prefab_beton"),
       f("bouwsysteem", 2, "opgave", "houtbouw"),
       f("mpg", 0.72, "projecthistorie", undefined, { betrouwbaarheid: 0.8 }),
-      f("circulariteit", 2),
-      f("natuurinclusief", 2),
-      f("bim", 5),
-      f("bouwteam", 3),
-      f("conceptbouw", 1),
-      f("gevel", 4),
-      f("fase_expertise", 5, "opgave", "planvorming")
+      f("conceptbouw", 1)
     ],
     financieel: { boekjaar: 2025, omzet: 6_800_000, omzetVorigJaar: 6_900_000, eigenVermogen: 1_900_000, solvabiliteit: 40, laatsteDeponering: "2026-02-15", betalingsgedrag: "goed", risicoklasse: "laag" },
     tags: ["hoogbouw", "crediteur:CR-2002"]
@@ -268,15 +233,8 @@ export const SEED_PARTNERS: Partner[] = [
     medewerkers: 14,
     typischeProjectomvang: { min: 10, max: 150 },
     factoren: [
-      f("architectuurstijl", 5, "opgave", "traditioneel"),
-      f("architectuurstijl", 5, "opgave", "dorps"),
-      f("welstand", 5),
       f("conceptbouw", 5),
-      f("signatuur", "Jaren-30 en dorpse referenties, baksteen en keramische pannen, herhaalbare woningconcepten."),
-      f("bouwsysteem", 3, "opgave", "traditioneel"),
-      f("bim", 3),
-      f("bouwteam", 3),
-      f("gevel", 4)
+      f("bouwsysteem", 3, "opgave", "traditioneel")
     ],
     financieel: { boekjaar: 2025, omzet: 2_100_000, solvabiliteit: 35, laatsteDeponering: "2026-01-20", betalingsgedrag: "goed", risicoklasse: "laag" },
     tags: ["dorps", "concept", "crediteur:CR-2003"]
@@ -296,8 +254,8 @@ export const SEED_PARTNERS: Partner[] = [
     medewerkers: 150,
     maxGelijktijdigeProjecten: 12,
     typischeProjectomvang: { min: 20, max: 300 },
-    factoren: [f("beng", 24, "projecthistorie", undefined, { betrouwbaarheid: 0.9, bewijs: { soort: "document", ref: "beng-meting-vathorst", label: "BENG-meetrapport Houtwijk Vathorst" } }), f("bim", 4), f("bouwsysteem", 4, "opgave", "houtbouw"), f("bouwsysteem", 4, "opgave", "prefab_beton"), f("prefabricage", 4), f("bouwteam", 4), f("prijsniveau", 102), f("contractvorm", 4, "opgave", "bouwteam")],
-    certificaten: [cert("c13", "ISO 9001", "NL-9001-8830", "2027-08-01"), cert("c14", "VCA", "VCA-55901", "2026-11-05"), cert("c15", "CO2-prestatieladder", "CO2-4-2201", "2027-02-01", 4, "2025-02-02")],
+    factoren: [f("beng", 24, "projecthistorie", undefined, { betrouwbaarheid: 0.9, bewijs: { soort: "document", ref: "beng-meting-vathorst", label: "BENG-meetrapport Houtwijk Vathorst" } }), f("bouwsysteem", 4, "opgave", "houtbouw"), f("bouwsysteem", 4, "opgave", "prefab_beton"), f("prefabricage", 4), f("contractvorm", 4, "opgave", "bouwteam")],
+    certificaten: [cert("c13", "ISO 9001", "NL-9001-8830", "2027-08-01"), cert("c14", "VCA", "VCA-55901", "2026-11-05")],
     kwalificatie: [
       { item: "verzekering", afgevinkt: true, door: "Inkoper", op: "2025-04-01" },
       { item: "kam", afgevinkt: true, door: "Inkoper", op: "2025-04-01" },
@@ -321,7 +279,7 @@ export const SEED_PARTNERS: Partner[] = [
     omzet: 11_000_000,
     medewerkers: 48,
     typischeProjectomvang: { min: 10, max: 120 },
-    factoren: [f("beng", 33), f("bim", 2), f("prijsniveau", 92), f("bouwteam", 2), f("bouwsysteem", 3, "opgave", "traditioneel")],
+    factoren: [f("beng", 33), f("bouwsysteem", 3, "opgave", "traditioneel")],
     certificaten: [cert("c16", "VCA", "VCA-61004", "2026-09-25")],
     financieel: { boekjaar: 2025, omzet: 11_000_000, solvabiliteit: 27, laatsteDeponering: "2026-06-01", betalingsgedrag: "goed", risicoklasse: "laag" },
     tags: ["crediteur:CR-3002"]
@@ -338,7 +296,7 @@ export const SEED_PARTNERS: Partner[] = [
     omzet: 2_800_000,
     medewerkers: 19,
     typischeProjectomvang: { min: 10, max: 500 },
-    factoren: [f("mpg", 0.45, "projecthistorie", undefined, { betrouwbaarheid: 0.85 }), f("circulariteit", 5), f("bouwsysteem", 4, "opgave", "houtbouw"), f("biobased", 45), f("fase_expertise", 5, "opgave", "initiatief"), f("fase_expertise", 5, "opgave", "planvorming"), f("bim", 3), f("bouwteam", 4), f("natuurinclusief", 3)],
+    factoren: [f("mpg", 0.45, "projecthistorie", undefined, { betrouwbaarheid: 0.85 }), f("bouwsysteem", 4, "opgave", "houtbouw"), f("biobased", 45)],
     certificaten: [cert("c17", "BREEAM-expertise", "BRE-EXP-1188", "2026-12-31")],
     financieel: { boekjaar: 2025, omzet: 2_800_000, solvabiliteit: 50, laatsteDeponering: "2026-02-01", betalingsgedrag: "goed", risicoklasse: "laag" },
     tags: ["mpg", "circulair", "crediteur:CR-4001"]
@@ -355,7 +313,7 @@ export const SEED_PARTNERS: Partner[] = [
     omzet: 5_200_000,
     medewerkers: 40,
     typischeProjectomvang: { min: 20, max: 500 },
-    factoren: [f("bouwsysteem", 5, "opgave", "prefab_beton"), f("bouwsysteem", 4, "opgave", "houtbouw"), f("bim", 5), f("fase_expertise", 5, "opgave", "planvorming"), f("fase_expertise", 4, "opgave", "realisatie"), f("bouwteam", 4)],
+    factoren: [f("bouwsysteem", 5, "opgave", "prefab_beton"), f("bouwsysteem", 4, "opgave", "houtbouw")],
     financieel: { boekjaar: 2025, omzet: 5_200_000, solvabiliteit: 42, laatsteDeponering: "2026-03-10", betalingsgedrag: "goed", risicoklasse: "laag" },
     tags: ["constructie", "crediteur:CR-4002"]
   }),
@@ -371,7 +329,7 @@ export const SEED_PARTNERS: Partner[] = [
     omzet: 18_000_000,
     medewerkers: 85,
     typischeProjectomvang: { min: 20, max: 300 },
-    factoren: [f("bouwsysteem", 5, "opgave", "houtbouw"), f("prefabricage", 5), f("demontabel", 5), f("biobased", 60), f("circulariteit", 4), f("gevel", 5), f("bim", 4), f("prijsniveau", 106)],
+    factoren: [f("bouwsysteem", 5, "opgave", "houtbouw"), f("prefabricage", 5), f("demontabel", 5), f("biobased", 60)],
     certificaten: [cert("c18", "FSC", "FSC-C55522", "2027-09-01"), cert("c19", "KOMO", "KOMO-77-119", "2026-09-05")],
     financieel: { boekjaar: 2025, omzet: 18_000_000, omzetVorigJaar: 15_000_000, solvabiliteit: 29, laatsteDeponering: "2026-05-01", betalingsgedrag: "goed", risicoklasse: "laag" },
     tags: ["gevel", "crediteur:CR-5001"]
@@ -388,8 +346,8 @@ export const SEED_PARTNERS: Partner[] = [
     omzet: 40_000_000,
     medewerkers: 160,
     typischeProjectomvang: { min: 40, max: 600 },
-    factoren: [f("bouwsysteem", 5, "opgave", "prefab_beton"), f("prefabricage", 5), f("demontabel", 2), f("mpg", 0.85), f("bim", 4), f("prijsniveau", 97)],
-    certificaten: [cert("c20", "KOMO", "KOMO-12-880", "2027-04-01"), cert("c21", "CO2-prestatieladder", "CO2-3-5540", "2026-04-01", 3)],
+    factoren: [f("bouwsysteem", 5, "opgave", "prefab_beton"), f("prefabricage", 5), f("demontabel", 2), f("mpg", 0.85)],
+    certificaten: [cert("c20", "KOMO", "KOMO-12-880", "2027-04-01")],
     financieel: { boekjaar: 2025, omzet: 40_000_000, solvabiliteit: 26, laatsteDeponering: "2026-06-15", betalingsgedrag: "matig", risicoklasse: "midden", toelichting: "Betalingsgedrag richting onderaannemers matig volgens kredietrapport." },
     tags: ["prefab beton", "crediteur:CR-5002"]
   }),
@@ -424,7 +382,7 @@ export const SEED_PARTNERS: Partner[] = [
     omzet: 25_000_000,
     medewerkers: 30,
     typischeProjectomvang: { min: 100, max: 1000 },
-    factoren: [f("contractvorm", 5, "opgave", "alliantie"), f("fase_expertise", 5, "opgave", "initiatief"), f("bouwteam", 4)],
+    factoren: [f("contractvorm", 5, "opgave", "alliantie")],
     financieel: { boekjaar: 2025, omzet: 25_000_000, solvabiliteit: 35, laatsteDeponering: "2026-03-01", betalingsgedrag: "goed", risicoklasse: "laag" },
     tags: ["crediteur:CR-6001"]
   })

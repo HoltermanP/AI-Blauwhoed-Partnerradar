@@ -211,33 +211,6 @@ export function leidFactorenAf(partner: Partner, db: Pick<Database, "engagements
     }
   }
 
-  // CO2-prestatieladder uit geldig certificaat (bron certificaat)
-  const co2 = partner.certificaten.find((c) => c.type === "CO2-prestatieladder" && new Date(c.geldigTot) >= nu);
-  if (co2?.niveau) {
-    factoren.push({
-      factorId: "co2_ladder",
-      waarde: co2.niveau,
-      bron: "certificaat",
-      betrouwbaarheid: BRON_BETROUWBAARHEID.certificaat,
-      bewijs: { soort: "certificaat", ref: co2.id, label: `CO2-prestatieladder ${co2.nummer}` },
-      peildatum,
-      afgeleid: true
-    });
-  }
-
-  // Financiële gezondheid -> risicoklasse
-  if (partner.financieel?.risicoklasse) {
-    factoren.push({
-      factorId: "financiele_gezondheid",
-      waarde: partner.financieel.risicoklasse,
-      bron: "opgave",
-      betrouwbaarheid: BRON_BETROUWBAARHEID.opgave,
-      peildatum,
-      afgeleid: true,
-      toelichting: partner.financieel.toelichting
-    });
-  }
-
   return {
     factoren,
     statistieken: {

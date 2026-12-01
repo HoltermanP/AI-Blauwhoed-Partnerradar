@@ -69,7 +69,7 @@ export default async function FactorenPagina() {
       <PaginaKop
         eyebrow="Factoren"
         titel="Waarop we marktpartijen beoordelen"
-        intro="Een factor is één kenmerk van een marktpartij waar Blauwhoed op let bij het kiezen van een bouwpartner, zoals ‘ervaring met houtbouw’, ‘op tijd opleveren’ of ‘CO₂-prestatieladder’. Hieronder lees je waarvoor de app factoren gebruikt en wat elke factor betekent."
+        intro="Een factor is één kenmerk van een marktpartij waar Blauwhoed op let bij het kiezen van een bouwpartner, zoals ‘ervaring met houtbouw’, ‘op tijd opleveren’ of ‘biobased-percentage’. Hieronder lees je waarvoor de app factoren gebruikt en wat elke factor betekent."
         acties={heeftRecht(gebruiker.rol, "beheer") ? <Knop href="/beheer/factoren" variant="secundair">Factoren beheren</Knop> : null}
       />
 

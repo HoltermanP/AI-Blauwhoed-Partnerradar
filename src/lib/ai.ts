@@ -149,7 +149,7 @@ export async function aiFactorExtractie(naam: string, tekst: string, factoren: F
     .join("\n");
   const r = await jsonAntwoord<{ voorstellen: AIFactorVoorstel[] }>(
     "extractie",
-    "Je bepaalt kenmerken van een bouwpartner uit openbare tekst volgens een vaste taxonomie. Het citaat is altijd de letterlijke tekst waarop je de waarde baseert (bijv. 'CO2-prestatieladder niveau 5', 'MPG 0,6'). De onderbouwing legt in één zin (maximaal 25 woorden) uit waarom deze waarde. Baseer je alleen op concrete aanwijzingen in de tekst, nooit op algemene kennis of op de bedrijfsnaam; zonder aanwijzing laat je het kenmerk weg (het veld wordt dan gemarkeerd als 'geen betrouwbare bron'). 'aantoonbaar' is true alleen bij certificaat, meting, berekening of concreet opgeleverd project; marketingtaal is niet aantoonbaar. Niveau-schalen zijn 0–5 (3 = aantoonbare ervaring, 4–5 = specialisme). Schrijf in het Nederlands.",
+    "Je bepaalt kenmerken van een bouwpartner uit openbare tekst volgens een vaste taxonomie. Het citaat is altijd de letterlijke tekst waarop je de waarde baseert (bijv. 'MPG 0,6', 'biobased 60% van de massa'). De onderbouwing legt in één zin (maximaal 25 woorden) uit waarom deze waarde. Baseer je alleen op concrete aanwijzingen in de tekst, nooit op algemene kennis of op de bedrijfsnaam; zonder aanwijzing laat je het kenmerk weg (het veld wordt dan gemarkeerd als 'geen betrouwbare bron'). 'aantoonbaar' is true alleen bij certificaat, meting, berekening of concreet opgeleverd project; marketingtaal is niet aantoonbaar. Niveau-schalen zijn 0–5 (3 = aantoonbare ervaring, 4–5 = specialisme). Schrijf in het Nederlands.",
     `Bedrijf: ${naam}\n\nTaxonomie:\n${taxonomie}\n\nTekst:\n${tekst.slice(0, 20000)}`,
     {
       type: "object",

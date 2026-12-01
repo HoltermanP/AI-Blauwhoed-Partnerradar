@@ -71,9 +71,6 @@ export function productFactoren(r: ImportRij): Array<{ factorId: string; waarde:
   const prodTekst = kolom(r, "productietijd fabriek (weken)", "productietijd (weken)", "productietijd");
   const prod = getal(prodTekst);
   if (prod !== null && prod > 0 && prod <= 104) uit.push({ factorId: "productietijd", waarde: prod, toelichting: `Productietijd fabriek uit import (${prodTekst} weken)` });
-  const leverTekst = kolom(r, "levertijd (weken)", "levertijd");
-  const lever = getal(leverTekst);
-  if (lever !== null && lever > 0 && lever <= 104) uit.push({ factorId: "levertijd", waarde: lever, toelichting: `Levertijd uit import (${leverTekst} weken)` });
   const info = [
     kolom(r, "productinformatie", "productomschrijving"),
     kolom(r, "conceptnaam") ? `Woningconcept ${kolom(r, "conceptnaam")}` : "",

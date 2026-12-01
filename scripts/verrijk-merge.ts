@@ -19,7 +19,7 @@ type ResearchPartner = {
   factoren?: Array<{ factorId: string; optieLabel?: string; waarde: unknown; bronUrl?: string; citaat?: string; betrouwbaarheid?: number; soort?: "aantoonbaar" | "geclaimd" }>;
 };
 
-const GELDIGE_CERT: CertificaatType[] = ["ISO 9001", "ISO 14001", "VCA", "CO2-prestatieladder", "FSC", "PEFC", "BREEAM-expertise", "Woonkeur", "KOMO"];
+const GELDIGE_CERT: CertificaatType[] = ["ISO 9001", "ISO 14001", "VCA", "FSC", "PEFC", "BREEAM-expertise", "Woonkeur", "KOMO"];
 
 const [bestand, ...vlaggen] = process.argv.slice(2);
 const dry = vlaggen.includes("--dry");

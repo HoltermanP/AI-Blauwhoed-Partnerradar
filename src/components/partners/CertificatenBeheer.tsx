@@ -30,7 +30,6 @@ export default function CertificatenBeheer({ partnerId, certificaten, magBewerke
         id: concept.id,
         type: concept.type,
         nummer: concept.nummer.trim(),
-        niveau: concept.type === "CO2-prestatieladder" && concept.niveau ? Number(concept.niveau) : undefined,
         geldigTot: concept.geldigTot,
         geverifieerdOp: concept.geverifieerdOp || undefined,
         bronUrl: concept.bronUrl.trim() || undefined
@@ -64,7 +63,6 @@ export default function CertificatenBeheer({ partnerId, certificaten, magBewerke
               <tr>
                 <th>Type</th>
                 <th>Nummer</th>
-                <th>Niveau</th>
                 <th>Geldig tot</th>
                 <th>Status</th>
                 <th>Geverifieerd</th>
@@ -81,7 +79,6 @@ export default function CertificatenBeheer({ partnerId, certificaten, magBewerke
                       <b>{c.type}</b>
                     </td>
                     <td>{c.nummer}</td>
-                    <td>{c.type === "CO2-prestatieladder" ? (c.niveau ?? "–") : "–"}</td>
                     <td>{datum(c.geldigTot)}</td>
                     <td>
                       <Badge kleur={s.kleur}>{s.label}</Badge>
@@ -143,19 +140,6 @@ export default function CertificatenBeheer({ partnerId, certificaten, magBewerke
               Certificaatnummer
               <input required value={concept.nummer} onChange={(e) => setConcept({ ...concept, nummer: e.target.value })} />
             </label>
-            {concept.type === "CO2-prestatieladder" ? (
-              <label>
-                Niveau (1–5)
-                <select value={concept.niveau} onChange={(e) => setConcept({ ...concept, niveau: e.target.value })} required>
-                  <option value="">– kies –</option>
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <option key={n} value={n}>
-                      {n}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : null}
             <label>
               Geldig tot
               <input type="date" required value={concept.geldigTot} onChange={(e) => setConcept({ ...concept, geldigTot: e.target.value })} />

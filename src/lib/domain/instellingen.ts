@@ -9,7 +9,6 @@ import type { Database, RegisterBron } from "./types";
  */
 export function standaardRegisterbronnen(): RegisterBron[] {
   return [
-    { id: "reg-co2", naam: "CO2-prestatieladder – gecertificeerde bedrijven (SKAO)", url: "https://www.co2-prestatieladder.nl/nl/certificaathouders?search={naam}", certificaat: "CO2-prestatieladder", actief: false },
     { id: "reg-fsc", naam: "FSC-certificaatdatabase", url: "https://search.fsc.org/en?q={naam}", certificaat: "FSC", actief: false },
     { id: "reg-vca", naam: "VCA-register (SSVV)", url: "https://www.vca.nl/zoek-een-gecertificeerd-bedrijf?search={naam}", certificaat: "VCA", actief: false }
   ];

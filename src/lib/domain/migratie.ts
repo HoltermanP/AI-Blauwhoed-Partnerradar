@@ -10,7 +10,7 @@ import { STANDAARD_BRANCHEBRONNEN, STANDAARD_UPCOMING_BRONNEN, hostVan } from ".
 import { GEWICHTSPROFIELEN, NIEUWE_TYPES } from "./gewichten";
 import type { Database, Geo, Rol } from "./types";
 
-export const HUIDIGE_VERSIE = 17;
+export const HUIDIGE_VERSIE = 18;
 
 /** Stabiel, naam-gebaseerd ID (bijv. p-giesbers-wijchen). Gelijk op elke instantie en bij elke herstart. */
 export function stabielId(prefix: string, hint: string) {
@@ -225,6 +225,7 @@ export function migreerDatabase(db: Database, locaties: Map<string, Geo | null>,
   if (van < 15) migreerV15();
   if (van < 16) migreerV16(db, nu);
   if (van < 17) migreerV17(db, nu);
+  if (van < 18) migreerV18(db);
 
   db.versie = HUIDIGE_VERSIE;
   db.audit.unshift({ id: `audit-migratie-${HUIDIGE_VERSIE}`, op: nu.toISOString(), door: "systeem", gebruikersrol: "beheerder", entiteit: "database", entiteitId: "migratie", actie: `database gemigreerd van versie ${van} naar ${HUIDIGE_VERSIE}`, details: `${uitkomst.hernoemd} partner-IDs stabiel gemaakt${uitkomst.aanvulling ? `; aanvulling: ${uitkomst.aanvulling.partnersNieuw} partners, ${uitkomst.aanvulling.projectenNieuw} projecten` : ""}` });
@@ -368,4 +369,41 @@ export function migreerV14(db: Database, nu = new Date()) {
       if (!gp.perRol[rol]) gp.perRol[rol] = structuredClone(NIEUWE_TYPES[rol]);
     });
   });
+}
+
+/** Factoren die geen grondslag hadden in het houtbouwoverzicht en zijn verwijderd (v18). Afgeleide factoren blijven. */
+export const VERWIJDERDE_FACTOREN = [
+  "fase_expertise", "architectuurstijl", "welstand", "signatuur", "gevel", "circulariteit", "co2_ladder", "natuurinclusief",
+  "max_projectomvang", "beschikbaarheid", "reisafstand", "organisatieomvang", "bouwteam", "bim", "prijsniveau",
+  "financiele_gezondheid", "uitsluiting", "levertijd"
+];
+
+/**
+ * v18: factoren zonder grondslag in het houtbouwoverzicht (zoals de CO2-prestatieladder) worden verwijderd, inclusief de
+ * waarden bij marktpartijen, de eisen in projecten en weegprofielen, en het certificaattype CO2-prestatieladder.
+ * Afgeleide factoren (uit projecthistorie en evaluaties) blijven staan.
+ */
+export function migreerV18(db: Database) {
+  const weg = new Set(VERWIJDERDE_FACTOREN);
+  const factorenVoor = db.factoren.length;
+  db.factoren = db.factoren.filter((f) => !weg.has(f.id));
+  let waarden = 0;
+  db.partners.forEach((p) => {
+    const voor = p.factoren.length;
+    p.factoren = p.factoren.filter((f) => !weg.has(f.factorId));
+    waarden += voor - p.factoren.length;
+    p.certificaten = p.certificaten.filter((c) => (c.type as string) !== "CO2-prestatieladder");
+  });
+  db.projecten.forEach((p) => {
+    p.eisen.forEach((r) => {
+      r.eisen = r.eisen.filter((e) => !weg.has(e.factorId));
+    });
+  });
+  db.gewichtsprofielen.forEach((gp) => {
+    (Object.keys(gp.perRol) as Rol[]).forEach((rol) => {
+      gp.perRol[rol] = gp.perRol[rol]!.filter((e) => !weg.has(e.factorId));
+    });
+  });
+  db.instellingen.registerbronnen = (db.instellingen.registerbronnen ?? []).filter((b) => (b.certificaat as string) !== "CO2-prestatieladder");
+  return { factoren: factorenVoor - db.factoren.length, waarden };
 }

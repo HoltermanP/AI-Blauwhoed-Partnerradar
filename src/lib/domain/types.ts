@@ -182,7 +182,6 @@ export type CertificaatType =
   | "ISO 9001"
   | "ISO 14001"
   | "VCA"
-  | "CO2-prestatieladder"
   | "FSC"
   | "PEFC"
   | "BREEAM-expertise"
