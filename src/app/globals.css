@@ -1935,3 +1935,16 @@ button.menuKnop.sluit { display: none; }
 .erdKolomKoppen span:nth-child(2) { text-align: center; }
 .erdKolomKoppen span:last-child { text-align: right; }
 .dbIndeling.zonderZijbalk { grid-template-columns: minmax(0, 1fr); }
+
+/* ===== Rastertabel (houtbouwoverzicht): spreadsheetweergave met vaste kop en vaste eerste kolom ===== */
+.rasterFilter { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
+.rasterFilter input[name="q"] { min-width: 260px; }
+.rasterWrap { overflow: auto; max-height: calc(100vh - 220px); border: 1px solid var(--line); background: white; }
+table.rasterTabel { border-collapse: separate; border-spacing: 0; font-size: 13px; width: max-content; }
+table.rasterTabel th, table.rasterTabel td { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; white-space: nowrap; max-width: 280px; overflow: hidden; text-overflow: ellipsis; font-weight: 400; }
+table.rasterTabel thead th { position: sticky; background: var(--soft, #f3f5f8); font-weight: 700; z-index: 2; }
+table.rasterTabel .rasterGroepen th { top: 0; height: 32px; box-sizing: border-box; color: var(--blue, #1d4f91); }
+table.rasterTabel .rasterKolommen th { top: 32px; }
+table.rasterTabel tbody th { position: sticky; left: 0; background: white; font-weight: 700; z-index: 1; }
+table.rasterTabel .rasterKolommen th:first-child { left: 0; z-index: 3; }
+table.rasterTabel tbody tr:hover td, table.rasterTabel tbody tr:hover th { background: var(--blue-soft, #eef3fa); }

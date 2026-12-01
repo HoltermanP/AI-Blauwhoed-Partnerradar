@@ -28,7 +28,7 @@ import { selecteerPartners, standaardSchema, teDraaienRonde, volgendeRonde } fro
 import type { AIBewerking } from "../src/lib/domain/types";
 import { leesBasisprofiel, sbiTekst } from "../src/lib/domain/kvk";
 import { bingDoelUrl, diagnoseTekst } from "../src/lib/domain/webzoek";
-import { MATCH_DISCLAIMER, factorTabel, matchRijen, waardenRijen } from "../src/lib/domain/export";
+import { MATCH_DISCLAIMER, houtbouwTabel, matchRijen, waardenRijen } from "../src/lib/domain/export";
 import { regelOnderbouwingRol, regelVerbandAnalyse } from "../src/lib/domain/onderbouwing";
 import { controleerVerwijderen, pseudoniem, verwijderPartnerDefinitief, VERWIJDERD } from "../src/lib/domain/verwijderen";
 import { volledigeExportJson, volledigeExportTabellen } from "../src/lib/domain/volledigeExport";
@@ -828,12 +828,14 @@ check("OTAP database-aanduiding toont het Neon-endpoint", databaseAanduiding("po
     check("Migratie v18: verwijderde factor, waarde en CO2-certificaat weg", uit.factoren === 1 && uit.waarden === 1 && !dbO.factoren.some((f) => f.id === "co2_ladder") && !dbO.partners[0].factoren.some((f) => f.factorId === "co2_ladder") && !dbO.partners[0].certificaten.some((c) => (c.type as string) === "CO2-prestatieladder"), uit);
   }
 
-  // Tabel en Excel met alle marktpartijen en alle factoren
+  // Tabel en Excel in de vorm van het oorspronkelijke houtbouwoverzicht
   {
     const dbT = maakSeedDatabase();
-    const t = factorTabel(dbT);
-    check("Factorentabel: elke factor een kolom, elke zichtbare marktpartij een rij", dbT.factoren.filter((f) => !f.opties?.length).every((f) => t.kolommen.some((k) => k.startsWith(f.naam))) && t.rijen.length === dbT.partners.filter((p) => p.status !== "concept" && p.status !== "gearchiveerd").length && t.rijen.every((r) => t.kolommen.every((k) => k in r)));
-    check("Factorentabel: waarde van een marktpartij staat in de cel", t.rijen.some((r) => t.kolommen.slice(7).some((k) => r[k] !== "")));
+    dbT.partners[0].brongegevens = [{ bron: "Overzicht Houtbouwers v0.3.xlsx", op: "2026-01-01", titel: "Concept A", velden: { Organisatie: dbT.partners[0].naam, Conceptnaam: "Concept A", "Maximaal aantal lagen": "4", Plaats: "Utrecht" } }, { bron: "Overzicht Houtbouwers v0.3.xlsx", op: "2026-01-01", titel: "Concept B", velden: { Organisatie: dbT.partners[0].naam, Conceptnaam: "Concept B", "BENG 1": "45", Plaats: "Utrecht" } }];
+    const t = houtbouwTabel(dbT, false, true);
+    const eigen = t.rijen.filter((r) => r.partnerId === dbT.partners[0].id);
+    check("Houtbouwtabel: kolommen van de Excel in dezelfde volgorde, één rij per concept", t.kolommen[0] === "Organisatie" && t.kolommen[1] === "Conceptnaam" && t.kolommen.includes("GPR Gebouw") && new Set(t.kolommen).size === t.kolommen.length && eigen.length === 2 && eigen[0].cellen["Maximaal aantal lagen"] === "4" && eigen[1].cellen["BENG 1"] === "45");
+    check("Houtbouwtabel: groepskop telt op tot het aantal kolommen, marktpartij zonder Excel-rij heeft één rij", t.groepen.reduce((n, g) => n + g.aantal, 0) === t.kolommen.length && t.groepRij.length === t.kolommen.length && t.rijen.filter((r) => r.partnerId === dbT.partners[1].id).length === 1 && houtbouwTabel(dbT).rijen.length === 2);
   }
 
   // Discovery: alleen echte bouwpartners

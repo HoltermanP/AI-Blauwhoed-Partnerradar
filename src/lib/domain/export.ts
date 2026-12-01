@@ -5,8 +5,8 @@ import { totaalscore } from "./tevredenheid";
 import { basisveldVerificatie, VERIFICATIE_LABEL, verificatieVan } from "./verificatie";
 import { onderbouwKandidaat } from "./onderbouwing";
 import { STATUS_LABEL } from "../format";
-import { effectieveFactoren } from "./derive";
-import type { Database, MatchRun, PartnerFactor } from "./types";
+import houtbouwers from "@/data/houtbouwers-seed.json";
+import type { Database, MatchRun } from "./types";
 
 function cel(v: unknown): string {
   const s = v === null || v === undefined ? "" : String(v);
@@ -154,45 +154,54 @@ export function matchRijen(run: MatchRun, db: Database) {
   return { kandidaten, criteria, uitsluitingen, toelichting: [{ Toelichting: MATCH_DISCLAIMER, Gestart: run.gestartOp, Door: run.door }] };
 }
 
-/** Eén waarde leesbaar voor een tabel of Excel-cel (geen herkomsttekst: die staat in de uitgebreide export). */
-function factorWaardeTekst(w: PartnerFactor["waarde"]): string | number {
-  if (Array.isArray(w)) return w.join(", ");
-  if (typeof w === "boolean") return w ? "Ja" : "Nee";
-  if (typeof w === "object" && w !== null) return `${w.min}–${w.max}`;
-  return w;
-}
+/** Kolommen van het oorspronkelijke houtbouwoverzicht, in de volgorde en met de groepen van de Excel. */
+const HOUTBOUW_KOLOMMEN: Array<{ label: string; groep: string }> = (() => {
+  const gezien = new Set<string>();
+  const uit: Array<{ label: string; groep: string }> = [];
+  (houtbouwers as { headers: Array<{ label: string; group: string }> }).headers.forEach((h) => {
+    if (gezien.has(h.label)) return;
+    gezien.add(h.label);
+    uit.push({ label: h.label, groep: h.group });
+  });
+  return uit;
+})();
+
+const sleutel = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
 
 /**
- * Tabel met alle marktpartijen en alle factoren als kolommen (één cel per marktpartij en factor; bij factoren met opties één
- * kolom per optie). Gebruikt voor de tabelweergave in de app en de Excel-export. Afgeleide waarden doen mee.
+ * Tabel in de vorm van het oorspronkelijke houtbouwoverzicht: dezelfde kolommen in dezelfde volgorde en groepen, één rij per
+ * concept (zoals in de Excel). De cellen komen uit de bewaarde importrijen van de marktpartij. Marktpartijen zonder rij uit
+ * het overzicht doen alleen mee met `metOverige` en krijgen dan één rij met alleen naam, plaats en website. Gebruikt voor de tabel in de app en de Excel-export.
  */
-export function factorTabel(db: Database, metGearchiveerd = false) {
-  const kernkolommen = ["Marktpartij", "KVK", "Status", "Rollen", "Plaats", "Website", "Medewerkers"];
-  const kolommen: Array<{ naam: string; factorId: string; optieId?: string }> = [];
-  db.factoren.forEach((f) => {
-    const eenheid = f.schaal.soort === "getal" || f.schaal.soort === "bereik" ? (f.schaal.eenheid ? ` (${f.schaal.eenheid})` : "") : "";
-    if (f.opties?.length) f.opties.forEach((o) => kolommen.push({ naam: `${f.naam}: ${o.label}`, factorId: f.id, optieId: o.id }));
-    else kolommen.push({ naam: `${f.naam}${eenheid}`, factorId: f.id });
+export function houtbouwTabel(db: Database, metGearchiveerd = false, metOverige = false) {
+  const kolommen = HOUTBOUW_KOLOMMEN.map((k) => k.label);
+  const opSleutel = new Map(kolommen.map((k) => [sleutel(k), k]));
+  const rijen: Array<{ partnerId: string; cellen: Record<string, string> }> = [];
+  exportPartners(db, metGearchiveerd).forEach((p) => {
+    const bronrijen = (p.brongegevens ?? [])
+      .map((b) => {
+        const cellen: Record<string, string> = {};
+        Object.entries(b.velden).forEach(([k, v]) => {
+          const kolom = opSleutel.get(sleutel(k));
+          if (kolom && cellen[kolom] === undefined) cellen[kolom] = String(v);
+        });
+        return cellen;
+      })
+      .filter((c) => c.Organisatie !== undefined || Object.keys(c).length >= 3);
+    if (!bronrijen.length) {
+      if (metOverige) rijen.push({ partnerId: p.id, cellen: { Organisatie: p.naam, Plaats: p.vestigingsplaats, "Bron 1 - Website": p.website ?? "" } });
+      return;
+    }
+    bronrijen.forEach((c) => rijen.push({ partnerId: p.id, cellen: { ...c, Organisatie: c.Organisatie ?? p.naam } }));
   });
-  const nu = new Date();
-  const rijen = exportPartners(db, metGearchiveerd)
-    .sort((a, b) => a.naam.localeCompare(b.naam, "nl"))
-    .map((p) => {
-      const waarden = effectieveFactoren(p, db, nu);
-      const rij: Record<string, string | number> = {
-        Marktpartij: p.naam,
-        KVK: p.kvk,
-        Status: STATUS_LABEL[p.status],
-        Rollen: p.rollen.join(", "),
-        Plaats: p.vestigingsplaats,
-        Website: p.website ?? "",
-        Medewerkers: p.medewerkers ?? ""
-      };
-      kolommen.forEach((k) => {
-        const w = waarden.filter((x) => x.factorId === k.factorId && (k.optieId ? x.optieId === k.optieId : true));
-        rij[k.naam] = w.map((x) => factorWaardeTekst(x.waarde)).join(" | ");
-      });
-      return rij;
-    });
-  return { kolommen: [...kernkolommen, ...kolommen.map((k) => k.naam)], rijen };
+  rijen.sort((a, b) => (a.cellen.Organisatie ?? "").localeCompare(b.cellen.Organisatie ?? "", "nl") || (a.cellen.Conceptnaam ?? "").localeCompare(b.cellen.Conceptnaam ?? "", "nl"));
+  // Groepskop: de groepsnaam staat boven de eerste kolom van elke groep (zoals in de Excel).
+  const groepen: Array<{ naam: string; aantal: number }> = [];
+  HOUTBOUW_KOLOMMEN.forEach((k) => {
+    const laatste = groepen[groepen.length - 1];
+    if (laatste && laatste.naam === k.groep) laatste.aantal++;
+    else groepen.push({ naam: k.groep, aantal: 1 });
+  });
+  const groepRij = HOUTBOUW_KOLOMMEN.map((k, i) => (i === 0 || HOUTBOUW_KOLOMMEN[i - 1].groep !== k.groep ? k.groep : ""));
+  return { kolommen, groepen, groepRij, rijen };
 }

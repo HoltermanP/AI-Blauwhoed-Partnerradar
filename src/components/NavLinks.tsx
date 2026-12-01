@@ -20,7 +20,7 @@ const GROEPEN: Groep[] = [
     icoon: Users,
     subs: [
       { href: "/partners", label: "Overzicht" },
-      { href: "/partners/factoren", label: "Tabel met factoren" },
+      { href: "/partners/factoren", label: "Tabel houtbouwoverzicht" },
       { href: "/kaart", label: "Kaart" }
     ]
   },

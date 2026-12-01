@@ -1,8 +1,8 @@
-// Alle marktpartijen met alle factoren in één tabel, direct in de app te bekijken en als Excel te exporteren.
+// Marktpartijen in de vorm van het oorspronkelijke houtbouwoverzicht: dezelfde kolommen en groepen, één rij per concept.
 import Link from "next/link";
-import { factorTabel } from "@/lib/domain/export";
+import { houtbouwTabel } from "@/lib/domain/export";
 import { getDb } from "@/lib/store";
-import { Kaart, Knop, Leeg, PaginaKop } from "@/components/ui";
+import { Knop, Leeg, PaginaKop } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -10,60 +10,73 @@ export default async function FactorenTabelPagina({ searchParams }: { searchPara
   const sp = await searchParams;
   const db = await getDb();
   const metGearchiveerd = sp.gearchiveerd === "1";
-  const { kolommen, rijen } = factorTabel(db, metGearchiveerd);
+  const metOverige = sp.overige === "1";
+  const { kolommen, groepen, rijen } = houtbouwTabel(db, metGearchiveerd, metOverige);
   const q = (sp.q ?? "").trim().toLowerCase();
-  const zichtbaar = q ? rijen.filter((r) => String(r.Marktpartij).toLowerCase().includes(q) || String(r.Plaats).toLowerCase().includes(q)) : rijen;
-  const idPerNaam = new Map(db.partners.map((p) => [p.naam, p.id]));
+  const zichtbaar = q ? rijen.filter((r) => Object.values(r.cellen).some((v) => v.toLowerCase().includes(q))) : rijen;
   return (
     <div className="partnerPagina">
       <PaginaKop
         eyebrow="Marktpartijen"
-        titel="Tabel met alle factoren"
-        intro={`${zichtbaar.length} van ${rijen.length} marktpartijen, met per factor de waarde (afgeleide waarden uit projecthistorie en evaluaties doen mee). Klik op een naam voor het volledige profiel.`}
+        titel="Tabel houtbouwoverzicht"
+        intro={`${zichtbaar.length} van ${rijen.length} rijen (één rij per concept), met dezelfde kolommen als het oorspronkelijke houtbouwoverzicht. Klik op een naam voor het volledige profiel.`}
         acties={
           <>
-            <Knop href={`/api/export/partners?formaat=factoren${metGearchiveerd ? "&gearchiveerd=1" : ""}`}>Exporteer naar Excel</Knop>
+            <Knop href={`/api/export/partners?formaat=factoren${metGearchiveerd ? "&gearchiveerd=1" : ""}${metOverige ? "&overige=1" : ""}`}>Exporteer naar Excel</Knop>
             <Knop href="/partners" variant="secundair">Naar overzicht</Knop>
           </>
         }
       />
-      <Kaart>
-        <form method="get" className="formulier partnerFilters">
-          <input name="q" defaultValue={sp.q ?? ""} placeholder="Zoek op naam of plaats" aria-label="Zoek op naam of plaats" />
-          <label>
-            <input type="checkbox" name="gearchiveerd" value="1" defaultChecked={metGearchiveerd} /> Gearchiveerde tonen
-          </label>
-          <button type="submit" className="knop knop-secundair">Filter</button>
-        </form>
-      </Kaart>
-      <Kaart>
-        {zichtbaar.length === 0 ? (
-          <Leeg titel="Geen marktpartijen gevonden" tekst="Pas de zoekterm aan." />
-        ) : (
-          <div className="tabelWrap">
-            <table className="tabel">
-              <thead>
-                <tr>
-                  {kolommen.map((k) => (
-                    <th key={k}>{k}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {zichtbaar.map((r) => (
-                  <tr key={String(r.KVK) + String(r.Marktpartij)}>
-                    {kolommen.map((k) => (
-                      <td key={k}>
-                        {k === "Marktpartij" && idPerNaam.get(String(r[k])) ? <Link href={`/partners/${idPerNaam.get(String(r[k]))}`}>{String(r[k])}</Link> : String(r[k] ?? "")}
-                      </td>
-                    ))}
-                  </tr>
+      <form method="get" className="rasterFilter">
+        <input name="q" defaultValue={sp.q ?? ""} placeholder="Zoek in de tabel" aria-label="Zoek in de tabel" />
+        <label>
+          <input type="checkbox" name="gearchiveerd" value="1" defaultChecked={metGearchiveerd} /> Gearchiveerde tonen
+        </label>
+        <label>
+          <input type="checkbox" name="overige" value="1" defaultChecked={metOverige} /> Ook marktpartijen die niet in het houtbouwoverzicht staan
+        </label>
+        <button type="submit" className="knop knop-secundair">Zoek</button>
+      </form>
+      {zichtbaar.length === 0 ? (
+        <Leeg titel="Geen rijen gevonden" tekst="Pas de zoekterm aan." />
+      ) : (
+        <div className="rasterWrap">
+          <table className="rasterTabel">
+            <thead>
+              <tr className="rasterGroepen">
+                {groepen.map((g, i) => (
+                  <th key={`${g.naam}-${i}`} colSpan={g.aantal}>
+                    {g.naam}
+                  </th>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Kaart>
+              </tr>
+              <tr className="rasterKolommen">
+                {kolommen.map((k) => (
+                  <th key={k}>{k}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {zichtbaar.map((r, i) => (
+                <tr key={`${r.partnerId}-${i}`}>
+                  {kolommen.map((k, j) => {
+                    const v = r.cellen[k] ?? "";
+                    return j === 0 ? (
+                      <th key={k} scope="row">
+                        <Link href={`/partners/${r.partnerId}`}>{v}</Link>
+                      </th>
+                    ) : (
+                      <td key={k} title={v.length > 40 ? v : undefined}>
+                        {v}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

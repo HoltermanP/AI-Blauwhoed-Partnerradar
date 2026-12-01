@@ -1,7 +1,7 @@
 // B8: partnerexport als CSV (Excel-compatibel). Recht 'lezen' vereist.
 import { NextResponse } from "next/server";
 import { heeftRecht, huidigeGebruiker } from "@/lib/auth";
-import { exportPartners, factorTabel, partnersCsv, partnersRijen, waardenRijen } from "@/lib/domain/export";
+import { exportPartners, houtbouwTabel, partnersCsv, partnersRijen, waardenRijen } from "@/lib/domain/export";
 import { naarXlsx, xlsxAntwoord } from "@/lib/xlsx";
 import { partnersPdf } from "@/lib/domain/pdf";
 import { getDb } from "@/lib/store";
@@ -19,8 +19,9 @@ export async function GET(request: Request) {
     return new NextResponse(new Uint8Array(partnersPdf(db, metGearchiveerd)), { headers: { "content-type": "application/pdf", "content-disposition": `attachment; filename="partners-${stempel}.pdf"` } });
   }
   if (params.get("formaat") === "factoren") {
-    // Alle marktpartijen met alle factoren als kolommen, één cel per waarde.
-    return xlsxAntwoord(await naarXlsx([{ naam: "Marktpartijen en factoren", rijen: factorTabel(db, metGearchiveerd).rijen }]), `marktpartijen-factoren-${stempel}`);
+    // Marktpartijen in de vorm van het oorspronkelijke houtbouwoverzicht: dezelfde kolommen, één rij per concept.
+    const t = houtbouwTabel(db, metGearchiveerd, params.get("overige") === "1");
+    return xlsxAntwoord(await naarXlsx([{ naam: "Houtbouwers", rijen: t.rijen.map((r) => r.cellen), kolommen: t.kolommen, groepRij: t.groepRij }]), `marktpartijen-houtbouwoverzicht-${stempel}`);
   }
   if (params.get("formaat") === "xlsx") {
     // US-67: partnerlijst plus alle waarden met status en betrouwbaarheid (hoog/midden/laag) per veld.
