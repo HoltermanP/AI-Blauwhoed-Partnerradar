@@ -1,5 +1,5 @@
 "use client";
-// US-55: laat de applicatie vanuit een zoekprofiel ontbrekende partners aandragen. Uitkomst: concepten in de vrijgavewachtrij.
+// US-55: laat de applicatie vanuit een zoekprofiel ontbrekende marktpartijen aandragen. Uitkomst: concepten in de vrijgavewachtrij.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -70,12 +70,12 @@ export default function AandraagPaneel({ profielen, magAandragen, aiActief }: { 
               });
             }}
           >
-            {bezig ? "Bezig met zoeken…" : "Partners laten aandragen"}
+            {bezig ? "Bezig met zoeken…" : "Marktpartijen laten aandragen"}
           </button>
           {!magAandragen ? <span className="muted klein-tekst">Alleen de beheerder start een aandraagronde.</span> : null}
         </div>
       ) : (
-        <p className="muted">Sla eerst een zoekprofiel op (hierboven) om partners te laten aandragen.</p>
+        <p className="muted">Sla eerst een zoekprofiel op (hierboven) om marktpartijen te laten aandragen.</p>
       )}
     </div>
   );

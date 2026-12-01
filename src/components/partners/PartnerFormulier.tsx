@@ -79,7 +79,7 @@ export default function PartnerFormulier({ id, begin, plaatsen }: Props) {
     <form className="formulier" onSubmit={verzend}>
       {fout ? (
         <Melding soort="fout">
-          {fout} {dubbelId ? <Link href={`/partners/${dubbelId}`}>Open bestaande partner</Link> : null}
+          {fout} {dubbelId ? <Link href={`/partners/${dubbelId}`}>Open bestaande marktpartij</Link> : null}
         </Melding>
       ) : null}
       <div className="rij">
@@ -175,7 +175,7 @@ export default function PartnerFormulier({ id, begin, plaatsen }: Props) {
       </div>
       <div className="formulierActies">
         <button type="submit" className="knop" disabled={bezig}>
-          {bezig ? "Opslaan…" : id ? "Wijzigingen opslaan" : "Partner aanmaken"}
+          {bezig ? "Opslaan…" : id ? "Wijzigingen opslaan" : "Marktpartij aanmaken"}
         </button>
         <Link href={id ? `/partners/${id}` : "/partners"} className="knop knop-secundair">
           Annuleren

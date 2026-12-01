@@ -70,7 +70,7 @@ export default function DiscoveryStart({ projecten, profielen, magStarten }: { p
         return router.refresh();
       }
       setSucces(
-        `${u.gevonden} kandidaat(en) gevonden via ${u.bronnen.join(" + ")}${u.regio ? ` in ${u.regio}` : ""}: ${u.nieuw} nieuw in de wachtrij, ${u.alInWachtrij} stonden er al (gekoppeld aan dit project), ${u.mogelijkeDubbelen} mogelijk dubbel met een bestaande partner.` +
+        `${u.gevonden} kandidaat(en) gevonden via ${u.bronnen.join(" + ")}${u.regio ? ` in ${u.regio}` : ""}: ${u.nieuw} nieuw in de wachtrij, ${u.alInWachtrij} stonden er al (gekoppeld aan dit project), ${u.mogelijkeDubbelen} mogelijk dubbel met een bestaande marktpartij.` +
           (u.uitgefilterd?.length ? ` ${u.uitgefilterd.length} gevonden website(s) vielen af als geen bouwpartner (${u.uitgefilterd.slice(0, 3).map((w) => w.naam).join(", ")}${u.uitgefilterd.length > 3 ? ", …" : ""}).` : "") +
           (u.gevonden === 0 ? " Tip: kies meer rollen of laat de regio leeg." : "") +
           (u.bronnen.some((b) => b.includes("Claude")) ? " De zoekmachines blokkeerden het verzoek; er is via Claude gezocht." : "")

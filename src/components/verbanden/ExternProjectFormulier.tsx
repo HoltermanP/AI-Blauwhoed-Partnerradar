@@ -1,5 +1,5 @@
 "use client";
-// US-25: een project buiten de eigen portefeuille vastleggen uit een openbare bron. De app herkent partners die op de
+// US-25: een project buiten de eigen portefeuille vastleggen uit een openbare bron. De app herkent marktpartijen die op de
 // pagina worden genoemd; de gebruiker controleert en kiest de rollen. Levert samenwerkingssignalen op met bron.
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -90,8 +90,8 @@ export default function ExternProjectFormulier({ partners }: { partners: P[] }) 
           </div>
         ))}
         <div className="formulierActies">
-          <select value={kies} onChange={(e) => setKies(e.target.value)} aria-label="Partner toevoegen">
-            <option value="">Partner toevoegen…</option>
+          <select value={kies} onChange={(e) => setKies(e.target.value)} aria-label="Marktpartij toevoegen">
+            <option value="">Marktpartij toevoegen…</option>
             {partners
               .filter((p) => !betrokken.some((b) => b.partnerId === p.id))
               .map((p) => (

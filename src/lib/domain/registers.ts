@@ -8,7 +8,7 @@ export function registerUrl(r: RegisterBron, p: Pick<Partner, "naam" | "kvk">) {
 }
 
 /**
- * Komt de partner voor in de (platte) tekst van een registerpagina? Op KVK-nummer, of op genormaliseerde naam. Zoekt het
+ * Komt de marktpartij voor in de (platte) tekst van een registerpagina? Op KVK-nummer, of op genormaliseerde naam. Zoekt het
  * register op naam, dan herhaalt de resultatenpagina meestal de zoekterm ("Resultaten voor …"); dan telt de naam pas als
  * gevonden als hij vaker voorkomt dan die echo.
  */

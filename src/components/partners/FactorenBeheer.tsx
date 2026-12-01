@@ -453,7 +453,7 @@ function ToevoegFormulier({ partnerId, rollen, factoren, onKlaar }: { partnerId:
     });
   }
 
-  if (!factor) return <p className="muted">Geen invulbare factoren voor de rollen van deze partner.</p>;
+  if (!factor) return <p className="muted">Geen invulbare factoren voor de rollen van deze marktpartij.</p>;
 
   return (
     <form className="formulier inlineFormulier" onSubmit={verzend} style={{ marginBottom: 20 }}>

@@ -1,5 +1,5 @@
 "use client";
-// US-29/US-31: verrijkingsronde starten (alle partners via internet, of één partner met geplakte openbare tekst).
+// US-29/US-31: verrijkingsronde starten (alle marktpartijen via internet, of één partner met geplakte openbare tekst).
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { startRonde, startVerrijking } from "@/lib/actions";
@@ -45,7 +45,7 @@ export default function VerrijkingStart({ partners, magBewerken, externeBronnen,
       {succes ? <Melding soort="succes">{succes}</Melding> : null}
       <p className="muted klein-tekst">
         {externeBronnen
-          ? "Per ronde worden maximaal 20 partners via internet verrijkt (minst recent geraadpleegde eerst): website opzoeken als die ontbreekt, home/over ons/projecten/duurzaamheid lezen, en voorstellen doen voor website, KVK, plaats, omschrijving, referenties en factorwaarden."
+          ? "Per ronde worden maximaal 20 marktpartijen via internet verrijkt (minst recent geraadpleegde eerst): website opzoeken als die ontbreekt, home/over ons/projecten/duurzaamheid lezen, en voorstellen doen voor website, KVK, plaats, omschrijving, referenties en factorwaarden."
           : "Externe bronnen staan uit: alleen de vastgelegde profieltekst of geplakte tekst wordt gebruikt."}
       </p>
       {openRonde ? (
@@ -79,7 +79,7 @@ export default function VerrijkingStart({ partners, magBewerken, externeBronnen,
           Maandbudget: {schatting.verbruiktDezeMaand} van {schatting.budgetBewerkingen} bewerkingen gebruikt. Resterend na deze ronde: <b className={schatting.overschrijdtBudget ? "tekst-rood" : ""}>{schatting.resterendNa} bewerkingen</b> ({Math.round(schatting.pctNa)}% van het budget).
         </p>
       </div>
-      {budgetOverschreden ? <Melding soort="waarschuwing">AI-maandbudget bereikt: rondes zijn gepauzeerd. Eén partner verrijken kan nog.</Melding> : schatting.overschrijdtBudget ? <Melding soort="waarschuwing">Deze ronde zou het maandbudget overschrijden. Een geplande ronde start in dat geval niet automatisch; handmatig starten verwerkt 20 partners per klik.</Melding> : null}
+      {budgetOverschreden ? <Melding soort="waarschuwing">AI-maandbudget bereikt: rondes zijn gepauzeerd. Eén marktpartij verrijken kan nog.</Melding> : schatting.overschrijdtBudget ? <Melding soort="waarschuwing">Deze ronde zou het maandbudget overschrijden. Een geplande ronde start in dat geval niet automatisch; handmatig starten verwerkt 20 marktpartijen per klik.</Melding> : null}
       <div className="formulierActies">
         <button type="button" className="knop" disabled={bezig || !magBewerken || budgetOverschreden || (!openRonde && !schatting.partners)} onClick={() => draai()}>
           {bezig ? "Bezig…" : openRonde ? "Ronde hervatten (volgende 20)" : "Ronde starten (per 20 partners)"}
@@ -88,9 +88,9 @@ export default function VerrijkingStart({ partners, magBewerken, externeBronnen,
       </div>
       <hr className="scheiding" />
       <label>
-        Eén partner verrijken
+        Eén marktpartij verrijken
         <select value={partnerId} onChange={(e) => setPartnerId(e.target.value)}>
-          <option value="">Kies partner</option>
+          <option value="">Kies marktpartij</option>
           {partners.map((p) => (
             <option key={p.id} value={p.id}>
               {p.naam}
@@ -104,7 +104,7 @@ export default function VerrijkingStart({ partners, magBewerken, externeBronnen,
       </label>
       <div className="formulierActies">
         <button type="button" className="knop knop-secundair" disabled={bezig || !magBewerken || !partnerId} onClick={() => draai(partnerId, tekst.trim() || undefined)}>
-          {bezig ? "Bezig…" : "Partner verrijken"}
+          {bezig ? "Bezig…" : "Marktpartij verrijken"}
         </button>
       </div>
     </div>

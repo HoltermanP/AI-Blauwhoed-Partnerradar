@@ -14,16 +14,16 @@ import { DemoReset } from "@/components/beheer/DemoReset";
 // US-45: lokale kopie van de RECHTEN-matrix uit src/lib/auth.ts (die exporteert de tabel niet; auth.ts wordt niet gewijzigd).
 // Houd deze tabel gelijk aan auth.ts; de weergave hieronder controleert dat via heeftRecht().
 const RECHTEN: Array<{ id: Parameters<typeof heeftRecht>[1]; label: string; uitleg: string }> = [
-  { id: "lezen", label: "Lezen", uitleg: "Partners, projecten, matches en historie inzien." },
+  { id: "lezen", label: "Lezen", uitleg: "Marktpartijen, projecten, matches en historie inzien." },
   { id: "bewerken", label: "Bewerken", uitleg: "Partner- en projectgegevens, factorwaarden en certificaten wijzigen." },
-  { id: "evalueren", label: "Evalueren", uitleg: "Partners na oplevering beoordelen." },
+  { id: "evalueren", label: "Evalueren", uitleg: "Marktpartijen na oplevering beoordelen." },
   { id: "discovery_goedkeuren", label: "Discovery goedkeuren", uitleg: "Discovery-kandidaten accepteren, parkeren of afwijzen." },
-  { id: "prospect_promoveren", label: "Status preferred/geblokkeerd", uitleg: "Partner op preferred of geblokkeerd zetten (na kwalificatie)." },
+  { id: "prospect_promoveren", label: "Status preferred/geblokkeerd", uitleg: "Marktpartij op preferred of geblokkeerd zetten (na kwalificatie)." },
   { id: "kwalificeren", label: "Kwalificeren", uitleg: "Kwalificatiechecklist en financiële toets afvinken." },
   { id: "beheer", label: "Beheer", uitleg: "Weging (gewichtsprofielen), Blauwdruk-Data, verrijkingsschema, bronnen, budget en modellen, factoren en instellingen." },
   { id: "partners_vrijgeven", label: "AI-voorstellen vrijgeven", uitleg: "Concepten (AI-registratie, discovery, AI-aandraag) vrijgeven of afwijzen." },
   { id: "gebruikers_beheren", label: "Gebruikers beheren", uitleg: "Rollen toekennen en accounts blokkeren." },
-  { id: "definitief_verwijderen", label: "Definitief verwijderen", uitleg: "Gearchiveerde partner op verzoek wissen (AVG)." },
+  { id: "definitief_verwijderen", label: "Definitief verwijderen", uitleg: "Gearchiveerde marktpartij op verzoek wissen (AVG)." },
   { id: "volledige_export", label: "Volledige data-export", uitleg: "Het complete bestand exporteren als CSV en JSON." }
 ];
 const ROLLEN_GEBRUIKER: Gebruikersrol[] = ["gebruiker", "beheerder"];
@@ -87,7 +87,7 @@ export default async function BeheerPagina() {
 
         <div>
           <Kaart titel="Volledige data-export">
-            <p className="muted klein-tekst">Het complete bestand met herkomst en status per gegeven: alle partners (ook concepten en gearchiveerde), velden, factoren, projecten, evaluaties, verbanden en het AI-verbruik. Zo beschikt Blauwhoed altijd over alle gegevens (art. 15.4). Het downloaden wordt gelogd.</p>
+            <p className="muted klein-tekst">Het complete bestand met herkomst en status per gegeven: alle marktpartijen (ook concepten en gearchiveerde), velden, factoren, projecten, evaluaties, verbanden en het AI-verbruik. Zo beschikt Blauwhoed altijd over alle gegevens (art. 15.4). Het downloaden wordt gelogd.</p>
             {heeftRecht(gebruiker.rol, "volledige_export") ? (
               <div className="formulierActies">
                 <a className="knop klein" href="/api/export/volledig?formaat=json">Volledige export (JSON)</a>
@@ -102,7 +102,7 @@ export default async function BeheerPagina() {
           </Kaart>
           <Kaart titel="Gegevens">
             <dl className="definities">
-              <div><dt>Partners</dt><dd>{db.partners.length}</dd></div>
+              <div><dt>Marktpartijen</dt><dd>{db.partners.length}</dd></div>
               <div><dt>Projecten</dt><dd>{db.projecten.length}</dd></div>
               <div><dt>Engagements</dt><dd>{db.engagements.length}</dd></div>
               <div><dt>Evaluaties</dt><dd>{db.evaluaties.length}</dd></div>

@@ -57,7 +57,7 @@ export function signalenVoor(db: Database, nu = new Date()): Signaal[] {
     eng.forEach((e) => {
       if (totaal && e.contractwaarde / totaal > 0.6 && eng.length > 1) {
         const p = db.partners.find((x) => x.id === e.partnerId);
-        signalen.push({ id: `onmisbaar-${e.id}`, soort: "afhankelijkheid", ernst: "info", titel: `${p?.naam ?? e.partnerId} onmisbaar in ${proj.naam}`, omschrijving: `${Math.round((e.contractwaarde / totaal) * 100)}% van de contractwaarde zit bij één partner.`, projectId: proj.id, partnerId: e.partnerId, link: `/projecten/${proj.id}` });
+        signalen.push({ id: `onmisbaar-${e.id}`, soort: "afhankelijkheid", ernst: "info", titel: `${p?.naam ?? e.partnerId} onmisbaar in ${proj.naam}`, omschrijving: `${Math.round((e.contractwaarde / totaal) * 100)}% van de contractwaarde zit bij één marktpartij.`, projectId: proj.id, partnerId: e.partnerId, link: `/projecten/${proj.id}` });
       }
     });
     // Evaluatieherinnering (US-21)

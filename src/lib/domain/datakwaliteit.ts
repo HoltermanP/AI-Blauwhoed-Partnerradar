@@ -14,7 +14,7 @@ export type VeldKwaliteit = {
   pctVerouderd: number;
   pctGevalideerd: number;
   gemBetrouwbaarheid: number | null;
-  /** US-53: aantal partners waarvoor bij verrijking geen betrouwbare bron is gevonden. */
+  /** US-53: aantal marktpartijen waarvoor bij verrijking geen betrouwbare bron is gevonden. */
   geenBron: number;
 };
 
@@ -84,7 +84,7 @@ export function statusVerdeling(partners: Partner[], factoren: Factor[], nu = ne
   return v;
 }
 
-/** Status van een partner voor de filter "waardestatus": heeft hij minstens één waarde met deze status? */
+/** Status van een marktpartij voor de filter "waardestatus": heeft hij minstens één waarde met deze status? */
 export function heeftWaardeStatus(p: Partner, status: FactorWaardeStatus, factoren: Factor[], nu = new Date()) {
   const fmap = new Map(factoren.map((f) => [f.id, f]));
   return p.factoren.some((pf) => effectieveStatus(pf, fmap.get(pf.factorId), nu) === status) || Object.entries(p.veldHerkomst ?? {}).some(([veld, h]) => h?.status === status && basisveldWaarde(p, veld as BasisVeld));

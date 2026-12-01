@@ -9,7 +9,7 @@ export type AfgeleideEisen = {
   profielId: string;
   eisen: ProjectRequirement[];
   toelichting: string[];
-  /** Kenmerken om partners rechtstreeks op te filteren (US-39), afgeleid uit dezelfde projectinformatie. */
+  /** Kenmerken om marktpartijen rechtstreeks op te filteren (US-39), afgeleid uit dezelfde projectinformatie. */
   kenmerken: Array<{ factorId: string; optieId?: string; min?: number; label: string }>;
 };
 

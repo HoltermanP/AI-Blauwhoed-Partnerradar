@@ -428,10 +428,10 @@ export type AIChatOpgemaakt = { antwoord: string; partnerIds: string[]; bronnen:
 
 const CHAT_OPMAAK = `Schrijf het antwoord in Markdown, zodat het als nette HTML wordt getoond:
 - begin met een korte kernzin; gebruik ### kopjes als het antwoord uit meerdere delen bestaat;
-- gebruik opsommingen voor lijstjes en een tabel (Markdown, met kopregel) zodra je partners op meerdere kenmerken vergelijkt;
+- gebruik opsommingen voor lijstjes en een tabel (Markdown, met kopregel) zodra je marktpartijen op meerdere kenmerken vergelijkt;
 - houd het beknopt; geen HTML-tags.
 Bronvermelding is verplicht:
-- noem een partner uit de records altijd als link naar zijn dossier: [**Naam**](/partners/<id>) en een project als link: [**Projectnaam**](/projecten/<id>) (alleen ids uit de records);
+- noem een marktpartij uit de records altijd als link naar zijn dossier: [**Naam**](/partners/<id>) en een project als link: [**Projectnaam**](/projecten/<id>) (alleen ids uit de records);
 - vermeld bij concrete kenmerken, certificaten of cijfers kort de herkomst uit het record, bijv. "(bron: KvK, geverifieerd door beheerder)" of "(bron: web, niet geverifieerd)";
 - zet bij elke bewering van internet de bron er direct achter als link: ([sitenaam](https://...)).
 Sluit af met precies één laatste regel: PARTNER_IDS: <kommagescheiden ids van de partnerrecords die je noemt, of -> (deze regel wordt niet getoond).`;
@@ -446,10 +446,10 @@ export async function aiChatOpgemaakt(vraag: string, context: string, historie: 
     const model = await modelVoorFunctie("chat");
     const licht = model.startsWith("claude-haiku");
     const system = [
-      "Je beantwoordt vragen van een medewerker van woningontwikkelaar Blauwhoed over hun eigen partnerdatabase (partners én projecten), in het Nederlands.",
-      "Gegevens over partners en projecten haal je uit de meegeleverde records (partners en projecten, met per project de betrokken partners en hun rol); verzin geen partners, projecten, cijfers of eigenschappen. Vermeld bij kenmerken of ze geverifieerd zijn (veld 'verificatie' per waarde: door beheerder, door gebruiker, niet geverifieerd, verouderd of berekend uit historie).",
+      "Je beantwoordt vragen van een medewerker van woningontwikkelaar Blauwhoed over hun eigen Marktradar (partners én projecten), in het Nederlands.",
+      "Gegevens over marktpartijen en projecten haal je uit de meegeleverde records (marktpartijen en projecten, met per project de betrokken marktpartijen en hun rol); verzin geen marktpartijen, projecten, cijfers of eigenschappen. Vermeld bij kenmerken of ze geverifieerd zijn (veld 'verificatie' per waarde: door beheerder, door gebruiker, niet geverifieerd, verouderd of berekend uit historie).",
       metInternet
-        ? "Je mag daarnaast op internet zoeken voor aanvullende, openbare informatie. Presenteer die in een aparte sectie '### Van internet (indicatief – niet gevalideerd)' met de bron erbij, en meng ze niet met de gegevens uit het partnerbestand. Partijen die je op internet vindt maar niet in de records staan, zijn geen partners van Blauwhoed: noem ze hooguit als mogelijke kandidaat. Zoek niet naar personen."
+        ? "Je mag daarnaast op internet zoeken voor aanvullende, openbare informatie. Presenteer die in een aparte sectie '### Van internet (indicatief – niet gevalideerd)' met de bron erbij, en meng ze niet met de gegevens uit het partnerbestand. Partijen die je op internet vindt maar niet in de records staan, zijn geen marktpartijen van Blauwhoed: noem ze hooguit als mogelijke kandidaat. Zoek niet naar personen."
         : "Staat het antwoord niet in de records, zeg dat dan expliciet en stel voor welk filter of welke verrijking zou helpen.",
       CHAT_OPMAAK
     ].join("\n\n");
@@ -458,7 +458,7 @@ export async function aiChatOpgemaakt(vraag: string, context: string, historie: 
         { role: "user" as const, content: h.vraag },
         { role: "assistant" as const, content: h.antwoord }
       ]),
-      { role: "user", content: `Records uit de database (JSON, partners en projecten):\n${context}\n\nVraag: ${vraag}` }
+      { role: "user", content: `Records uit de database (JSON, marktpartijen en projecten):\n${context}\n\nVraag: ${vraag}` }
     ];
     const tools: Anthropic.ToolUnion[] | undefined = metInternet ? [webZoekTool(licht)] : undefined;
     let res = await getClient().messages.create({ model, max_tokens: 6000, system, messages, ...(tools ? { tools } : {}), ...(licht ? {} : { output_config: { effort: "medium" as const } }) });
@@ -500,7 +500,7 @@ export async function aiChatOpgemaakt(vraag: string, context: string, historie: 
 export async function aiChat(vraag: string, context: string, historie: Array<{ vraag: string; antwoord: string }>): Promise<AIChatAntwoord | null> {
   return jsonAntwoord<AIChatAntwoord>(
     "chat",
-    "Je beantwoordt vragen van een medewerker van woningontwikkelaar Blauwhoed over hun eigen partnerdatabase, in het Nederlands. Gebruik UITSLUITEND de meegeleverde partnerrecords; verzin geen partners, cijfers of eigenschappen. Staat het antwoord niet in de records, zeg dat dan expliciet en stel voor welk filter of welke verrijking zou helpen. Noem partners bij naam en geef hun id's terug in partnerIds (alleen id's uit de records). Wees feitelijk en beknopt; onderscheid gevalideerde waarden van voorgestelde (status staat per waarde in de records).",
+    "Je beantwoordt vragen van een medewerker van woningontwikkelaar Blauwhoed over hun eigen Marktradar, in het Nederlands. Gebruik UITSLUITEND de meegeleverde partnerrecords; verzin geen marktpartijen, cijfers of eigenschappen. Staat het antwoord niet in de records, zeg dat dan expliciet en stel voor welk filter of welke verrijking zou helpen. Noem marktpartijen bij naam en geef hun id's terug in partnerIds (alleen id's uit de records). Wees feitelijk en beknopt; onderscheid gevalideerde waarden van voorgestelde (status staat per waarde in de records).",
     `${historie.map((h) => `Eerdere vraag: ${h.vraag}\nEerder antwoord: ${h.antwoord}`).join("\n\n")}\n\nPartnerrecords (JSON):\n${context}\n\nVraag: ${vraag}`,
     {
       type: "object",
@@ -522,7 +522,7 @@ export type AIMatchOnderbouwing = { perKandidaat: Array<{ partnerId: string; ond
 export async function aiMatchOnderbouwing(project: Pick<Project, "naam" | "omschrijving" | "type" | "woningen">, rol: string, kandidaten: Array<{ partnerId: string; naam: string; score: number; dekkingsgraad: number; verificatiegraad: number | null; semantischeTreffers: string[]; criteria: string[]; waarschuwingen: string[]; ervaringUitEvaluaties?: string[] }>): Promise<AIMatchOnderbouwing | null> {
   return jsonAntwoord<AIMatchOnderbouwing>(
     "match",
-    "Je licht voor woningontwikkelaar Blauwhoed een berekende partnermatch toe in het Nederlands, voor een projectmanager zonder kennis van het scoremodel. Gebruik uitsluitend de meegeleverde scores, criteria en bronnen; voeg geen feiten toe. Schrijf per kandidaat 2–4 heldere, lopende zinnen (geen opsomming, geen vakjargon zoals 'fit' of 'dekkingsgraad'): waarom deze partner bij het project past, met de concrete kenmerken die het meest bijdragen, en waar hij minder sterk is. Elk criterium vermeldt of de waarde geverifieerd is door een beheerder, door een gebruiker, nog niet geverifieerd, verouderd of berekend uit projecthistorie; niet-geverifieerde waarden tellen minder zwaar mee. Benoem het in de tekst als de match vooral op niet-geverifieerde gegevens rust. Als er ervaring uit eigen evaluaties van Blauwhoed is meegegeven (ervaringUitEvaluaties, vrije tekst over de organisatie), gebruik die dan in de toelichting; noem nooit personen. Noem als aandachtspunten: ontbrekende gegevens, niet-geverifieerde of indicatieve gegevens en de waarschuwingen. Het is een onderbouwde eerste selectie, geen oordeel over geschiktheid, betrouwbaarheid of financiële gezondheid; formuleer dus niet als aanbeveling om te contracteren.",
+    "Je licht voor woningontwikkelaar Blauwhoed een berekende partnermatch toe in het Nederlands, voor een projectmanager zonder kennis van het scoremodel. Gebruik uitsluitend de meegeleverde scores, criteria en bronnen; voeg geen feiten toe. Schrijf per kandidaat 2–4 heldere, lopende zinnen (geen opsomming, geen vakjargon zoals 'fit' of 'dekkingsgraad'): waarom deze marktpartij bij het project past, met de concrete kenmerken die het meest bijdragen, en waar hij minder sterk is. Elk criterium vermeldt of de waarde geverifieerd is door een beheerder, door een gebruiker, nog niet geverifieerd, verouderd of berekend uit projecthistorie; niet-geverifieerde waarden tellen minder zwaar mee. Benoem het in de tekst als de match vooral op niet-geverifieerde gegevens rust. Als er ervaring uit eigen evaluaties van Blauwhoed is meegegeven (ervaringUitEvaluaties, vrije tekst over de organisatie), gebruik die dan in de toelichting; noem nooit personen. Noem als aandachtspunten: ontbrekende gegevens, niet-geverifieerde of indicatieve gegevens en de waarschuwingen. Het is een onderbouwde eerste selectie, geen oordeel over geschiktheid, betrouwbaarheid of financiële gezondheid; formuleer dus niet als aanbeveling om te contracteren.",
     `Project: ${project.naam} (${project.type}, ${project.woningen} woningen). ${project.omschrijving.slice(0, 800)}\nRol: ${rol}\n\nKandidaten (JSON):\n${JSON.stringify(kandidaten).slice(0, 20000)}`,
     {
       type: "object",

@@ -116,7 +116,7 @@ export function geenBronVeldnaam(sleutel: string, factoren: Factor[]) {
 
 // ---------- US-49/US-50: conflicterende voorstellen ----------
 /**
- * Markeer per partner en veld welk voorstel voorgaat: de hoogste bronrang wint, lagere voorstellen worden 'alternatief'.
+ * Markeer per marktpartij en veld welk voorstel voorgaat: de hoogste bronrang wint, lagere voorstellen worden 'alternatief'.
  * Een voorstel dat lager scoort dan de huidige waarde is ook een alternatief; bij een huidige Blauwdruk-Data-waarde
  * (rang 1) zet AI er hooguit een voorstel naast (goudstandaardGaatVoor).
  */
@@ -173,7 +173,7 @@ export function isVerouderd(pf: PartnerFactor, factor: Factor | undefined, nu = 
 
 export const STATUS_WAARDE_LABEL: Record<FactorWaardeStatus, string> = { voorgesteld: "voorstel", gevalideerd: "geverifieerd", verouderd: "verouderd", afgewezen: "afgewezen" };
 
-/** AVG: alle herkomstinformatie van één partner als exporteerbaar object. */
+/** AVG: alle herkomstinformatie van één marktpartij als exporteerbaar object. */
 export function herkomstExport(partner: Partner, factoren: Factor[], nu = new Date()) {
   const fmap = new Map(factoren.map((f) => [f.id, f]));
   return {
@@ -206,7 +206,7 @@ export function herkomstExport(partner: Partner, factoren: Factor[], nu = new Da
   };
 }
 
-/** AVG: verwijder alle herkomstinformatie van één partner. Waarden blijven staan, maar zonder bron- en bewijsdetails. */
+/** AVG: verwijder alle herkomstinformatie van één marktpartij. Waarden blijven staan, maar zonder bron- en bewijsdetails. */
 export function wisHerkomst(partner: Partner) {
   let gewist = partner.bronnen.length + (partner.brongegevens?.length ?? 0);
   partner.bronnen = [];

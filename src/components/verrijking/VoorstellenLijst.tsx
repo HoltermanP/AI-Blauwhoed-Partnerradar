@@ -106,7 +106,7 @@ export default function VoorstellenLijst({ voorstellen, partnerNamen, factoren, 
                   <input type="checkbox" aria-label="Alles selecteren" checked={selectie.length === alle.length && alle.length > 0} onChange={(e) => setSelectie(e.target.checked ? alle : [])} />
                 </th>
               ) : null}
-              {partnerNamen ? <th>Partner</th> : null}
+              {partnerNamen ? <th>Marktpartij</th> : null}
               <th>Veld</th>
               <th>Huidig → voorgesteld</th>
               <th>Soort</th>

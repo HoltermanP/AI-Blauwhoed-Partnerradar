@@ -28,7 +28,7 @@ export function leidVerbandenAf(db: Database): Verband[] {
     map.set(k, v);
   };
 
-  // 1. Gedeelde projecthistorie: partners met een engagement op hetzelfde project.
+  // 1. Gedeelde projecthistorie: marktpartijen met een engagement op hetzelfde project.
   db.projecten.forEach((proj) => {
     const eng = db.engagements.filter((e) => e.projectId === proj.id);
     for (let i = 0; i < eng.length; i++) {

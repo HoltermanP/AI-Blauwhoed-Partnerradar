@@ -15,8 +15,8 @@ export function generateMetadata(): Metadata {
   const omgeving = bepaalOmgeving();
   const productie = omgeving === "productie";
   return {
-    title: productie ? "Blauwhoed Partnerdatabase" : `[${OMGEVING_LABEL[omgeving]}] Blauwhoed Partnerdatabase`,
-    description: "Slimme partnerdatabase: factorenmodel, uitlegbare matching, historie als bewijs, discovery en teamsamenstelling.",
+    title: productie ? "Blauwhoed Marktradar" : `[${OMGEVING_LABEL[omgeving]}] Blauwhoed Marktradar`,
+    description: "Blauwhoed Marktradar: factorenmodel, uitlegbare matching, historie als bewijs, discovery en teamsamenstelling.",
     // Test- en acceptatieomgevingen horen niet in zoekmachines.
     ...(productie ? {} : { robots: { index: false, follow: false } })
   };
@@ -77,7 +77,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             {omgeving !== "productie" ? (
               <div className={`omgevingBalk omgeving-${omgeving}`} role="note">
                 <b>{OMGEVING_LABEL[omgeving]}omgeving</b>
-                <span>Niet de echte partnerdatabase: wijzigingen hier komen niet in productie.</span>
+                <span>Niet de echte Marktradar: wijzigingen hier komen niet in productie.</span>
                 <span className="omgevingDb">database: {databaseAanduiding(process.env.DATABASE_URL)}</span>
               </div>
             ) : null}

@@ -77,7 +77,7 @@ export default function ConceptControle({ p, magVrijgeven, compact = false, part
       ) : null}
       {dubbelId ? (
         <Melding soort="waarschuwing">
-          Mogelijke dubbel: {dubbelReden}. <Link href={`/partners/${dubbelId}`}>Open bestaande partner</Link>
+          Mogelijke dubbel: {dubbelReden}. <Link href={`/partners/${dubbelId}`}>Open bestaande marktpartij</Link>
         </Melding>
       ) : null}
       {r?.waarschuwingen.length && !r.onderbouwing ? (

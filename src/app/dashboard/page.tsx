@@ -1,7 +1,7 @@
-// Dashboard en startpagina: chatten en zoeken in partners én projecten (US-28), kerncijfers en openstaand werk, signalen
+// Dashboard en startpagina: chatten en zoeken in marktpartijen én projecten (US-28), kerncijfers en openstaand werk, signalen
 // (US-06/21/28/32/33), matchkwaliteit (US-43), recente runs en wijzigingen (US-46). De details per onderwerp staan op hun
 // eigen pagina (datakwaliteit, verrijking, discovery); hier alleen de samenvatting met doorklik.
-// Rolafhankelijk: een gebruiker ziet projecten, partners en matching; een beheerder ziet daarnaast datakwaliteit,
+// Rolafhankelijk: een gebruiker ziet projecten, marktpartijen en matching; een beheerder ziet daarnaast datakwaliteit,
 // verrijking, discovery/vrijgave, signalen, AI-verbruik en recente wijzigingen (alles achter het recht 'beheer').
 import Link from "next/link";
 import { huidigeGebruiker, heeftRecht } from "@/lib/auth";
@@ -38,7 +38,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const [db, gebruiker] = await Promise.all([getDb(), huidigeGebruiker()]);
   const magBewerken = heeftRecht(gebruiker.rol, "bewerken");
   // Beheerder-weergave: datakwaliteit, verrijking, discovery/vrijgave, signalen en AI-verbruik. Een gewone gebruiker
-  // ziet een opgeschoonde versie gericht op projecten, partners en matching.
+  // ziet een opgeschoonde versie gericht op projecten, marktpartijen en matching.
   const magBeheer = heeftRecht(gebruiker.rol, "beheer");
 
   const perStatus = (s: string) => db.partners.filter((p) => p.status === s).length;
@@ -83,7 +83,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         acties={
           magBewerken ? (
             <>
-              <Knop href="/partners/nieuw" variant="secundair">Nieuwe partner</Knop>
+              <Knop href="/partners/nieuw" variant="secundair">Nieuwe marktpartij</Knop>
               <Knop href="/projecten/nieuw" variant="secundair">Nieuw project</Knop>
             </>
           ) : null
@@ -92,14 +92,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       />
 
       {magBeheer && verbruik.overschreden ? (
-        <Melding soort="fout">AI-budget bereikt: {verbruik.bewerkingen} van {verbruik.budgetBewerkingen} bewerkingen deze maand (100%). Geplande verrijkingsrondes starten niet; chat en verrijking van één partner blijven werken. <Link href="/beheer/verbruik">AI-verbruik</Link></Melding>
+        <Melding soort="fout">AI-budget bereikt: {verbruik.bewerkingen} van {verbruik.budgetBewerkingen} bewerkingen deze maand (100%). Geplande verrijkingsrondes starten niet; chat en verrijking van één marktpartij blijven werken. <Link href="/beheer/verbruik">AI-verbruik</Link></Melding>
       ) : magBeheer && verbruik.waarschuwing ? (
         <Melding soort="waarschuwing">AI-verbruik boven 80%: {verbruik.bewerkingen} van {verbruik.budgetBewerkingen} bewerkingen deze maand. <Link href="/beheer/verbruik">AI-verbruik</Link></Melding>
       ) : null}
 
       <h2 className="sectieKop">In één oogopslag</h2>
       <div className="metriekRij">
-        <Metriek waarde={perStatus("bekend") + perStatus("preferred")} label="Partners" sub={<Link href="/partners">{perStatus("preferred")} preferred · {perStatus("prospect")} prospects</Link>} />
+        <Metriek waarde={perStatus("bekend") + perStatus("preferred")} label="Marktpartijen" sub={<Link href="/partners">{perStatus("preferred")} preferred · {perStatus("prospect")} prospects</Link>} />
         <Metriek waarde={db.projecten.length} label="Projecten" sub={<Link href="/projecten">{db.matchRuns.length} matchruns</Link>} />
         {hitrate !== null ? (
           <Metriek waarde={`${hitrate}%`} label="Top-3 hitrate" sub={<Link href="/projecten">matchkwaliteit</Link>} />
@@ -181,7 +181,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <Kaart titel="Matchkwaliteit">
             {gekozen.length === 0 ? (
               <Melding soort="info">
-                Nog geen feedback. De top-3-hitrate ontstaat zodra op de matchpagina (<Link href="/projecten">project → Match</Link>) wordt vastgelegd welke kandidaat gekozen is en waarom. Dan wordt hier zichtbaar hoe vaak de gekozen partner in de top-3 van de ranking stond.
+                Nog geen feedback. De top-3-hitrate ontstaat zodra op de matchpagina (<Link href="/projecten">project → Match</Link>) wordt vastgelegd welke kandidaat gekozen is en waarom. Dan wordt hier zichtbaar hoe vaak de gekozen marktpartij in de top-3 van de ranking stond.
               </Melding>
             ) : (
               <>
@@ -252,7 +252,7 @@ function DirecteResultaten({ db, q }: { db: Database; q: string }) {
   const projecten = zoekProjecten(db, q);
   return (
     <div className="directeTreffers">
-      <Kaart titel={`Partners (${partners.length})`} acties={partners.length ? <Link href={`/partners?q=${encodeURIComponent(q)}`}>In het overzicht</Link> : null}>
+      <Kaart titel={`Marktpartijen (${partners.length})`} acties={partners.length ? <Link href={`/partners?q=${encodeURIComponent(q)}`}>In het overzicht</Link> : null}>
         {partners.length ? (
           <ul className="trefferLijst">
             {partners.slice(0, 8).map((r) => (
@@ -269,7 +269,7 @@ function DirecteResultaten({ db, q }: { db: Database; q: string }) {
             ))}
           </ul>
         ) : (
-          <p className="muted">Geen partners gevonden.</p>
+          <p className="muted">Geen marktpartijen gevonden.</p>
         )}
       </Kaart>
       <Kaart titel={`Projecten (${projecten.length})`} acties={projecten.length ? <Link href={`/database?t=projecten&q=${encodeURIComponent(q)}`}>Alle treffers</Link> : null}>

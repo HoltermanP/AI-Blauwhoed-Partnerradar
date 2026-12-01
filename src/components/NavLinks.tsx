@@ -16,7 +16,7 @@ type Groep = { label: string; icoon: LucideIcon; subs: Sub[]; beheerder?: boolea
 const GROEPEN: Groep[] = [
   { label: "Dashboard", icoon: LayoutDashboard, subs: [{ href: "/dashboard", label: "Dashboard", ook: ["/zoeken", "/chat"] }] },
   {
-    label: "Partners",
+    label: "Marktpartijen",
     icoon: Users,
     subs: [
       { href: "/partners", label: "Overzicht" },
@@ -38,7 +38,7 @@ const GROEPEN: Groep[] = [
     icoon: CloudDownload,
     subs: [
       { href: "/verrijking", label: "Verrijken", teller: "voorstellen" },
-      { href: "/discovery", label: "Nieuwe partners", teller: "kandidaten" }
+      { href: "/discovery", label: "Nieuwe marktpartijen", teller: "kandidaten" }
     ]
   },
   {
@@ -99,16 +99,16 @@ export default function Zijbalk({ beheerder = false, tellers = {}, gebruiker, om
         <button type="button" className="menuKnop" aria-label="Menu openen" aria-expanded={open} onClick={() => setOpen(true)}>
           <Menu size={22} />
         </button>
-        <Link href="/dashboard" className="mobielMerk" aria-label="Blauwhoed partnerdatabase">
+        <Link href="/dashboard" className="mobielMerk" aria-label="Blauwhoed Marktradar">
           <img src="/brand/logo.png" alt="Blauwhoed" width={150} height={16} />
         </Link>
       </div>
       {open ? <div className="zijbalkScherm" onClick={() => setOpen(false)} aria-hidden="true" /> : null}
       <aside className={`zijbalk${open ? " open" : ""}`} aria-label="Hoofdmenu">
         <div className="zijbalkKop">
-          <Link href="/dashboard" className="zijbalkMerk" aria-label="Blauwhoed partnerdatabase">
+          <Link href="/dashboard" className="zijbalkMerk" aria-label="Blauwhoed Marktradar">
             <img src="/brand/logo.png" alt="Blauwhoed" width={160} height={17} />
-            <span>Partnerdatabase</span>
+            <span>Marktradar</span>
           </Link>
           <button type="button" className="menuKnop sluit" aria-label="Menu sluiten" onClick={() => setOpen(false)}>
             <X size={20} />

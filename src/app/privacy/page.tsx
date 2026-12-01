@@ -39,7 +39,7 @@ export default async function PrivacyPagina() {
   const open = demoModus();
   return (
     <>
-      <PaginaKop eyebrow="Verwerking en privacy" titel="Hoe de partnerdatabase gegevens verwerkt" intro="Voor ICT en privacy: welke AI wordt gebruikt en waar, welke gegevens meegaan, of er op wordt getraind, en dat er geen persoonsgegevens van contactpersonen worden verwerkt. De statussen zijn afgeleid uit de actuele configuratie van deze omgeving." />
+      <PaginaKop eyebrow="Verwerking en privacy" titel="Hoe het Marktradar gegevens verwerkt" intro="Voor ICT en privacy: welke AI wordt gebruikt en waar, welke gegevens meegaan, of er op wordt getraind, en dat er geen persoonsgegevens van contactpersonen worden verwerkt. De statussen zijn afgeleid uit de actuele configuratie van deze omgeving." />
       <Kaart titel="Samenvatting">
         <div className="tabelWrap">
           <table className="tabel">

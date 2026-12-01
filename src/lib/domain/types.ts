@@ -1,8 +1,8 @@
-// Kern-domeinmodel van de Slimme Partnerdatabase.
+// Kern-domeinmodel van de Blauwhoed Marktradar.
 // Zie backlog hoofdstuk 2 (datamodel) en 3 (factorenmodel).
 
 /**
- * 'gearchiveerd' vervangt verwijderen: de partner blijft raadpleegbaar maar telt niet mee in zoeken, matching en verbanden.
+ * 'gearchiveerd' vervangt verwijderen: de marktpartij blijft raadpleegbaar maar telt niet mee in zoeken, matching en verbanden.
  * 'concept' (US-54): door AI voorgesteld (AI-registratie, discovery of AI-aandraag) en nog niet vrijgegeven door een beheerder;
  *   telt nergens mee (zoeken, filteren, matchen, verbanden, chat, export) tot vrijgave.
  */
@@ -22,7 +22,16 @@ export type FactorCategorie =
   | "D. Duurzaamheid"
   | "E. Capaciteit en continuïteit"
   | "F. Samenwerking en gedrag"
-  | "G. Commercieel en risico";
+  | "G. Commercieel en risico"
+  // Groepen uit het oorspronkelijke houtbouwoverzicht (Overzicht Houtbouwers v0.3.xlsx).
+  | "Algemeen"
+  | "Materialisatie"
+  | "Ontwerp"
+  | "Duurzaamheid"
+  | "Productie"
+  | "Kwaliteit & Garanties"
+  | "Financieel"
+  | "Overig";
 
 /**
  * Schaal van een factor. Bepaalt hoe een partnerwaarde tegen een projecteis wordt afgezet.
@@ -46,7 +55,7 @@ export type FactorSchaal =
 export type FactorOption = {
   id: string;
   label: string;
-  /** Per optie kan een partner een ervaringsniveau 0–5 vastleggen (bij niveau-schalen met opties). */
+  /** Per optie kan een marktpartij een ervaringsniveau 0–5 vastleggen (bij niveau-schalen met opties). */
   omschrijving?: string;
   actief: boolean;
 };
@@ -59,7 +68,7 @@ export type Factor = {
   categorie: FactorCategorie;
   type: FactorType;
   schaal: FactorSchaal;
-  /** Optionele waardenlijst (taxonomie). Bij niveau-schalen met opties scoort de partner per optie. */
+  /** Optionele waardenlijst (taxonomie). Bij niveau-schalen met opties scoort de marktpartij per optie. */
   opties?: FactorOption[];
   /** Rollen waarvoor deze factor relevant is; leeg = alle rollen. */
   rollen: Rol[];
@@ -248,7 +257,7 @@ export type Financieel = {
   toelichting?: string;
 };
 
-/** Onderdeel 1: document per partner — verwijzing (URL) en/of geplakte openbare tekst; binaire opslag vergt een blobdienst en valt buiten scope. */
+/** Onderdeel 1: document per marktpartij — verwijzing (URL) en/of geplakte openbare tekst; binaire opslag vergt een blobdienst en valt buiten scope. */
 export type PartnerDocument = {
   id: string;
   naam: string;
@@ -319,9 +328,9 @@ export type PartnerRegistratie = {
   bronnen: string[];
   herkomst: Herkomst[];
   waarschuwingen: string[];
-  /** "partnerId|reden" van een mogelijk bestaande partner. */
+  /** "partnerId|reden" van een mogelijk bestaande marktpartij. */
   mogelijkeDubbelVan?: string;
-  /** US-10: 'samengevoegd' = opgegaan in een bestaande partner (samengevoegdIn). */
+  /** US-10: 'samengevoegd' = opgegaan in een bestaande marktpartij (samengevoegdIn). */
   besluit?: "vrijgegeven" | "afgewezen" | "samengevoegd";
   samengevoegdIn?: string;
   beoordeeldDoor?: string;
@@ -366,7 +375,7 @@ export type Partner = {
   /** Ruwe brondata per geïmporteerde rij (bijv. per woningconcept uit het Excel-overzicht): alle oorspronkelijke kolommen. */
   brongegevens?: Array<{ bron: string; op: string; titel?: string; velden: Record<string, string> }>;
   tags: string[];
-  /** Alleen bij partners die door AI zijn geregistreerd of voorgesteld (concept). */
+  /** Alleen bij marktpartijen die door AI zijn geregistreerd of voorgesteld (concept). */
   registratie?: PartnerRegistratie;
   /** Algemene bedrijfscontactgegevens (organisatie, geen persoon). */
   telefoon?: string;
@@ -430,7 +439,7 @@ export type ProjectVerrijking = {
   samenvatting?: string;
   adres?: string;
   kenmerken: Array<{ label: string; waarde: string; citaat: string; bronUrl: string }>;
-  betrokkenPartijen: Array<{ naam: string; rol: string; citaat: string; bronUrl: string; /** gekoppeld aan een partner in de database */ partnerId?: string }>;
+  betrokkenPartijen: Array<{ naam: string; rol: string; citaat: string; bronUrl: string; /** gekoppeld aan een marktpartij in de database */ partnerId?: string }>;
   /** Aantal door het model genoemde punten dat is weggelaten omdat het citaat niet in de bron stond. */
   weggelaten?: number;
 };
@@ -719,17 +728,17 @@ export type VerrijkingsRonde = {
   partnerIdsVerwerkt: string[];
   /** Velden die in deze ronde automatisch zijn ingevuld (label 'niet geverifieerd'). */
   automatischIngevuld?: number;
-  /** Partners overgeslagen omdat de broninhoud niet wijzigde sinds de vorige ronde (delta-selectie). */
+  /** Marktpartijen overgeslagen omdat de broninhoud niet wijzigde sinds de vorige ronde (delta-selectie). */
   ongewijzigd: number;
   nieuw: number;
   gewijzigd: number;
   nietBevestigd: number;
-  /** US-56: partners die deze ronde bestrijkt (volgens de omvang); ontbreekt = het hele bestand. */
+  /** US-56: marktpartijen die deze ronde bestrijkt (volgens de omvang); ontbreekt = het hele bestand. */
   doelIds?: string[];
   omvang?: VerrijkingsSchema["omvang"];
   /** Gestart door het verrijkingsschema (cron) in plaats van handmatig. */
   gepland?: boolean;
-  /** Alleen partners met een gewijzigde website verrijken (delta via webHash). */
+  /** Alleen marktpartijen met een gewijzigde website verrijken (delta via webHash). */
   alleenGewijzigd?: boolean;
   /** US-57: vooraf verwachte AI-bewerkingen. */
   verwachteBewerkingen?: number;
@@ -775,7 +784,7 @@ export type AIAanroep = {
 
 /**
  * US-58 (art. 8): één AI-bewerking = één handeling die tot verwerking door een extern taalmodel leidt, inclusief alle
- * onderliggende aanroepen. Eén verrijking van één partner is één bewerking (ook binnen een ronde); een chatvraag, matchvraag,
+ * onderliggende aanroepen. Eén verrijking van één marktpartij is één bewerking (ook binnen een ronde); een chatvraag, matchvraag,
  * verbandanalyse en AI-voorstelronde zijn elk één bewerking. Onderhoudsprocessen tellen niet mee.
  */
 export type AIBewerking = {
@@ -886,7 +895,7 @@ export type GoudstandaardProfiel = {
   door: string;
 };
 
-/** US-22: een door een beheerder bevestigde samenwerking tussen twee partners (anders blijft het een signaal). */
+/** US-22: een door een beheerder bevestigde samenwerking tussen twee marktpartijen (anders blijft het een signaal). */
 export type Samenwerking = { id: string; a: string; b: string; bevestigdDoor: string; bevestigdOp: string; toelichting?: string };
 
 export type Database = {

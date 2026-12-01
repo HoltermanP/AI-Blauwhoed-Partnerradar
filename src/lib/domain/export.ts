@@ -18,7 +18,7 @@ export function naarCsv(rijen: Array<Record<string, unknown>>): string {
   return "﻿" + [kolommen.join(";"), ...rijen.map((r) => kolommen.map((k) => cel(r[k])).join(";"))].join("\r\n");
 }
 
-/** Partners in een export: nooit concepten; gearchiveerde alleen op verzoek. */
+/** Marktpartijen in een export: nooit concepten; gearchiveerde alleen op verzoek. */
 export function exportPartners(db: Database, metGearchiveerd = false) {
   return db.partners.filter((p) => (metGearchiveerd || p.status !== "gearchiveerd") && p.status !== "concept");
 }
@@ -69,7 +69,7 @@ export function partnersRijen(db: Database, metGearchiveerd = false) {
 }
 
 /**
- * US-67: alle waarden in lange vorm — per partner en per veld (basisveld of factor) de waarde met bron, bronrang,
+ * US-67: alle waarden in lange vorm — per marktpartij en per veld (basisveld of factor) de waarde met bron, bronrang,
  * status en betrouwbaarheid (hoog/midden/laag). Rang 3 draagt het label "indicatief – niet gevalideerd".
  */
 export function waardenRijen(db: Database, partners = exportPartners(db)) {
@@ -119,7 +119,7 @@ export function historieRijen(db: Database) {
   );
 }
 
-export const MATCH_DISCLAIMER = "De matchscore is een onderbouwde eerste selectie en geen oordeel over geschiktheid, betrouwbaarheid of financiële gezondheid van een partner (art. 11.3).";
+export const MATCH_DISCLAIMER = "De matchscore is een onderbouwde eerste selectie en geen oordeel over geschiktheid, betrouwbaarheid of financiële gezondheid van een marktpartij (art. 11.3).";
 
 /** US-67: matchresultaten van één run — kandidaten, criteria (met bron en betrouwbaarheid) en uitsluitingen. */
 export function matchRijen(run: MatchRun, db: Database) {

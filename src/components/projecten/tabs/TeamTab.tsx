@@ -38,7 +38,7 @@ function TeamKaart({ team, ander, w }: { team: TeamVoorstel; ander?: TeamVoorste
         <thead>
           <tr>
             <th>Rol</th>
-            <th>Partner</th>
+            <th>Marktpartij</th>
             <th className="num">Score</th>
           </tr>
         </thead>
@@ -146,7 +146,7 @@ export default function TeamTab({ db, projectId, runId }: { db: Database; projec
         </>
       ) : (
         <Kaart>
-          <Leeg titel="Nog geen matchrun" tekst="Zoek eerst geschikte partners (tab Partners); het teamvoorstel wordt uit die ranglijsten samengesteld." actie={<Knop href={`/projecten/${p.id}?tab=partners`}>Naar partners</Knop>} />
+          <Leeg titel="Nog geen matchrun" tekst="Zoek eerst geschikte marktpartijen (tab Partners); het teamvoorstel wordt uit die ranglijsten samengesteld." actie={<Knop href={`/projecten/${p.id}?tab=marktpartijen`}>Naar marktpartijen</Knop>} />
         </Kaart>
       )}
     </>

@@ -94,7 +94,7 @@ function geocodeerOpAchtergrond(db: Database, plaatsen: string[]) {
   );
 }
 
-/** Eerste start zonder opgeslagen staat: lege database plus de echte partners uit het Blauwhoed-overzicht houtbouwers en de aanvullende dataset (partners, projecten, websites). */
+/** Eerste start zonder opgeslagen staat: lege database plus de echte marktpartijen uit het Blauwhoed-overzicht houtbouwers en de aanvullende dataset (marktpartijen, projecten, websites). */
 async function maakStartDatabase(): Promise<Database> {
   const db = maakLegeDatabase();
   // Deterministische IDs: op serverless-hosting (bijv. Vercel) bouwt elke instantie zijn eigen in-memory database op.

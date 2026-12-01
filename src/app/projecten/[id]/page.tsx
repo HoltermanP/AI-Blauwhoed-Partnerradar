@@ -55,7 +55,7 @@ export default async function ProjectPagina({ params, searchParams }: { params: 
         basis={`/projecten/${p.id}`}
         actief={tab}
         items={[
-          { id: "partners", label: "Partners" },
+          { id: "partners", label: "Marktpartijen" },
           { id: "beschrijving", label: "Beschrijving" },
           { id: "team", label: "Team" },
           { id: "evaluaties", label: "Evaluaties", aantal: engagements.length },
@@ -166,7 +166,7 @@ export default async function ProjectPagina({ params, searchParams }: { params: 
               ["Locatie", <span key="loc">{p.locatie.plaats}{p.locatie.adres ? `, ${p.locatie.adres}` : ""}{v?.adres && v.adres !== p.locatie.adres ? ` (bron: ${v.adres})` : ""} · <a href={`https://www.openstreetmap.org/?mlat=${p.locatie.lat}&mlon=${p.locatie.lng}#map=14/${p.locatie.lat}/${p.locatie.lng}`} target="_blank" rel="noreferrer">kaart</a></span>],
               ["Looptijd", looptijdMaanden ? `${looptijdMaanden} maanden (${datum(p.planning.start)} – ${datum(p.planning.eind)})` : "–"],
               ["Gemiddeld per jaar", looptijdMaanden >= 12 ? `${getal(Math.round(p.woningen / (looptijdMaanden / 12)))} woningen` : "–"],
-              ["Betrokken partners in de database", `${engagements.length} (${new Set(engagements.map((e) => e.partnerId)).size} verschillende)`],
+              ["Betrokken marktpartijen in de database", `${engagements.length} (${new Set(engagements.map((e) => e.partnerId)).size} verschillende)`],
               ["Matching", laatsteRun ? <span key="m">{runs.length} run(s); laatste {datumTijd(laatsteRun.gestartOp)} — {laatsteRun.resultaat.map((r) => `${ROL_LABEL[r.rol]} ${r.kandidaten.length}`).join(", ")}</span> : "nog niet gedraaid"]
             ]}
           />
@@ -193,7 +193,7 @@ export default async function ProjectPagina({ params, searchParams }: { params: 
                 {v.betrokkenPartijen.map((b, i) => (
                   <li key={i}>
                     {b.partnerId ? <Link href={`/partners/${b.partnerId}`}>{b.naam}</Link> : b.naam} — {b.rol}{" "}
-                    {b.partnerId ? <Badge kleur="groen" titel="Deze partij staat in de partnerdatabase">in database</Badge> : <Badge kleur="grijs" titel="Deze partij staat (nog) niet in de partnerdatabase">niet in database</Badge>}{" "}
+                    {b.partnerId ? <Badge kleur="groen" titel="Deze partij staat in het Marktradar">in database</Badge> : <Badge kleur="grijs" titel="Deze partij staat (nog) niet in het Marktradar">niet in database</Badge>}{" "}
                     <span className="muted klein-tekst" title={`Letterlijk uit de bron: „${b.citaat}”`}>
                       · <a href={b.bronUrl} target="_blank" rel="noreferrer">{host(b.bronUrl)}</a>
                     </span>
@@ -216,13 +216,13 @@ export default async function ProjectPagina({ params, searchParams }: { params: 
           <EisenEditor projectId={p.id} eisen={p.eisen} gewichtsprofielId={p.gewichtsprofielId ?? (p.eisen.length ? undefined : db.instellingen.standaardGewichtsprofielId)} profielen={db.gewichtsprofielen} factoren={db.factoren} magBewerken={magBewerken} />
         </Kaart>
 
-        <Kaart titel="Betrokken partners" acties={magBewerken ? <Link href={`/projecten/${p.id}?tab=evaluaties`} className="knop knop-tekst klein">Naar evaluaties</Link> : undefined}>
+        <Kaart titel="Betrokken marktpartijen" acties={magBewerken ? <Link href={`/projecten/${p.id}?tab=evaluaties`} className="knop knop-tekst klein">Naar evaluaties</Link> : undefined}>
           {engagements.length ? (
             <div className="tabelWrap">
               <table className="tabel">
                 <thead>
                   <tr>
-                    <th>Partner</th>
+                    <th>Marktpartij</th>
                     <th>Rol</th>
                     <th className="num">Contractwaarde</th>
                     <th className="num">Eindafrekening</th>
@@ -259,7 +259,7 @@ export default async function ProjectPagina({ params, searchParams }: { params: 
               </table>
             </div>
           ) : (
-            <p className="muted">Nog geen partners vastgelegd voor dit project.</p>
+            <p className="muted">Nog geen marktpartijen vastgelegd voor dit project.</p>
           )}
           <div style={{ marginTop: 12 }}>{magBewerken ? <EngagementFormulier projectId={p.id} partners={partners} bouwsystemen={bouwsystemen} /> : <span className="muted klein-tekst">Engagements toevoegen vereist recht &apos;bewerken&apos;.</span>}</div>
         </Kaart>

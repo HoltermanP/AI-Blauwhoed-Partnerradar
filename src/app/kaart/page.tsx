@@ -1,4 +1,4 @@
-// US-41: partners op een kaart ten opzichte van de projectlocatie.
+// US-41: marktpartijen op een kaart ten opzichte van de projectlocatie.
 import Link from "next/link";
 import { afstandKm } from "@/lib/domain/geo";
 import type { PartnerStatus, Rol } from "@/lib/domain/types";
@@ -43,7 +43,7 @@ export default async function KaartPagina({ searchParams }: { searchParams: Prom
       <PaginaKop
         eyebrow="Geografie"
         titel="Kaart"
-        intro={project ? <>Partners rond <b>{project.naam}</b> ({project.locatie.plaats}). Gestippelde cirkels tonen het werkgebied van partners die de projectlocatie dekken.</> : "Alle partners en projecten. Selecteer een project om werkgebieden en afstanden te zien."}
+        intro={project ? <>Marktpartijen rond <b>{project.naam}</b> ({project.locatie.plaats}). Gestippelde cirkels tonen het werkgebied van marktpartijen die de projectlocatie dekken.</> : "Alle marktpartijen en projecten. Selecteer een project om werkgebieden en afstanden te zien."}
       />
 
       <form className="formulier kaartFilters" method="get" action="/kaart">
@@ -105,7 +105,7 @@ export default async function KaartPagina({ searchParams }: { searchParams: Prom
         </Kaart>
 
         <div>
-          <Kaart titel={`Partners op de kaart (${partners.length})`}>
+          <Kaart titel={`Marktpartijen op de kaart (${partners.length})`}>
             <p className="muted klein-tekst">
               {rol ? `Rol: ${ROL_LABEL[rol]}. ` : ""}
               {status ? `Status: ${STATUS_LABEL[status]}. ` : ""}
@@ -113,7 +113,7 @@ export default async function KaartPagina({ searchParams }: { searchParams: Prom
             </p>
             {project ? (
               <p className="klein-tekst">
-                {koppelingen.filter((k) => k.binnenWerkgebied).length} van {koppelingen.length} partners dekken {project.locatie.plaats} binnen hun werkgebied. <Link href={url({ project: undefined })}>Selectie opheffen</Link> · <Link href={`/projecten/${project.id}`}>Naar project</Link>
+                {koppelingen.filter((k) => k.binnenWerkgebied).length} van {koppelingen.length} marktpartijen dekken {project.locatie.plaats} binnen hun werkgebied. <Link href={url({ project: undefined })}>Selectie opheffen</Link> · <Link href={`/projecten/${project.id}`}>Naar project</Link>
               </p>
             ) : null}
           </Kaart>
@@ -123,13 +123,13 @@ export default async function KaartPagina({ searchParams }: { searchParams: Prom
       {project ? (
         <Kaart titel={`Afstand tot ${project.naam}`}>
           {koppelingen.length === 0 ? (
-            <Leeg titel="Geen partners binnen de filters" />
+            <Leeg titel="Geen marktpartijen binnen de filters" />
           ) : (
             <div className="tabelWrap">
               <table className="tabel">
                 <thead>
                   <tr>
-                    <th>Partner</th>
+                    <th>Marktpartij</th>
                     <th>Status</th>
                     <th>Rollen</th>
                     <th>Plaats</th>

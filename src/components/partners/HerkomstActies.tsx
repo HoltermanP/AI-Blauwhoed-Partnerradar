@@ -26,7 +26,7 @@ export default function HerkomstActies({ partnerId, partnerNaam, magBeheren }: {
   };
 
   const wis = () => {
-    if (!confirm("Alle herkomstinformatie van deze partner verwijderen (bronnen, bewijs, citaten, ruwe brondata)? De waarden zelf blijven staan. Dit is niet terug te draaien.")) return;
+    if (!confirm("Alle herkomstinformatie van deze marktpartij verwijderen (bronnen, bewijs, citaten, ruwe brondata)? De waarden zelf blijven staan. Dit is niet terug te draaien.")) return;
     setMelding(null);
     start(async () => {
       const r = await wisHerkomstPartner(partnerId);

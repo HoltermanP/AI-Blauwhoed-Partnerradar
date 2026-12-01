@@ -1,5 +1,5 @@
 "use client";
-// Startpagina: chatten en zoeken in één invoer, over partners én projecten (US-28: de chat is de primaire ingang).
+// Startpagina: chatten en zoeken in één invoer, over marktpartijen én projecten (US-28: de chat is de primaire ingang).
 // "Vraag aan AI" start een chatgesprek (één AI-bewerking per vraag) en toont tegelijk de directe treffers; "Zoek direct"
 // toont alleen de treffers uit de database, zonder AI. Vervolgvragen stel je in het chatpaneel.
 import Link from "next/link";
@@ -11,7 +11,7 @@ import { Disclaimer } from "@/components/ui";
 
 const VOORBEELDEN = [
   "Welke houtbouwers kunnen binnen 20 weken leveren?",
-  "Welke partners werkten mee aan Ons Erf?",
+  "Welke marktpartijen werkten mee aan Ons Erf?",
   "Architecten met ervaring in transformatie",
   "Projecten met appartementen in Utrecht"
 ];
@@ -67,7 +67,7 @@ export default function StartZoeker({
       <section className="zoekHero">
         <div className="zoekHeroKop">
           <div>
-            <p className="eyebrow">Blauwhoed partnerdatabase</p>
+            <p className="eyebrow">Blauwhoed Marktradar</p>
             <h1>Waar ben je naar op zoek?</h1>
           </div>
           {acties ? <div className="paginaActies">{acties}</div> : null}
@@ -81,7 +81,7 @@ export default function StartZoeker({
         >
           <div className="zoekHeroVeld">
             <Search size={20} aria-hidden="true" />
-            <input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Stel een vraag of zoek in partners en projecten…" aria-label="Vraag of zoekterm" autoFocus />
+            <input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Stel een vraag of zoek in marktpartijen en projecten…" aria-label="Vraag of zoekterm" autoFocus />
           </div>
           <button type="submit" className="knop" disabled={!term.trim()}>
             <Sparkles size={16} aria-hidden="true" /> Vraag aan AI

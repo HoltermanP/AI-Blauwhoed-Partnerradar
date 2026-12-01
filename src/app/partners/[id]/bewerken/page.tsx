@@ -14,7 +14,7 @@ export default async function BewerkPartnerPagina({ params }: { params: Promise<
   const magBewerken = heeftRecht(gebruiker.rol, "bewerken");
   return (
     <>
-      <PaginaKop eyebrow="Partners" titel={`${p.naam} bewerken`} acties={<Knop href={`/partners/${p.id}`} variant="secundair">Terug naar dossier</Knop>} />
+      <PaginaKop eyebrow="Marktpartijen" titel={`${p.naam} bewerken`} acties={<Knop href={`/partners/${p.id}`} variant="secundair">Terug naar dossier</Knop>} />
       <Kaart>
         {magBewerken ? (
           <PartnerFormulier
@@ -39,7 +39,7 @@ export default async function BewerkPartnerPagina({ params }: { params: Promise<
             }}
           />
         ) : (
-          <Melding soort="waarschuwing">Uw rol ({gebruiker.rol}) mag partners niet bewerken.</Melding>
+          <Melding soort="waarschuwing">Uw rol ({gebruiker.rol}) mag marktpartijen niet bewerken.</Melding>
         )}
       </Kaart>
     </>

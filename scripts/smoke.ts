@@ -678,7 +678,7 @@ check("OTAP database-aanduiding toont het Neon-endpoint", databaseAanduiding("po
   check("US-01 houtbouwer en constructeur zijn partnertypes", ROLLEN.includes("houtbouwer") && ROLLEN.includes("constructeur"));
   const gsHout = standaardGoudstandaard("houtbouwer", dbU.factoren);
   const verplichtHout = gsHout.velden.filter((v) => v.niveau === "verplicht").map((v) => v.sleutel);
-  check("US-01 houtbouwer: MPG, Paris Proof, productietijd, levertijd, kosten per m² en productinformatie verplicht", ["mpg", "paris_proof", "productietijd", "levertijd", "kosten_m2", "productinformatie"].every((id) => verplichtHout.includes(`factor:${id}`)), verplichtHout);
+  check("US-01 houtbouwer: MPG, Paris Proof, productietijd, kosten per m² en productinformatie verplicht", ["mpg", "paris_proof", "productietijd", "kosten_m2", "productinformatie"].every((id) => verplichtHout.includes(`factor:${id}`)), verplichtHout);
   const gsArch = standaardGoudstandaard("architect", dbU.factoren);
   check("US-01 architect heeft een kleinere vaste set", gsArch.velden.filter((v) => v.niveau === "verplicht").length < verplichtHout.length);
   const pf = productFactoren({ "Paris Proof - Materiaalgebonden CO2-uitstoot (A1 tm A5) - Totaal": 159.28, "Prijs per m2 BVO - vanaf prijs": "€ 1.087 - € 1.202", "Productietijd fabriek (weken)": "> 39", Conceptnaam: "Woonkas", "Mogelijke (woning)types": "Grondgebonden, appartementen" });
@@ -815,7 +815,7 @@ check("OTAP database-aanduiding toont het Neon-endpoint", databaseAanduiding("po
     check("Profielen: gewichten per rol tellen op tot 100 en zijn gelijk verdeeld", somKlopt && gelijk);
     check("gelijkeGewichten: 100 over 3 = 34/33/33", gelijkeGewichten([{ factorId: "a", gevraagd: 1, gewicht: 0 }, { factorId: "b", gevraagd: 1, gewicht: 0 }, { factorId: "c", gevraagd: 1, gewicht: 0 }]).map((e) => e.gewicht).join("/") === "34/33/33");
     const dbA = maakSeedDatabase();
-    const archief = ["fase_expertise", "welstand", "gevel", "signatuur", "natuurinclusief", "bim", "circulariteit", "bouwteam", "prijsniveau"];
+    const archief = ["fase_expertise", "welstand", "gevel", "signatuur", "natuurinclusief", "bim", "circulariteit", "bouwteam", "prijsniveau", "architectuurstijl", "max_projectomvang", "beschikbaarheid", "reisafstand", "organisatieomvang", "financiele_gezondheid", "afhankelijkheid", "uitsluiting", "co2_ladder", "levertijd"];
     check("Factoren zonder grondslag staan gearchiveerd", archief.every((id) => dbA.factoren.find((f) => f.id === id)?.actief === false));
     const gebruikt = new Set(GEWICHTSPROFIELEN.flatMap((pr) => Object.values(pr.perRol).flatMap((eisen) => eisen!.map((e) => e.factorId))));
     check("Standaardprofielen gebruiken geen gearchiveerde factor", archief.every((id) => !gebruikt.has(id)));

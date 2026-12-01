@@ -15,7 +15,7 @@ const TECHNIEK: Rol[] = ["aannemer", "houtbouwer", "installateur", "leverancier"
 /** Leveranciers van (hout)bouwsystemen: kenmerken van het product zelf (US-01). */
 const PRODUCT: Rol[] = ["houtbouwer", "leverancier"];
 
-export const FACTOREN: Factor[] = [
+const BASIS: Factor[] = [
   // A. Projecttype en programma
   {
     id: "projecttype",
@@ -54,7 +54,7 @@ export const FACTOREN: Factor[] = [
     id: "projectomvang",
     code: "A3",
     naam: "Projectomvang",
-    omschrijving: "Bandbreedte aantal woningen waarin de partner aantoonbaar opereert. Hard filter én gewogen.",
+    omschrijving: "Bandbreedte aantal woningen waarin de marktpartij aantoonbaar opereert. Hard filter én gewogen.",
     categorie: "A. Projecttype en programma",
     type: "hard",
     schaal: { soort: "bereik", eenheid: "woningen" },
@@ -107,7 +107,7 @@ export const FACTOREN: Factor[] = [
     id: "conceptbouw",
     code: "B3",
     naam: "Conceptbouw en herhaalbaarheid",
-    omschrijving: "Mate waarin de partner met herhaalbare woningconcepten werkt.",
+    omschrijving: "Mate waarin de marktpartij met herhaalbare woningconcepten werkt.",
     categorie: "B. Bouwstijl en architectuur",
     type: "gewogen",
     schaal: { soort: "niveau", min: 0, max: 5 },
@@ -269,7 +269,7 @@ export const FACTOREN: Factor[] = [
     id: "max_projectomvang",
     code: "E1",
     naam: "Maximale gelijktijdige projectomvang",
-    omschrijving: "Maximale contractwaarde die de partner tegelijk aankan (hard).",
+    omschrijving: "Maximale contractwaarde die de marktpartij tegelijk aankan (hard).",
     categorie: "E. Capaciteit en continuïteit",
     type: "hard",
     schaal: { soort: "getal", eenheid: "€" },
@@ -425,7 +425,7 @@ export const FACTOREN: Factor[] = [
     id: "afhankelijkheid",
     code: "G4",
     naam: "Afhankelijkheid van Blauwhoed",
-    omschrijving: "Aandeel van Blauwhoed in de omzet van de partner (signaal).",
+    omschrijving: "Aandeel van Blauwhoed in de omzet van de marktpartij (signaal).",
     categorie: "G. Commercieel en risico",
     type: "gewogen",
     schaal: { soort: "percentage", lagerIsBeter: true },
@@ -512,6 +512,67 @@ export const FACTOREN: Factor[] = [
     actief: true,
     versie: 1
   }
+];
+
+/**
+ * Terug naar de basis (dec 2026): de partnerparameters volgen de kolommen van het oorspronkelijke houtbouwoverzicht
+ * (Overzicht Houtbouwers v0.3.xlsx), gegroepeerd zoals in de Excel. Factoren zonder Excel-grondslag staan gearchiveerd
+ * (gegevens blijven bewaard, de beheerder kan ze terugzetten). Afgeleide factoren uit projecthistorie en evaluaties blijven actief.
+ */
+const BASIS_ARCHIEF_OP = "2026-12-01T00:00:00.000Z";
+const NIET_IN_EXCEL = new Set([
+  "architectuurstijl", "max_projectomvang", "beschikbaarheid", "reisafstand", "organisatieomvang",
+  "financiele_gezondheid", "afhankelijkheid", "uitsluiting", "co2_ladder", "levertijd"
+]);
+const EXCEL_GROEP: Record<string, Factor["categorie"]> = {
+  projecttype: "Algemeen", prijssegment: "Algemeen", projectomvang: "Algemeen", conceptbouw: "Algemeen",
+  bouwsysteem: "Materialisatie", prefabricage: "Productie", productietijd: "Productie",
+  demontabel: "Duurzaamheid", mpg: "Duurzaamheid", beng: "Duurzaamheid", biobased: "Duurzaamheid", paris_proof: "Duurzaamheid",
+  kosten_m2: "Financieel", contractvorm: "Financieel", productinformatie: "Overig",
+  evaluatiescore: "Overig", kostenvastheid: "Overig", planningsbetrouwbaarheid: "Overig"
+};
+
+const nieuw = (id: string, code: string, naam: string, omschrijving: string, categorie: Factor["categorie"], schaal: Factor["schaal"], extra: Partial<Factor> = {}): Factor => ({
+  id, code, naam, omschrijving, categorie, type: "gewogen", schaal, rollen: PRODUCT, actief: true, versie: 1, ...extra
+});
+
+/** Kolommen uit het houtbouwoverzicht die nog geen factor hadden. */
+const EXCEL_AANVULLING: Factor[] = [
+  nieuw("max_lagen", "X1", "Maximaal aantal lagen", "Hoogste aantal bouwlagen dat het systeem aankan (kolom 'Maximaal aantal lagen').", "Algemeen", { soort: "getal", eenheid: "lagen", min: 1, max: 30 }),
+  nieuw("bouwwijze", "X2", "2D- of 3D-bouw", "Bouwwijze: 2D (vlakke elementen) of 3D (volumetrisch).", "Algemeen", { soort: "niveau", min: 0, max: 5 }, { opties: [opt("2d", "2D"), opt("3d", "3D")] }),
+  nieuw("type_bouw", "X3", "Type bouw", "Permanent, flexibel of tijdelijk.", "Algemeen", { soort: "niveau", min: 0, max: 5 }, { opties: [opt("permanent", "Permanent"), opt("flex", "Flex"), opt("tijdelijk", "Tijdelijk")] }),
+  nieuw("bvo_per_woning", "X4", "BVO per woning", "Bandbreedte bruto vloeroppervlak per woning (m²).", "Ontwerp", { soort: "bereik", eenheid: "m² BVO" }),
+  nieuw("co2_opslag", "X5", "Materiaalgebonden CO2-opslag", "Opgeslagen CO2 in het gebouw (kolom 'Materiaalgebonden CO2-opslag').", "Duurzaamheid", { soort: "getal", eenheid: "kg CO2e/m² BVO", min: 0, max: 400 }),
+  nieuw("recyclaat", "X6", "Recyclaat (% massa)", "Aandeel gerecycled materiaal naar massa.", "Duurzaamheid", { soort: "percentage" }),
+  nieuw("hergebruikt", "X7", "Hergebruikt (% massa)", "Aandeel hergebruikt materiaal naar massa.", "Duurzaamheid", { soort: "percentage" }),
+  nieuw("qci", "X8", "Quick Carbon Indicator", "QCI materiaal + energie (A1).", "Duurzaamheid", { soort: "getal", eenheid: "QCI", lagerIsBeter: true, min: 0, max: 400 }),
+  nieuw("gpr", "X9", "GPR Gebouw", "GPR-gebouwscore (1–10); bij een range de ondergrens.", "Duurzaamheid", { soort: "getal", eenheid: "score", min: 0, max: 10 }),
+  nieuw("warmtebron", "X10", "Warmtebron en opwekking", "Warmtebron die het systeem toepast of ondersteunt.", "Duurzaamheid", { soort: "niveau", min: 0, max: 5 }, {
+    opties: [opt("lucht", "Lucht-water warmtepomp"), opt("bodem", "Bodemwarmtepomp"), opt("stadsverwarming", "Stadsverwarming"), opt("elektrisch", "Elektrische verwarming")]
+  }),
+  nieuw("ventilatie", "X11", "Ventilatiesysteem", "Type ventilatie.", "Duurzaamheid", { soort: "niveau", min: 0, max: 5 }, {
+    opties: [opt("natuurlijk", "Natuurlijk (type A/C)"), opt("vraaggestuurd", "Vraaggestuurd (C+)"), opt("wtw", "Mechanisch met WTW (D/DMVHR)")]
+  }),
+  nieuw("voorbereidingstijd", "X12", "Voorbereidingstijd", "Voorbereidingstijd vóór productie (weken); bij een range de ondergrens.", "Productie", { soort: "getal", eenheid: "weken", lagerIsBeter: true, min: 0, max: 104 }),
+  nieuw("eigen_fabriek", "X13", "Eigen fabriek", "De marktpartij produceert in een eigen fabriek.", "Productie", { soort: "boolean" }),
+  nieuw("garantie", "X14", "Garantieregeling", "Woningborg, BouwGarant of SWK.", "Kwaliteit & Garanties", { soort: "niveau", min: 0, max: 5 }, {
+    opties: [opt("woningborg", "Woningborg"), opt("bouwgarant", "BouwGarant"), opt("swk", "SWK")]
+  }),
+  nieuw("typegoedkeuring", "X15", "Typegoedkeuring", "Het systeem heeft een typegoedkeuring.", "Kwaliteit & Garanties", { soort: "boolean" })
+];
+
+export const FACTOREN: Factor[] = [
+  ...BASIS.map((f) => {
+    const buiten = NIET_IN_EXCEL.has(f.id);
+    const archief = buiten || !f.actief;
+    return {
+      ...f,
+      categorie: EXCEL_GROEP[f.id] ?? f.categorie,
+      actief: archief ? false : f.actief,
+      gearchiveerdOp: archief ? f.gearchiveerdOp ?? BASIS_ARCHIEF_OP : undefined
+    };
+  }),
+  ...EXCEL_AANVULLING
 ];
 
 export const CATEGORIEEN = Array.from(new Set(FACTOREN.map((f) => f.categorie)));

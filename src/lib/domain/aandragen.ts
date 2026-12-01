@@ -1,4 +1,4 @@
-// US-55: de applicatie draagt zelf partners aan die nog ontbreken in het bestand, op basis van een zoekprofiel.
+// US-55: de applicatie draagt zelf marktpartijen aan die nog ontbreken in het bestand, op basis van een zoekprofiel.
 // Zoekvragen (AI of regels) → kandidaten uit bronnen (eigen uitgaven van Blauwhoed, KVK, open web/vakmedia) → ontdubbelen tegen
 // het bestaande bestand → concepten (US-54) met onderbouwing, bron-URL en ophaaldatum. Het blijft een voorstel.
 import { normaliseerNaam, vindDubbel } from "./discovery";

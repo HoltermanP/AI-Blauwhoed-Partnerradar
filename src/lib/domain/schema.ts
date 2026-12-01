@@ -14,8 +14,8 @@ export const FREQUENTIE_LABEL: Record<VerrijkingsSchema["frequentie"], string> =
 export const OMVANG_LABEL: Record<VerrijkingsSchema["omvang"], string> = {
   alles: "Hele bestand",
   partnertype: "Per partnertype",
-  niet_verrijkt_sinds: "Alleen partners die langer dan X maanden niet verrijkt zijn",
-  gewijzigde_website: "Alleen partners met een gewijzigde website"
+  niet_verrijkt_sinds: "Alleen marktpartijen die langer dan X maanden niet verrijkt zijn",
+  gewijzigde_website: "Alleen marktpartijen met een gewijzigde website"
 };
 
 export const WEEKDAGEN = ["", "maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag"];
@@ -84,7 +84,7 @@ export function volgendeGeplandeRonde(schema: VerrijkingsSchema, nu = new Date()
   return teDraaienRonde(schema, nu) ?? volgendeRonde(schema, new Date(Math.max(nu.getTime(), new Date(schema.laatsteGeplandeRonde ?? schema.ingesteldOp).getTime())));
 }
 
-/** Partners die in een ronde vallen volgens de omvang van het schema (geblokkeerde, gearchiveerde en concepten nooit). */
+/** Marktpartijen die in een ronde vallen volgens de omvang van het schema (geblokkeerde, gearchiveerde en concepten nooit). */
 export function selecteerPartners(db: Pick<Database, "partners">, schema: Pick<VerrijkingsSchema, "omvang" | "rollen" | "maanden">, nu = new Date()): Partner[] {
   const basis = db.partners.filter((p) => zichtbaar(p) && p.status !== "geblokkeerd");
   switch (schema.omvang) {

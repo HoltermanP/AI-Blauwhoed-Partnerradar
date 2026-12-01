@@ -3,7 +3,7 @@
 import readXlsxFile, { readSheetNames } from "read-excel-file";
 import type { CriterionHeader, PartnerDataset, PartnerRecord } from "./types";
 
-const preferredSheetNames = ["Houtbouwers", "Partners", "Organisaties", "Sheet1"];
+const preferredSheetNames = ["Houtbouwers", "Marktpartijen", "Partners", "Organisaties", "Sheet1"];
 
 function normalize(value: unknown) {
   if (value === null || value === undefined) return "";
@@ -69,7 +69,7 @@ function makeRecord(row: unknown[], headers: CriterionHeader[], rowNumber: numbe
   return {
     id: `import-${rowNumber}-${organization.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
     sourceRow: rowNumber,
-    category: "Geimporteerde partners",
+    category: "Geimporteerde marktpartijen",
     organization,
     concept: text(values.Conceptnaam),
     type: text(values["Concept / Maatwerk"]),

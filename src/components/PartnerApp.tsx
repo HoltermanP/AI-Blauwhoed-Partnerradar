@@ -299,7 +299,7 @@ export default function PartnerApp({ initialDataset }: Props) {
       <header className="topbar">
         <div className="brandMark">
           <img src="/brand/logo.png" alt="Blauwhoed" width={188} height={20} />
-          <span>Partner Radar</span>
+          <span>Marktradar</span>
         </div>
         <nav aria-label="Hoofdnavigatie">
           <a>Werkwijze</a>
@@ -311,7 +311,7 @@ export default function PartnerApp({ initialDataset }: Props) {
 
       <section className="hero">
         <div>
-          <p className="eyebrow">Partner Radar</p>
+          <p className="eyebrow">Marktradar</p>
           <h1>Waardevolle partneroverzichten, continu actueel.</h1>
           <p className="intro">
             Vertaal projectinformatie naar selectiecriteria en bouw per project een uitlegbare shortlist van passende
@@ -350,7 +350,7 @@ export default function PartnerApp({ initialDataset }: Props) {
         <article>
           <Globe2 />
           <span>{topMatches}</span>
-          <p>Partners met sterke projectfit</p>
+          <p>Marktpartijen met sterke projectfit</p>
         </article>
       </section>
 
@@ -598,7 +598,7 @@ export default function PartnerApp({ initialDataset }: Props) {
                   <h3>{group === unknownCriteriaTab ? "Geen ontbrekende parameters" : "Geen gevulde parameters"}</h3>
                   <p>
                     {group === unknownCriteriaTab
-                      ? "Voor deze partner zijn alle criteria in dit overzicht ingevuld."
+                      ? "Voor deze marktpartij zijn alle criteria in dit overzicht ingevuld."
                       : "De ontbrekende parameters staan nu apart onder het tabblad Onbekend."}
                   </p>
                 </div>
@@ -631,7 +631,7 @@ export default function PartnerApp({ initialDataset }: Props) {
               </section>
             </>
           ) : (
-            <p>Geen partners gevonden.</p>
+            <p>Geen marktpartijen gevonden.</p>
           )}
         </section>
       </section>
@@ -641,7 +641,7 @@ export default function PartnerApp({ initialDataset }: Props) {
           <p className="eyebrow">Samen ontwikkelen</p>
           <h2>Wij ontwikkelen buurten waar mensen graag wonen.</h2>
           <p>
-            Partner Radar helpt onze projectteams om per opgave snel de juiste bouwers, architecten en adviseurs te
+            Marktradar helpt onze projectteams om per opgave snel de juiste bouwers, architecten en adviseurs te
             vinden en actueel te houden.
           </p>
         </div>

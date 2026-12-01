@@ -20,7 +20,7 @@ export default function EngagementFormulier({ projectId, partners, bouwsystemen 
   function opslaan(e: React.FormEvent) {
     e.preventDefault();
     setFout(null);
-    if (!f.partnerId) return setFout("Kies een partner.");
+    if (!f.partnerId) return setFout("Kies een marktpartij.");
     if (!f.van) return setFout("Startdatum is verplicht.");
     start(async () => {
       const r = await slaEngagementOp({ partnerId: f.partnerId, projectId, rol: f.rol, van: f.van, tot: f.tot || undefined, contractwaarde: num(f.contractwaarde) ?? 0, ramingBijStart: num(f.ramingBijStart), eindafrekening: num(f.eindafrekening), geplandeOplevering: f.geplandeOplevering || undefined, werkelijkeOplevering: f.werkelijkeOplevering || undefined, bouwsysteem: f.bouwsysteem || undefined });

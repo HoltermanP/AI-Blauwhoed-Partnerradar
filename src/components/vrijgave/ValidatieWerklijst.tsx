@@ -46,7 +46,7 @@ export default function ValidatieWerklijst({ items, magValideren }: { items: Val
                   <input type="checkbox" aria-label="Alles selecteren" checked={selectie.length === items.length && items.length > 0} onChange={(e) => setSelectie(e.target.checked ? items.map(sleutel) : [])} />
                 </th>
               ) : null}
-              <th>Partner</th>
+              <th>Marktpartij</th>
               <th>Veld</th>
               <th>Waarde</th>
               <th>Bron</th>

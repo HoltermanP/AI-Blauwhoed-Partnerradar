@@ -37,7 +37,7 @@ function profiel(
  * De definitieve standaardweging wacht op de criteriadefinitie van het team (US-17).
  */
 export const NIEUWE_TYPES: Partial<Record<Rol, RequirementFactor[]>> = {
-  houtbouwer: gelijkeGewichten([r("mpg", 0.8), r("paris_proof", 250), r("levertijd", 26), r("productietijd", 16), r("kosten_m2", 1800), r("evaluatiescore", 4)]),
+  houtbouwer: gelijkeGewichten([r("mpg", 0.8), r("paris_proof", 250), r("productietijd", 16), r("kosten_m2", 1800), r("evaluatiescore", 4)]),
   constructeur: gelijkeGewichten([r("bouwsysteem", 3, "houtbouw"), r("demontabel", 2), r("evaluatiescore", 4)])
 };
 
@@ -45,14 +45,14 @@ export const NIEUWE_TYPES: Partial<Record<Rol, RequirementFactor[]>> = {
 // 3 = aantoonbare ervaring) en drempels zijn startwaarden die de gebruiker per project aanpast.
 export const GEWICHTSPROFIELEN: Gewichtsprofiel[] = [
   profiel("binnenstedelijk-hoogbouw", "Binnenstedelijk hoogbouw", "Complexe stedelijke context: hoogbouwervaring en planningsbetrouwbaarheid wegen mee.", {
-    architect: [r("projecttype", 4, "hoogbouw"), r("architectuurstijl", 3, "hoogstedelijk"), r("evaluatiescore", 4)],
-    aannemer: [r("projecttype", 4, "hoogbouw"), r("planningsbetrouwbaarheid", 80), r("kostenvastheid", 5), r("evaluatiescore", 4), r("reisafstand", 50)],
+    architect: [r("projecttype", 4, "hoogbouw"), r("evaluatiescore", 4)],
+    aannemer: [r("projecttype", 4, "hoogbouw"), r("planningsbetrouwbaarheid", 80), r("kostenvastheid", 5), r("evaluatiescore", 4)],
     installateur: [r("projecttype", 3, "hoogbouw"), r("beng", 30), r("evaluatiescore", 4)],
     adviseur: [r("projecttype", 3, "hoogbouw"), r("evaluatiescore", 4)],
     leverancier: [r("prefabricage", 3), r("projecttype", 3, "hoogbouw"), r("evaluatiescore", 4)]
   }),
   profiel("grondgebonden-uitleg", "Grondgebonden uitleg", "Uitleglocatie met grondgebonden woningen: conceptbouw en kostenvastheid bepalend.", {
-    architect: [r("projecttype", 4, "grondgebonden"), r("conceptbouw", 3), r("architectuurstijl", 3, "dorps"), r("evaluatiescore", 4)],
+    architect: [r("projecttype", 4, "grondgebonden"), r("conceptbouw", 3), r("evaluatiescore", 4)],
     aannemer: [r("projecttype", 4, "grondgebonden"), r("conceptbouw", 3), r("kostenvastheid", 5), r("evaluatiescore", 4)],
     installateur: [r("projecttype", 3, "grondgebonden"), r("beng", 30), r("evaluatiescore", 4)],
     adviseur: [r("projecttype", 3, "grondgebonden"), r("evaluatiescore", 4)],

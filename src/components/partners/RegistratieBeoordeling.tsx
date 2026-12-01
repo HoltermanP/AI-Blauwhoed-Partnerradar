@@ -18,7 +18,7 @@ export default function RegistratieBeoordeling({ partnerId, blokkades, dubbel, d
   function besluit(b: "vrijgegeven" | "afgewezen") {
     setFout(null);
     if (b === "afgewezen" && !toelichting.trim()) return setFout("Geef een toelichting bij afwijzen.");
-    if (b === "vrijgegeven" && dubbel && !toelichting.trim()) return setFout("Er is een mogelijke dubbel gesignaleerd; licht toe waarom dit een aparte partner is.");
+    if (b === "vrijgegeven" && dubbel && !toelichting.trim()) return setFout("Er is een mogelijke dubbel gesignaleerd; licht toe waarom dit een aparte marktpartij is.");
     start(async () => {
       const r = await beoordeelRegistratie(partnerId, b, status, toelichting.trim());
       if (!r.ok) return setFout(r.fout);
@@ -51,12 +51,12 @@ export default function RegistratieBeoordeling({ partnerId, blokkades, dubbel, d
         </button>
         {blokkades.length ? <span className="muted klein-tekst">Eerst aanvullen via Bewerken: {blokkades.join(" ")}</span> : null}
       </div>
-      {/* US-10: samenvoegen met een bestaande partner (bij een dubbel). */}
+      {/* US-10: samenvoegen met een bestaande marktpartij (bij een dubbel). */}
       <div className="formulierActies">
         <label style={{ minWidth: 260 }}>
           Of samenvoegen met bestaande partner
           <select value={doel} onChange={(e) => setDoel(e.target.value)}>
-            <option value="">– kies partner –</option>
+            <option value="">– kies marktpartij –</option>
             {partners.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.naam}
@@ -84,7 +84,7 @@ export default function RegistratieBeoordeling({ partnerId, blokkades, dubbel, d
       </div>
       {samengevoegd ? (
         <Melding soort="succes">
-          Samengevoegd. Lege velden zijn aangevuld als voorstel. <Link href={`/partners/${samengevoegd}`}>Open de partner</Link>
+          Samengevoegd. Lege velden zijn aangevuld als voorstel. <Link href={`/partners/${samengevoegd}`}>Open de marktpartij</Link>
         </Melding>
       ) : null}
     </div>

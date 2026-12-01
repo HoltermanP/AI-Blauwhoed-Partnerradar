@@ -33,7 +33,7 @@ export async function wijsWaardeAf(ref: WaardeRef, reden: string) {
     if (!reden.trim()) throw new Error("Geef een reden voor de afwijzing.");
     await muteer(g, { entiteit: "partner_factor", entiteitId: ref.partnerId, actie: "waarde afgewezen", details: `${refTekst(ref)}: ${reden}` }, (db) => {
       const p = db.partners.find((x) => x.id === ref.partnerId);
-      if (!p) throw new Error("Partner niet gevonden.");
+      if (!p) throw new Error("Marktpartij niet gevonden.");
       const vandaag = new Date().toISOString().slice(0, 10);
       const afwijzing = { door: g.naam, rol: g.rol, op: vandaag, reden: reden.trim() };
       if (ref.basisveld) {
@@ -68,7 +68,7 @@ export async function herstelAfgewezen(ref: WaardeRef) {
     const g = await vereisRecht("bewerken");
     await muteer(g, { entiteit: "partner_factor", entiteitId: ref.partnerId, actie: "afgewezen waarde opgeruimd", details: refTekst(ref) }, (db) => {
       const p = db.partners.find((x) => x.id === ref.partnerId);
-      if (!p) throw new Error("Partner niet gevonden.");
+      if (!p) throw new Error("Marktpartij niet gevonden.");
       if (ref.basisveld) {
         if (p.veldHerkomst?.[ref.basisveld]?.status === "afgewezen") delete p.veldHerkomst[ref.basisveld];
       } else p.factoren = p.factoren.filter((x) => !(x.factorId === ref.factorId && (x.optieId ?? "") === (ref.optieId ?? "") && x.status === "afgewezen"));

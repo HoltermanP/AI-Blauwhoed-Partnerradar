@@ -37,7 +37,7 @@ export function chatRecord(p: Partner, db: Database) {
   };
 }
 
-/** US-63: partners die betrokken waren bij een project dat in de vraag genoemd wordt (op projectnummer of projectnaam). */
+/** US-63: marktpartijen die betrokken waren bij een project dat in de vraag genoemd wordt (op projectnummer of projectnaam). */
 export function partnersBijGenoemdProject(db: Database, vraag: string): Partner[] {
   const v = vraag.toLowerCase();
   const projecten = db.projecten.filter((pr) => (pr.projectnummer && v.includes(pr.projectnummer.toLowerCase())) || (pr.naam.length > 4 && v.includes(pr.naam.toLowerCase())));
@@ -45,9 +45,9 @@ export function partnersBijGenoemdProject(db: Database, vraag: string): Partner[
   return db.partners.filter((p) => ids.has(p.id) && p.status !== "geblokkeerd" && zichtbaar(p));
 }
 
-/** Selecteer de relevantste partners voor een vraag (projectnummer/-naam en semantisch) en geef ze als compacte records. */
+/** Selecteer de relevantste marktpartijen voor een vraag (projectnummer/-naam en semantisch) en geef ze als compacte records. */
 export function chatContext(db: Database, vraag: string, max = 20) {
-  // Ruim zoeken en daarna bundelen: alle partners met een harde kenmerk-match (bv. projecttype "appartementen")
+  // Ruim zoeken en daarna bundelen: alle marktpartijen met een harde kenmerk-match (bv. projecttype "appartementen")
   // horen bij het antwoord op "ervaring met …"; vul aan met tekstmatches. Harde cap zodat de AI-context behapbaar blijft.
   const HARDE_CAP = 50;
   const treffers = semantischZoeken(db, vraag, 500);
@@ -64,7 +64,7 @@ export function chatContext(db: Database, vraag: string, max = 20) {
   return { partners, records: partners.map((p) => chatRecord(p, db)) };
 }
 
-/** Compact projectrecord voor de chat: kenmerken, planning, gevraagde rollen en de betrokken partners met hun rol. */
+/** Compact projectrecord voor de chat: kenmerken, planning, gevraagde rollen en de betrokken marktpartijen met hun rol. */
 export function chatProjectRecord(pr: Project, db: Database) {
   return {
     id: pr.id,

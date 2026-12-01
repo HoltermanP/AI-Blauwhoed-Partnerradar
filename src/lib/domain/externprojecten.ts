@@ -13,7 +13,7 @@ export function isLinkedIn(url: string) {
   }
 }
 
-/** Partners uit het bestand die in de tekst bij naam worden genoemd (genormaliseerd, minimaal 5 tekens). */
+/** Marktpartijen uit het bestand die in de tekst bij naam worden genoemd (genormaliseerd, minimaal 5 tekens). */
 export function genoemdePartners(tekst: string, partners: Partner[]) {
   const t = ` ${normaliseerNaam(tekst)} `;
   return partners

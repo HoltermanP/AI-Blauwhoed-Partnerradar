@@ -25,7 +25,7 @@ export const FUNCTIE_LABEL: Record<AIFunctie, string> = {
   chat: "Chat over het bestand",
   match: "Match-onderbouwing",
   verband: "Verbandanalyse",
-  aandragen: "Aandragen van partners"
+  aandragen: "Aandragen van marktpartijen"
 };
 
 export function aiBudget(db: Pick<Database, "instellingen">): AIBudget {
@@ -155,7 +155,7 @@ export function budgetStatus(db: Pick<Database, "aiBewerkingen" | "instellingen"
 }
 
 // ---------- US-57: verwachte AI-bewerkingen vóór een ronde ----------
-/** Aandeel partners dat in eerdere rondes ongewijzigd werd overgeslagen (delta via webHash); standaard 50%. */
+/** Aandeel marktpartijen dat in eerdere rondes ongewijzigd werd overgeslagen (delta via webHash); standaard 50%. */
 export function ongewijzigdAandeel(rondes: VerrijkingsRonde[]) {
   const verwerkt = rondes.reduce((s, r) => s + r.partnerIdsVerwerkt.length, 0);
   const ongewijzigd = rondes.reduce((s, r) => s + r.ongewijzigd, 0);
@@ -164,7 +164,7 @@ export function ongewijzigdAandeel(rondes: VerrijkingsRonde[]) {
 
 export type RondeSchatting = {
   partners: number;
-  /** Verwacht aantal partners dat echt verrijkt wordt = verwachte AI-bewerkingen. */
+  /** Verwacht aantal marktpartijen dat echt verrijkt wordt = verwachte AI-bewerkingen. */
   bewerkingen: number;
   overgeslagen: number;
   geschatteKostenEur: number;
@@ -180,8 +180,8 @@ export type RondeSchatting = {
 };
 
 /**
- * Het aantal partners dat na het overslaan van ongewijzigde websites echt verrijkt wordt is het aantal bewerkingen.
- * Nog nooit verrijkte partners (geen webHash) tellen volledig; de rest naar rato van eerdere rondes. Zonder AI-sleutel
+ * Het aantal marktpartijen dat na het overslaan van ongewijzigde websites echt verrijkt wordt is het aantal bewerkingen.
+ * Nog nooit verrijkte marktpartijen (geen webHash) tellen volledig; de rest naar rato van eerdere rondes. Zonder AI-sleutel
  * draait de verrijking op regels en kost ze geen bewerkingen.
  */
 export function schatVerrijkingsronde(partners: Pick<Partner, "webHash" | "website">[], db: Pick<Database, "aiBewerkingen" | "instellingen" | "verrijkingsrondes">, aiActief: boolean, opties: { alleenGewijzigd?: boolean; nu?: Date } = {}): RondeSchatting {

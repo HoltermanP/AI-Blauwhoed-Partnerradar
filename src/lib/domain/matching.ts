@@ -25,7 +25,7 @@ export const DEKKING_WAARSCHUWING = 60;
 
 /**
  * Correctie voor lage dekking: criteria zonder gegevens tellen als neutraal (50) in plaats van weg te vallen. Een partner
- * met één bekend, goed scorend criterium eindigt zo niet boven een partner van wie veel bekend is.
+ * met één bekend, goed scorend criterium eindigt zo niet boven een marktpartij van wie veel bekend is.
  */
 export function dempVoorDekking(gewogen: number, dekkingsgraad: number) {
   const d = Math.max(0, Math.min(100, dekkingsgraad)) / 100;
@@ -46,7 +46,7 @@ export function profieltekst(partner: Partner, factoren: PartnerFactor[] = partn
     ...partner.referenties,
     ...partner.tags,
     // Gestructureerde factorwaarden tellen mee in het semantische profiel, zodat een vraag als
-    // "ervaring met appartementen" ook partners vindt die appartementen alleen als projecttype-optie
+    // "ervaring met appartementen" ook marktpartijen vindt die appartementen alleen als projecttype-optie
     // (afgeleid uit projecthistorie) hebben en niet letterlijk in hun omschrijving noemen. Niveau 0 telt niet mee.
     ...factoren.flatMap((f) => {
       const w = f.waarde;
@@ -317,7 +317,7 @@ export function matchRol(eis: ProjectRequirement, ctx: MatchContext): RolResulta
 
   db.partners.forEach((partner) => {
     if (!partner.rollen.includes(eis.rol)) return; // stil: rol-mismatch is geen 'afgevallen goede partij'
-    // US-54: concepten en gearchiveerde partners tellen nergens mee, ook niet als (zichtbare, exporteerbare) uitsluiting.
+    // US-54: concepten en gearchiveerde marktpartijen tellen nergens mee, ook niet als (zichtbare, exporteerbare) uitsluiting.
     if (!zichtbaar(partner)) return;
     const factoren = effectieveFactoren(partner, db, nu);
     const filterWaarschuwingen: string[] = [];
@@ -432,8 +432,8 @@ export function semantischZoeken(db: Database, vraag: string, limiet = 20, nu = 
       }
       const tekstScore = Math.round(s.score * 100);
       const structureel = boost > 0;
-      // Bij een kenmerkvraag ("ervaring met appartementen") staan partners die het kenmerk daadwerkelijk hebben
-      // altijd boven partners die het alleen in hun tekst noemen: die laatste worden onder de 40 gehouden.
+      // Bij een kenmerkvraag ("ervaring met appartementen") staan marktpartijen die het kenmerk daadwerkelijk hebben
+      // altijd boven marktpartijen die het alleen in hun tekst noemen: die laatste worden onder de 40 gehouden.
       const score = structureel ? Math.min(100, tekstScore + Math.round(boost)) : gevraagd.actief ? Math.min(39, tekstScore) : tekstScore;
       const treffers = Array.from(new Set([...extra, ...s.treffers])).slice(0, 8);
       return { partner: p, score, treffers, structureel };

@@ -5,7 +5,7 @@ import type { Project, Projecttype, Rol } from "./types";
 
 /** Korte typering van de opdrachtgever, voor zoekvragen en de AI-toets. */
 export const BLAUWHOED_PROFIEL =
-  "Blauwhoed is een Nederlandse woningontwikkelaar: nieuwbouw van grondgebonden woningen en appartementen, transformatie en gebiedsontwikkeling, met aandacht voor duurzaam en houtbouw. Partners zijn bedrijven die voor zulke projecten ontwerpen, adviseren, bouwen, installeren of bouwdelen leveren.";
+  "Blauwhoed is een Nederlandse woningontwikkelaar: nieuwbouw van grondgebonden woningen en appartementen, transformatie en gebiedsontwikkeling, met aandacht voor duurzaam en houtbouw. Marktpartijen zijn bedrijven die voor zulke projecten ontwerpen, adviseren, bouwen, installeren of bouwdelen leveren.";
 
 /** Domeinen die nooit een bouwpartner zijn: woningportalen, media, overheid, onderwijs, webwinkels, gidsen en platforms. */
 const GEEN_PARTNER_HOST =

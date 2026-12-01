@@ -10,13 +10,13 @@ import type { BasisVeld, Database, Factor, GoudstandaardProfiel, GoudstandaardVe
  * ontwikkelaar). Per type eigen verplichte en gewenste kenmerken (US-01); de architect heeft bewust een kleinere vaste set.
  */
 const STANDAARD_FACTOREN: Record<Rol, { verplicht: string[]; gewenst: string[] }> = {
-  houtbouwer: { verplicht: ["mpg", "paris_proof", "productietijd", "levertijd", "kosten_m2", "productinformatie"], gewenst: ["bouwsysteem", "prefabricage", "biobased", "demontabel"] },
-  architect: { verplicht: ["projecttype"], gewenst: ["architectuurstijl", "biobased"] },
-  aannemer: { verplicht: ["projecttype", "bouwsysteem"], gewenst: ["prefabricage", "mpg", "co2_ladder"] },
-  installateur: { verplicht: ["projecttype", "beng"], gewenst: ["co2_ladder"] },
+  houtbouwer: { verplicht: ["mpg", "paris_proof", "productietijd", "kosten_m2", "productinformatie"], gewenst: ["bouwsysteem", "prefabricage", "biobased", "demontabel", "max_lagen", "eigen_fabriek", "garantie"] },
+  architect: { verplicht: ["projecttype"], gewenst: ["biobased"] },
+  aannemer: { verplicht: ["projecttype", "bouwsysteem"], gewenst: ["prefabricage", "mpg"] },
+  installateur: { verplicht: ["projecttype", "beng"], gewenst: [] },
   adviseur: { verplicht: ["projecttype"], gewenst: [] },
   constructeur: { verplicht: ["projecttype", "bouwsysteem"], gewenst: ["demontabel"] },
-  leverancier: { verplicht: ["bouwsysteem", "productinformatie"], gewenst: ["prefabricage", "biobased", "levertijd", "kosten_m2"] },
+  leverancier: { verplicht: ["bouwsysteem", "productinformatie"], gewenst: ["prefabricage", "biobased", "kosten_m2"] },
   ontwikkelpartner: { verplicht: ["projecttype"], gewenst: ["prijssegment", "conceptbouw"] }
 };
 
@@ -70,7 +70,7 @@ export function veldGevuld(p: Partner, sleutel: string) {
 
 export type GoudstandaardRegel = GoudstandaardVeld & { naam: string; gevuld: boolean; geenBron: boolean; rollen: Rol[] };
 
-/** Blauwdruk-Data-velden van één partner (samengevoegd over zijn rollen; verplicht gaat voor gewenst). */
+/** Blauwdruk-Data-velden van één marktpartij (samengevoegd over zijn rollen; verplicht gaat voor gewenst). */
 export function goudstandaardVoorPartner(p: Partner, db: Pick<Database, "goudstandaard" | "factoren">): GoudstandaardRegel[] {
   const map = new Map<string, GoudstandaardRegel>();
   p.rollen.forEach((rol) =>

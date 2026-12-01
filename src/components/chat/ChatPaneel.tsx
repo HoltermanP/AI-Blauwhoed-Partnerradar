@@ -40,7 +40,7 @@ function Bronnen({ b }: { b: Beurt }) {
       <ul>
         <li>
           <span className="badge badge-blauw">Database</span> <span className="muted">Partnerbestand: </span>
-          {b.partners.length ? <PartnerLinks partners={b.partners} /> : b.geraadpleegd.length ? <span className="muted">geen specifieke partner genoemd</span> : <span className="muted">geen passende records gevonden</span>}
+          {b.partners.length ? <PartnerLinks partners={b.partners} /> : b.geraadpleegd.length ? <span className="muted">geen specifieke marktpartij genoemd</span> : <span className="muted">geen passende records gevonden</span>}
           {nietGenoemd.length ? (
             <details className="uitklap">
               <summary className="muted">{b.partners.length ? "Ook geraadpleegd" : "Geraadpleegde records"} ({nietGenoemd.length})</summary>

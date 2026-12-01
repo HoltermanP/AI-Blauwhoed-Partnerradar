@@ -26,7 +26,7 @@ export default function ZoekPartnersKnop({ projectId, heeftEisen }: { projectId:
       {!heeftEisen ? <Melding soort="waarschuwing">Dit project heeft nog geen rollen en eisen. Leg die eerst vast in de tab Beschrijving.</Melding> : null}
       <div className="formulierActies">
         <button type="button" className="knop" onClick={zoek} disabled={bezig || !heeftEisen}>
-          {bezig ? "Zoeken…" : "Zoek geschikte partners"}
+          {bezig ? "Zoeken…" : "Zoek geschikte marktpartijen"}
         </button>
       </div>
     </div>

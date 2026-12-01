@@ -70,7 +70,7 @@ export default async function PartnerDossier({ params, searchParams }: { params:
   return (
     <>
       <PaginaKop
-        eyebrow={`Partner · KVK ${p.kvk} · ${p.rechtsvorm}`}
+        eyebrow={`Marktpartij · KVK ${p.kvk} · ${p.rechtsvorm}`}
         titel={p.naam}
         intro={
           <span className="partnerKopMeta">
@@ -95,7 +95,7 @@ export default async function PartnerDossier({ params, searchParams }: { params:
       />
       {p.status === "geblokkeerd" ? (
         <Melding soort="fout">
-          Geblokkeerd{p.geblokkeerdTot ? ` tot ${datum(p.geblokkeerdTot)}` : ""}: {p.statusReden ?? "geen reden vastgelegd"}. Deze partner wordt in matching uitgesloten.
+          Geblokkeerd{p.geblokkeerdTot ? ` tot ${datum(p.geblokkeerdTot)}` : ""}: {p.statusReden ?? "geen reden vastgelegd"}. Deze marktpartij wordt in matching uitgesloten.
         </Melding>
       ) : null}
       {p.status === "concept" ? <ConceptControle p={p} magVrijgeven={magVrijgeven} partners={db.partners.filter((x) => x.id !== p.id && x.status !== "concept" && x.status !== "gearchiveerd").map((x) => ({ id: x.id, naam: x.naam })).sort((a, b) => a.naam.localeCompare(b.naam, "nl"))} /> : null}
@@ -162,7 +162,7 @@ export default async function PartnerDossier({ params, searchParams }: { params:
                 ]}
               />
               {stats.blauwhoedAandeel !== null && stats.blauwhoedAandeel >= 30 ? (
-                <Melding soort={stats.blauwhoedAandeel >= 50 ? "fout" : "waarschuwing"}>Blauwhoed is {stats.blauwhoedAandeel}% van de jaaromzet van deze partner. Bewaak spreiding en continuïteit.</Melding>
+                <Melding soort={stats.blauwhoedAandeel >= 50 ? "fout" : "waarschuwing"}>Blauwhoed is {stats.blauwhoedAandeel}% van de jaaromzet van deze marktpartij. Bewaak spreiding en continuïteit.</Melding>
               ) : null}
               <p className="muted klein-tekst">Risicoklasse volgt uit omzetdaling (&gt;20%), solvabiliteit (&lt;20/30%), deponering ouder dan 400 dagen, betalingsgedrag en negatief eigen vermogen. Klasse &quot;hoog&quot; is een harde uitsluiting in de matching.</p>
             </Kaart>
@@ -182,7 +182,7 @@ export default async function PartnerDossier({ params, searchParams }: { params:
       {tab === "brondata" ? (
         <Kaart titel="Alle brondata (oorspronkelijke kolommen per geïmporteerde rij)">
           {!p.brongegevens?.length ? (
-            <Leeg titel="Geen brondata" tekst="Deze partner is niet uit een import afkomstig, of de import bevatte geen extra kolommen." />
+            <Leeg titel="Geen brondata" tekst="Deze marktpartij is niet uit een import afkomstig, of de import bevatte geen extra kolommen." />
           ) : (
             <div className="raster raster-2">
               {p.brongegevens.map((b, i) => (
@@ -553,7 +553,7 @@ function Historie({ p, db, afgeleid }: { p: Partner; db: Database; afgeleid: Ret
               <table className="tabel">
                 <thead>
                   <tr>
-                    <th>Partner</th>
+                    <th>Marktpartij</th>
                     <th className="num">Gezamenlijke projecten</th>
                     <th className="num">Gem. samenwerking</th>
                   </tr>

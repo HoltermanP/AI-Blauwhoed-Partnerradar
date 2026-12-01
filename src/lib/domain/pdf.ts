@@ -31,7 +31,7 @@ function voetnoten(doc: jsPDF) {
     doc.setPage(i);
     doc.setFontSize(8);
     doc.setTextColor(140);
-    doc.text(`Blauwhoed Partnerdatabase · geëxporteerd ${datum(new Date().toISOString())} · pagina ${i} van ${paginas}`, 14, doc.internal.pageSize.getHeight() - 7);
+    doc.text(`Blauwhoed Marktradar · geëxporteerd ${datum(new Date().toISOString())} · pagina ${i} van ${paginas}`, 14, doc.internal.pageSize.getHeight() - 7);
   }
 }
 
@@ -40,16 +40,16 @@ function uit(doc: jsPDF): Buffer {
   return Buffer.from(doc.output("arraybuffer"));
 }
 
-/** Partneroverzicht als PDF (liggend A4). */
+/** Marktpartijoverzicht als PDF (liggend A4). */
 export function partnersPdf(db: Database, metGearchiveerd = false): Buffer {
   const partners = db.partners.filter((p) => (metGearchiveerd || p.status !== "gearchiveerd") && p.status !== "concept").sort((a, b) => a.naam.localeCompare(b.naam));
   const doc = nieuwDoc(true);
-  kop(doc, "Partneroverzicht", `${partners.length} partners · statussen en kerngegevens`);
+  kop(doc, "Marktpartijoverzicht", `${partners.length} partners · statussen en kerngegevens`);
   autoTable(doc, {
     startY: 28,
     styles: { fontSize: 8, cellPadding: 1.5 },
     headStyles: { fillColor: BLAUW },
-    head: [["Partner", "KVK", "Status", "Rollen", "Plaats", "Website", "Medew.", "Certificaten", "Proj."]],
+    head: [["Marktpartij", "KVK", "Status", "Rollen", "Plaats", "Website", "Medew.", "Certificaten", "Proj."]],
     body: partners.map((p) => [
       p.naam,
       p.kvk || "-",
@@ -73,7 +73,7 @@ export function historiePdf(db: Database): Buffer {
     startY: 28,
     styles: { fontSize: 8, cellPadding: 1.5 },
     headStyles: { fillColor: BLAUW },
-    head: [["Partner", "Project", "Rol", "Periode", "Contractwaarde", "Oplevering (gepland/werkelijk)", "Evaluatie (gem.)"]],
+    head: [["Marktpartij", "Project", "Rol", "Periode", "Contractwaarde", "Oplevering (gepland/werkelijk)", "Evaluatie (gem.)"]],
     body: db.engagements.map((e) => {
       const p = db.partners.find((x) => x.id === e.partnerId);
       const proj = db.projecten.find((x) => x.id === e.projectId);

@@ -12,7 +12,7 @@ export function DemoReset({ magBeheren }: { magBeheren: boolean }) {
   const [klaar, setKlaar] = useState<string | null>(null);
 
   const voer = (modus: "leeg" | "demo") => {
-    const vraag = modus === "leeg" ? "Alle partners, projecten, historie, matchruns en kandidaten worden verwijderd. Factorenmodel en gewichtsprofielen blijven. Doorgaan?" : "De fictieve demoset vervangt alle huidige gegevens. Doorgaan?";
+    const vraag = modus === "leeg" ? "Alle marktpartijen, projecten, historie, matchruns en kandidaten worden verwijderd. Factorenmodel en gewichtsprofielen blijven. Doorgaan?" : "De fictieve demoset vervangt alle huidige gegevens. Doorgaan?";
     if (!confirm(vraag)) return;
     setFout(null);
     setKlaar(null);
@@ -33,7 +33,7 @@ export function DemoReset({ magBeheren }: { magBeheren: boolean }) {
       const r = await laadAanvullendeData();
       if (!r.ok) return setFout(r.fout);
       const u = r.data!;
-      setKlaar(`Aanvulling geladen: ${u.partnersNieuw} nieuwe partners, ${u.partnersAangevuld} aangevuld, ${u.websitesAangevuld} websites/plaatsen bij bestaande partners, ${u.projectenNieuw} projecten en ${u.engagementsNieuw} betrokkenheden.`);
+      setKlaar(`Aanvulling geladen: ${u.partnersNieuw} nieuwe marktpartijen, ${u.partnersAangevuld} aangevuld, ${u.websitesAangevuld} websites/plaatsen bij bestaande marktpartijen, ${u.projectenNieuw} projecten en ${u.engagementsNieuw} betrokkenheden.`);
       router.refresh();
     });
   };
@@ -56,7 +56,7 @@ export function DemoReset({ magBeheren }: { magBeheren: boolean }) {
       <p className="muted klein-tekst">De aanvullende dataset (echte Blauwhoed-projecten, projectpartners, architecten, installateurs, adviseurs, leveranciers en websites van de houtbouwers; samengesteld uit openbare webbronnen) wordt bij de eerste start geladen. Hier laad je haar opnieuw in een bestaande database: alleen aanvullen, niets overschrijven.</p>
       <div className="formulierActies">
         <button type="button" className="knop knop-secundair klein" disabled={!magBeheren || bezig} onClick={laadAanvulling}>
-          {bezig ? "Bezig…" : "Aanvullende partners en projecten laden"}
+          {bezig ? "Bezig…" : "Aanvullende marktpartijen en projecten laden"}
         </button>
       </div>
     </div>

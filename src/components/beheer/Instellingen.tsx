@@ -42,7 +42,7 @@ export function Instellingen({ instellingen, magBeheren }: { instellingen: Datab
       <div className="vinkjes">
         <label>
           <input type="checkbox" checked={instellingen.externeBronnenToegestaan} disabled={!magBeheren || bezig} onChange={(e) => zet("externeBronnenToegestaan", e.target.checked)} />
-          Externe bronnen toegestaan (websites van partners ophalen voor verrijking)
+          Externe bronnen toegestaan (websites van marktpartijen ophalen voor verrijking)
         </label>
       </div>
       <div className="vinkjes">

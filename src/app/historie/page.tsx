@@ -101,7 +101,7 @@ export default async function HistoriePagina({ searchParams }: { searchParams: P
                 <tr>
                   <th>Projectnr.</th>
                   <th>Project</th>
-                  <th>Partner</th>
+                  <th>Marktpartij</th>
                   <th>Rol</th>
                   <th>Periode</th>
                   <th className="num">Contractwaarde</th>
@@ -178,7 +178,7 @@ export default async function HistoriePagina({ searchParams }: { searchParams: P
               <table className="tabel">
                 <thead>
                   <tr>
-                    <th>Partner</th>
+                    <th>Marktpartij</th>
                     <th className="num">Projecten</th>
                     <th className="num">Kostenafwijking</th>
                     <th className="num">Planningsbetrouwbaarheid</th>
@@ -201,7 +201,7 @@ export default async function HistoriePagina({ searchParams }: { searchParams: P
               </table>
             </div>
           ) : (
-            <p className="muted">Nog geen partners met engagements.</p>
+            <p className="muted">Nog geen marktpartijen met engagements.</p>
           )}
           <p className="muted">Bron: projecthistorie en evaluaties (betrouwbaarheid 0,9); recente projecten wegen zwaarder. Kostenafwijking = gemiddelde |eindafrekening − raming| / raming; planningsbetrouwbaarheid = aandeel opgeleverd binnen 30 dagen na plan.</p>
       </Kaart>

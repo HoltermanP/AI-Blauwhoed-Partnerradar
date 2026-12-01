@@ -103,7 +103,7 @@ export async function resetDemo(modus: "demo" | "leeg" = "leeg") {
   });
 }
 
-// ---------- Partners (Epic 1) ----------
+// ---------- Marktpartijen (Epic 1) ----------
 export type PartnerInvoer = {
   naam: string;
   kvk: string;
@@ -140,7 +140,7 @@ export async function slaPartnerOp(id: string | null, invoer: PartnerInvoer) {
       const nu = new Date().toISOString();
       if (id) {
         const p = db.partners.find((x) => x.id === id);
-        if (!p) throw new Error("Partner niet gevonden.");
+        if (!p) throw new Error("Marktpartij niet gevonden.");
         const voor = basisveldenMomentopname(p);
         Object.assign(p, { ...invoer, telefoon: invoer.telefoon || undefined, email: invoer.email || undefined, kvk, locatie: geo, bijgewerktOp: nu });
         // US-52: handmatig gewijzigde basisvelden zijn door een mens vastgesteld (bron opgave, gevalideerd).
@@ -181,7 +181,7 @@ export async function bevestigBasisveld(partnerId: string, veld: BasisVeld) {
     const g = await vereisRecht("bewerken");
     await muteer(g, { entiteit: "partner", entiteitId: partnerId, actie: `basisveld ${veld} bevestigd` }, (db) => {
       const p = db.partners.find((x) => x.id === partnerId);
-      if (!p) throw new Error("Partner niet gevonden.");
+      if (!p) throw new Error("Marktpartij niet gevonden.");
       const vandaag = new Date().toISOString().slice(0, 10);
       const h = p.veldHerkomst?.[veld];
       zetBasisveldHerkomst(p, veld, { bron: h?.bron ?? "opgave", bronDetail: h?.bronDetail ?? "handmatig bevestigd", vastgesteldOp: h?.vastgesteldOp ?? vandaag, betrouwbaarheid: h?.betrouwbaarheid, status: "gevalideerd", gevalideerdDoor: g.naam, gevalideerdDoorRol: g.rol, gevalideerdOp: vandaag });
@@ -196,7 +196,7 @@ export async function zetPartnerStatus(id: string, status: PartnerStatus, reden:
     const g = await vereisRecht(recht);
     await muteer(g, { entiteit: "partner", entiteitId: id, actie: `status ${status}`, details: reden }, (db) => {
       const p = db.partners.find((x) => x.id === id);
-      if (!p) throw new Error("Partner niet gevonden.");
+      if (!p) throw new Error("Marktpartij niet gevonden.");
       if (p.status === "concept" || status === "concept") throw new Error("Een concept (AI-voorstel) wordt alleen door een beheerder vrijgegeven of afgewezen, via de vrijgavewachtrij.");
       if (status === "preferred") {
         const ontbreekt = KWALIFICATIE_ITEMS.filter((k) => !p.kwalificatie.find((q) => q.item === k.id && q.afgevinkt));
@@ -219,7 +219,7 @@ export async function slaPartnerFactorOp(partnerId: string, invoer: Omit<Partner
     if (factor.bron === "goudstandaard" && !heeftRecht(g.rol, "beheer")) throw new Error("Alleen een beheerder legt Blauwdruk-Data-waarden vast.");
     await muteer(g, { entiteit: "partner_factor", entiteitId: partnerId, actie: "factorwaarde vastgelegd", details: `${factor.factorId}${factor.optieId ? `/${factor.optieId}` : ""} = ${JSON.stringify(factor.waarde)} (${factor.bron})` }, (db) => {
       const p = db.partners.find((x) => x.id === partnerId);
-      if (!p) throw new Error("Partner niet gevonden.");
+      if (!p) throw new Error("Marktpartij niet gevonden.");
       const f = db.factoren.find((x) => x.id === factor.factorId);
       if (!f || !f.actief) throw new Error("Factor bestaat niet of is gearchiveerd.");
       if (f.opties && factor.optieId && !f.opties.some((o) => o.id === factor.optieId && o.actief)) throw new Error("Optie komt niet uit de waardenlijst.");
@@ -251,7 +251,7 @@ export async function verifieerFactorwaarde(partnerId: string, factorId: string,
     const g = await vereisRecht("bewerken");
     await muteer(g, { entiteit: "partner_factor", entiteitId: partnerId, actie: `factorwaarde geverifieerd (${g.rol})`, details: `${factorId}${optieId ? `/${optieId}` : ""}` }, (db) => {
       const p = db.partners.find((x) => x.id === partnerId);
-      if (!p) throw new Error("Partner niet gevonden.");
+      if (!p) throw new Error("Marktpartij niet gevonden.");
       const pf = p.factoren.find((x) => x.factorId === factorId && (x.optieId ?? "") === (optieId ?? ""));
       if (!pf) throw new Error("Deze waarde is niet vastgelegd (een berekende waarde uit de projecthistorie hoeft niet geverifieerd te worden).");
       const v = verificatieVan(pf, db.factoren.find((f) => f.id === factorId));
@@ -268,7 +268,7 @@ export async function verwijderPartnerFactor(partnerId: string, factorId: string
     const g = await vereisRecht("bewerken");
     await muteer(g, { entiteit: "partner_factor", entiteitId: partnerId, actie: "factorwaarde verwijderd", details: `${factorId}/${optieId ?? ""}` }, (db) => {
       const p = db.partners.find((x) => x.id === partnerId);
-      if (!p) throw new Error("Partner niet gevonden.");
+      if (!p) throw new Error("Marktpartij niet gevonden.");
       p.factoren = p.factoren.filter((x) => !(x.factorId === factorId && (x.optieId ?? "") === (optieId ?? "")));
     });
     revalidatePath(`/partners/${partnerId}`);
@@ -280,7 +280,7 @@ export async function slaCertificaatOp(partnerId: string, cert: Omit<Certificaat
     const g = await vereisRecht("bewerken");
     await muteer(g, { entiteit: "certificaat", entiteitId: partnerId, actie: cert.id ? "certificaat bijgewerkt" : "certificaat toegevoegd", details: `${cert.type} ${cert.nummer} geldig tot ${cert.geldigTot}` }, (db) => {
       const p = db.partners.find((x) => x.id === partnerId);
-      if (!p) throw new Error("Partner niet gevonden.");
+      if (!p) throw new Error("Marktpartij niet gevonden.");
       if (cert.id) {
         const idx = p.certificaten.findIndex((c) => c.id === cert.id);
         if (idx >= 0) p.certificaten[idx] = { ...cert, id: cert.id };
@@ -329,7 +329,7 @@ export async function vinkKwalificatieAf(partnerId: string, item: KwalificatieIt
     const g = await vereisRecht("kwalificeren");
     await muteer(g, { entiteit: "kwalificatie", entiteitId: partnerId, actie: `${item} ${afgevinkt ? "afgevinkt" : "opengezet"}`, details: toelichting }, (db) => {
       const p = db.partners.find((x) => x.id === partnerId);
-      if (!p) throw new Error("Partner niet gevonden.");
+      if (!p) throw new Error("Marktpartij niet gevonden.");
       const idx = p.kwalificatie.findIndex((k) => k.item === item);
       const record = { item, afgevinkt, door: g.naam, op: new Date().toISOString().slice(0, 10), toelichting };
       if (idx >= 0) p.kwalificatie[idx] = record;
@@ -344,7 +344,7 @@ export async function slaFinancieelOp(partnerId: string, fin: Omit<Financieel, "
     const g = await vereisRecht("kwalificeren");
     await muteer(g, { entiteit: "financieel", entiteitId: partnerId, actie: "kerncijfers bijgewerkt", details: `boekjaar ${fin.boekjaar}` }, (db) => {
       const p = db.partners.find((x) => x.id === partnerId);
-      if (!p) throw new Error("Partner niet gevonden.");
+      if (!p) throw new Error("Marktpartij niet gevonden.");
       p.financieel = { ...fin, risicoklasse: risicoklasse(fin) };
       p.omzet = fin.omzet;
     });
@@ -352,7 +352,7 @@ export async function slaFinancieelOp(partnerId: string, fin: Omit<Financieel, "
   });
 }
 
-// ---------- Partners importeren (Excel/CSV) ----------
+// ---------- Marktpartijen importeren (Excel/CSV) ----------
 
 export async function importeerPartners(rijen: ImportRij[], bronnaam: string, bron: Bron = "opgave") {
   return veilig(async (): Promise<ImportUitkomst> => {
@@ -364,7 +364,7 @@ export async function importeerPartners(rijen: ImportRij[], bronnaam: string, br
     // Geocodeer vooraf (PDOK, met cache); onbekende plaats -> midden van Nederland met tag.
     const locaties = new Map<string, Geo | null>();
     for (const p of partners) if (p.plaats && !locaties.has(p.plaats)) locaties.set(p.plaats, (await geocodeer(p.plaats))?.locatie ?? null);
-    const uitkomst = await muteer(g, { entiteit: "partner", entiteitId: "import", actie: "partners geïmporteerd", details: `${bronnaam}: ${partners.length} organisaties` }, (db) => voegPartnersToe(db, partners, locaties, bronnaam, nieuwId, bron));
+    const uitkomst = await muteer(g, { entiteit: "partner", entiteitId: "import", actie: "marktpartijen geïmporteerd", details: `${bronnaam}: ${partners.length} organisaties` }, (db) => voegPartnersToe(db, marktpartijen, locaties, bronnaam, nieuwId, bron));
     uitkomst.gelezen = rijen.length;
     await slaNuOp();
     revalidatePath("/partners");
@@ -378,7 +378,7 @@ export async function laadHoutbouwersOverzicht() {
   return importeerPartners(seed.partners.map((p) => p.values), seed.sourceFile);
 }
 
-/** Laadt de aanvullende dataset (partners, projecten, engagements en websites van bestaande partners; samengesteld uit openbare bronnen). */
+/** Laadt de aanvullende dataset (marktpartijen, projecten, engagements en websites van bestaande partners; samengesteld uit openbare bronnen). */
 export async function laadAanvullendeData() {
   return veilig(async () => {
     const g = await vereisRecht("bewerken");
@@ -592,7 +592,7 @@ function citaatStaatInBron(citaat: string, tekst: string) {
 
 /**
  * Een project verrijken uit zijn bronpagina's (de URL's in de herkomst): kenmerken en betrokken partijen, elk met een letterlijk
- * citaat dat aantoonbaar in de brontekst staat. Betrokken partijen worden gekoppeld aan partners in de database (op genormaliseerde
+ * citaat dat aantoonbaar in de brontekst staat. Betrokken partijen worden gekoppeld aan marktpartijen in de database (op genormaliseerde
  * naam). Eén verrijking = één AI-bewerking.
  */
 export async function verrijkProject(projectId: string) {
@@ -807,7 +807,7 @@ export async function beoordeelEvaluatie(id: string, besluit: "geaccepteerd" | "
 export type RegistratieInvoer = { naam?: string; website?: string; tekst?: string };
 
 /**
- * Laat AI een partner registreren uit een naam, website en/of aangeleverde tekst. De partner krijgt status 'concept' (US-54)
+ * Laat AI een marktpartij registreren uit een naam, website en/of aangeleverde tekst. De marktpartij krijgt status 'concept' (US-54)
  * met herkomst per veld en telt nergens mee tot een beheerder hem vrijgeeft (beoordeelRegistratie).
  */
 export async function registreerPartnerViaAI(invoer: RegistratieInvoer) {
@@ -833,15 +833,15 @@ export async function registreerPartnerViaAI(invoer: RegistratieInvoer) {
       if (!gevondenWebsite) throw new Error(`Geen bedrijfswebsite gevonden bij de omschrijving '${tekst}'. Geef de bedrijfsnaam of website op.`);
       tekst = "";
     }
-    if (!naamHint && !websiteHint && !gevondenWebsite && tekst.length < 40) throw new Error("Geef een bedrijfsnaam, een website, een omschrijving of een stuk tekst (minimaal 40 tekens) over de partner.");
-    if (!extern && !tekst) throw new Error("Externe bronnen staan uit (Beheer), dus de website kan niet worden gelezen. Plak een tekst over de partner.");
+    if (!naamHint && !websiteHint && !gevondenWebsite && tekst.length < 40) throw new Error("Geef een bedrijfsnaam, een website, een omschrijving of een stuk tekst (minimaal 40 tekens) over de marktpartij.");
+    if (!extern && !tekst) throw new Error("Externe bronnen staan uit (Beheer), dus de website kan niet worden gelezen. Plak een tekst over de marktpartij.");
 
     const id = nieuwId("p");
     const nu = new Date().toISOString();
     const leeg: Partner = { id, naam: naamHint ?? "", kvk: "", rechtsvorm: "Onbekend", vestigingsplaats: "", locatie: { lat: 52.1, lng: 5.3 }, werkgebiedKm: 75, status: "concept", rollen: [], website: websiteHint ?? gevondenWebsite, omschrijving: "", referenties: [], beschikbaarheid: [], factoren: [], certificaten: [], contactpersonen: [], kwalificatie: [], bronnen: [], tags: ["ai-registratie"], aangemaaktOp: nu, bijgewerktOp: nu };
     const web = extern && (naamHint || websiteHint || gevondenWebsite) ? await verrijkVanuitInternet(leeg, new Date(), 25000) : null;
     const bronTekst = [tekst, web?.tekst].filter(Boolean).join("\n\n");
-    if (!bronTekst) throw new Error(`Geen openbare informatie gevonden${naamHint ? ` voor '${naamHint}'` : ""}. Geef de website op of plak een tekst over de partner.`);
+    if (!bronTekst) throw new Error(`Geen openbare informatie gevonden${naamHint ? ` voor '${naamHint}'` : ""}. Geef de website op of plak een tekst over de marktpartij.`);
 
     const regels = regelConcept({ naam: naamHint, website: websiteHint }, tekst, web?.voorstellen ?? []);
     const ai = await alsAIBewerking("partnerregistratie", g.naam, `registratie ${naamHint ?? websiteHint ?? "uit tekst"}`, () => {
@@ -921,12 +921,12 @@ export async function beoordeelRegistratie(id: string, besluit: "vrijgegeven" | 
     if (besluit === "afgewezen" && !toelichting.trim()) throw new Error("Afwijzen vraagt om een toelichting.");
     await muteer(g, { entiteit: "partner", entiteitId: id, actie: besluit === "vrijgegeven" ? `concept vrijgegeven (${nieuweStatus})` : "concept afgewezen", details: toelichting || undefined }, (db) => {
       const p = db.partners.find((x) => x.id === id);
-      if (!p) throw new Error("Partner niet gevonden.");
-      if (p.status !== "concept") throw new Error("Deze partner is geen concept (meer) en wacht niet op vrijgave.");
+      if (!p) throw new Error("Marktpartij niet gevonden.");
+      if (p.status !== "concept") throw new Error("Deze marktpartij is geen concept (meer) en wacht niet op vrijgave.");
       if (besluit === "vrijgegeven") {
         const blokkades = vrijgaveBlokkades(p);
         if (blokkades.length) throw new Error(`Nog niet vrij te geven: ${blokkades.join(" ")} Pas de gegevens aan via Bewerken.`);
-        if (p.registratie?.mogelijkeDubbelVan && !toelichting.trim()) throw new Error("Er is een mogelijke dubbel gesignaleerd; licht toe waarom dit een aparte partner is.");
+        if (p.registratie?.mogelijkeDubbelVan && !toelichting.trim()) throw new Error("Er is een mogelijke dubbel gesignaleerd; licht toe waarom dit een aparte marktpartij is.");
       }
       const nu = new Date().toISOString();
       p.status = besluit === "vrijgegeven" ? nieuweStatus : "afgewezen";
@@ -946,19 +946,19 @@ export async function beoordeelRegistratie(id: string, besluit: "vrijgegeven" | 
 }
 
 /**
- * US-10: een concept samenvoegen met een bestaande partner (bij een gesignaleerde dubbel). Lege velden van de bestaande
+ * US-10: een concept samenvoegen met een bestaande marktpartij (bij een gesignaleerde dubbel). Lege velden van de bestaande
  * partner worden aangevuld uit het concept (als voorstel, met herkomst); vastgelegde waarden blijven staan. Het concept wordt
- * gearchiveerd met verwijzing naar de partner waarin het is opgegaan.
+ * gearchiveerd met verwijzing naar de marktpartij waarin het is opgegaan.
  */
 export async function voegConceptSamen(conceptId: string, doelId: string, toelichting: string) {
   const r = await veilig(async () => {
     const g = await vereisRecht("partners_vrijgeven");
-    if (conceptId === doelId) throw new Error("Kies een andere partner om mee samen te voegen.");
+    if (conceptId === doelId) throw new Error("Kies een andere marktpartij om mee samen te voegen.");
     return muteer(g, { entiteit: "partner", entiteitId: conceptId, actie: "concept samengevoegd", details: `in ${doelId}${toelichting ? `: ${toelichting}` : ""}` }, (db) => {
       const c = db.partners.find((x) => x.id === conceptId);
       const d = db.partners.find((x) => x.id === doelId);
       if (!c || c.status !== "concept") throw new Error("Dit concept wacht niet (meer) op vrijgave.");
-      if (!d || !zichtbaar(d)) throw new Error("Kies een bestaande, vrijgegeven partner.");
+      if (!d || !zichtbaar(d)) throw new Error("Kies een bestaande, vrijgegeven marktpartij.");
       const nu = new Date().toISOString();
       const vandaag = nu.slice(0, 10);
       const aangevuld: string[] = [];
@@ -1168,7 +1168,7 @@ export async function zetUpcomingLabel(partnerId: string, aan: boolean) {
     const g = await vereisRecht("bewerken");
     await muteer(g, { entiteit: "partner", entiteitId: partnerId, actie: aan ? "label upcoming gezet" : "label upcoming verwijderd" }, (db) => {
       const p = db.partners.find((x) => x.id === partnerId);
-      if (!p) throw new Error("Partner niet gevonden.");
+      if (!p) throw new Error("Marktpartij niet gevonden.");
       p.tags = aan ? Array.from(new Set([...p.tags, "upcoming"])) : p.tags.filter((t) => t !== "upcoming");
     });
     revalidatePath(`/partners/${partnerId}`);
@@ -1263,7 +1263,7 @@ export async function stelChatVraag(vraag: string, historie: Array<{ vraag: stri
       "### Uit het partnerbestand",
       lijst.length
         ? `De partnerrecords die het best bij de vraag passen (semantisch, zonder AI):\n\n| Partner | Rol | Plaats |\n| --- | --- | --- |\n${lijst.map((p) => `| [**${p.naam.replace(/[|[\]]/g, "/")}**](/partners/${p.id}) | ${p.rollen.map((x) => ROL_LABEL[x]).join(", ")} | ${p.vestigingsplaats || "–"} |`).join("\n")}`
-        : "Geen passende partners gevonden in de database voor deze vraag."
+        : "Geen passende marktpartijen gevonden in de database voor deze vraag."
     ];
     let bronnen: Array<{ titel: string; url: string }> = [];
     if (metInternet) {
@@ -1400,7 +1400,7 @@ async function verzamelVoorstellen(p: Partner, db: Database, tekst?: string, ext
     voorstellen.push(...extraheerVoorstellen(p, bronTekst, bronUrl));
   }
   const extraDoorzocht: string[] = [];
-  // US-60: KVK-handelsregister (Basisprofiel) voor partners met een KVK-nummer, als de koppeling actief is.
+  // US-60: KVK-handelsregister (Basisprofiel) voor marktpartijen met een KVK-nummer, als de koppeling actief is.
   if (db.instellingen.externeBronnenToegestaan && kvkKoppelingActief() && /^\d{8}$/.test(p.kvk)) {
     const profiel = await haalBasisprofiel(p.kvk);
     extraDoorzocht.push("KVK-handelsregister (Basisprofiel)");
@@ -1567,12 +1567,12 @@ async function bewaarVoorstellen(g: Gebruiker, entiteitId: string, nieuweVoorste
 export type VerrijkingUitkomst = { partners: number; voorstellen: number; nieuw: number; websitesGevonden: number; overgeslagen: number; nogTeGaan: number; rondeId?: string };
 
 /**
- * Verrijking: één partner (optioneel met geplakte tekst) of een hervatbare ronde over het hele bestand. Een ronde verwerkt
+ * Verrijking: één marktpartij (optioneel met geplakte tekst) of een hervatbare ronde over het hele bestand. Een ronde verwerkt
  * per aanroep maximaal `maxPerRonde` partners (nog niet in deze ronde verwerkt) en houdt een verschillenoverzicht bij:
  * nieuw / gewijzigd / niet langer bevestigd / ongewijzigd overgeslagen (delta-selectie).
  */
 export type RondeOpties = {
-  /** US-56: partners volgens de omvang van het schema (of een handmatige keuze); ontbreekt = het hele bestand. */
+  /** US-56: marktpartijen volgens de omvang van het schema (of een handmatige keuze); ontbreekt = het hele bestand. */
   selectie?: string[];
   omvang?: VerrijkingsSchema["omvang"];
   alleenGewijzigd?: boolean;
@@ -1592,7 +1592,7 @@ export async function startVerrijking(partnerId?: string, tekst?: string, maxPer
     }
     const db = await getDb();
     // US-58: boven het maandbudget krijgen interactieve functies voorrang; een ronde over (een deel van) het bestand start dan niet.
-    if (!partnerId && budgetStatus(db).overschreden) throw new Error("Het AI-maandbudget (bewerkingen) is bereikt. Verrijkingsrondes zijn gepauzeerd; verrijking van één partner en zoeken/chat blijven mogelijk. Pas het budget aan onder Beheer → AI-verbruik.");
+    if (!partnerId && budgetStatus(db).overschreden) throw new Error("Het AI-maandbudget (bewerkingen) is bereikt. Verrijkingsrondes zijn gepauzeerd; verrijking van één marktpartij en zoeken/chat blijven mogelijk. Pas het budget aan onder Beheer → AI-verbruik.");
     // Hervatbare ronde-administratie (alleen bij een ronde over het bestand).
     let ronde = partnerId ? undefined : db.verrijkingsrondes.find((r) => !r.klaarOp);
     if (!partnerId && !ronde) {
@@ -1605,7 +1605,7 @@ export async function startVerrijking(partnerId?: string, tekst?: string, maxPer
       ? db.partners.filter((p) => p.id === partnerId)
       : db.partners.filter((p) => p.status !== "geblokkeerd" && zichtbaar(p) && (!doelSet || doelSet.has(p.id)) && !ronde!.partnerIdsVerwerkt.includes(p.id));
     const doelen = partnerId ? kandidaten : kandidaten.slice(0, maxPerRonde);
-    if (partnerId && !doelen.length) throw new Error("Partner niet gevonden.");
+    if (partnerId && !doelen.length) throw new Error("Marktpartij niet gevonden.");
     const extraBronnen = await haalExtraBronnen(db);
     const nieuweVoorstellen: EnrichmentVoorstel[] = [];
     const geraadpleegd: Geraadpleegd[] = [];
@@ -1614,7 +1614,7 @@ export async function startVerrijking(partnerId?: string, tekst?: string, maxPer
     const wachtrij = [...doelen];
     const door = systeem ? "systeem" : g.naam;
     // Tijdsbudget: na deze tijd start geen nieuwe partner meer (lopende maken af), zodat de aanroep binnen de functielimiet
-    // van de hosting blijft (anders 504). Niet gestarte partners blijven in de ronde staan en volgen bij de volgende klik.
+    // van de hosting blijft (anders 504). Niet gestarte marktpartijen blijven in de ronde staan en volgen bij de volgende klik.
     const startNieuweTot = Date.now() + (systeem ? 180_000 : 100_000);
     // US-58: één verrijking van één partner is één AI-bewerking, ook binnen een ronde (niet de hele ronde als één).
     await Promise.all(
@@ -1846,7 +1846,7 @@ export async function slaPartnerDocumentOp(partnerId: string, doc: { id?: string
     if (doc.url && !/^https?:\/\//.test(doc.url)) throw new Error("Document-URL moet met http(s) beginnen.");
     const docId = await muteer(g, { entiteit: "partner_document", entiteitId: partnerId, actie: doc.id ? "document bijgewerkt" : "document toegevoegd", details: doc.naam }, (db) => {
       const p = db.partners.find((x) => x.id === partnerId);
-      if (!p) throw new Error("Partner niet gevonden.");
+      if (!p) throw new Error("Marktpartij niet gevonden.");
       p.documenten = p.documenten ?? [];
       const idx = p.documenten.findIndex((d) => d.id === doc.id);
       const vorige = idx >= 0 ? p.documenten[idx] : undefined;
@@ -1892,7 +1892,7 @@ export async function verwijderPartnerDocument(partnerId: string, docId: string)
     const bestand = db.partners.find((x) => x.id === partnerId)?.documenten?.find((d) => d.id === docId)?.bestandUrl;
     await muteer(g, { entiteit: "partner_document", entiteitId: partnerId, actie: "document verwijderd", details: docId }, (db) => {
       const p = db.partners.find((x) => x.id === partnerId);
-      if (!p) throw new Error("Partner niet gevonden.");
+      if (!p) throw new Error("Marktpartij niet gevonden.");
       p.documenten = (p.documenten ?? []).filter((d) => d.id !== docId);
       p.bijgewerktOp = new Date().toISOString();
     });
@@ -1910,7 +1910,7 @@ export async function verwijderPartnerDocument(partnerId: string, docId: string)
 
 // ---------- Definitief verwijderen (US-69, AVG) ----------
 /**
- * Alleen de beheerder, alleen een gearchiveerde partner, met dubbele bevestiging (naam typen) en een verplichte reden.
+ * Alleen de beheerder, alleen een gearchiveerde marktpartij, met dubbele bevestiging (naam typen) en een verplichte reden.
  * De auditlog bewaart alleen dát er verwijderd is (wie, wanneer, reden, intern id), zonder persoonsgegevens.
  */
 export async function verwijderPartnerDefinitiefActie(partnerId: string, reden: string, bevestiging: string) {
@@ -1935,24 +1935,24 @@ export async function verwijderPartnerDefinitiefActie(partnerId: string, reden: 
 }
 
 // ---------- Herkomst (AVG, eis 1) ----------
-/** AVG: exporteer alle herkomstinformatie (bron, datum, betrouwbaarheid, status per waarde) van één partner. */
+/** AVG: exporteer alle herkomstinformatie (bron, datum, betrouwbaarheid, status per waarde) van één marktpartij. */
 export async function exporteerHerkomst(partnerId: string) {
   return veilig(async () => {
     await vereisRecht("lezen");
     const db = await getDb();
     const p = db.partners.find((x) => x.id === partnerId);
-    if (!p) throw new Error("Partner niet gevonden.");
+    if (!p) throw new Error("Marktpartij niet gevonden.");
     return herkomstExport(p, db.factoren);
   });
 }
 
-/** AVG: verwijder alle herkomstinformatie van één partner (bronnen, bewijs, citaten, ruwe brondata). */
+/** AVG: verwijder alle herkomstinformatie van één marktpartij (bronnen, bewijs, citaten, ruwe brondata). */
 export async function wisHerkomstPartner(partnerId: string) {
   return veilig(async () => {
     const g = await vereisRecht("beheer");
     const n = await muteer(g, { entiteit: "partner", entiteitId: partnerId, actie: "herkomst gewist (AVG)" }, (db) => {
       const p = db.partners.find((x) => x.id === partnerId);
-      if (!p) throw new Error("Partner niet gevonden.");
+      if (!p) throw new Error("Marktpartij niet gevonden.");
       const n = wisHerkomst(p);
       p.bijgewerktOp = new Date().toISOString();
       return n;

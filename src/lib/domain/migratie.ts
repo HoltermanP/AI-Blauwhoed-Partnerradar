@@ -5,12 +5,12 @@ import { rolVanNaam } from "./verificatie";
 import { standaardAanvullingInstellingen } from "./instellingen";
 import { kostenEur } from "./kosten";
 import { FACTOREN } from "./factors";
-import { productFactoren } from "./partnerimport";
+import { excelFactoren, productFactoren } from "./partnerimport";
 import { STANDAARD_BRANCHEBRONNEN, STANDAARD_UPCOMING_BRONNEN, hostVan } from "./bronbeleid";
 import { GEWICHTSPROFIELEN, NIEUWE_TYPES } from "./gewichten";
 import type { Database, Geo, Rol } from "./types";
 
-export const HUIDIGE_VERSIE = 16;
+export const HUIDIGE_VERSIE = 17;
 
 /** Stabiel, naam-gebaseerd ID (bijv. p-giesbers-wijchen). Gelijk op elke instantie en bij elke herstart. */
 export function stabielId(prefix: string, hint: string) {
@@ -66,7 +66,7 @@ export function hernoemIds(db: Database, mapping: Map<string, string>) {
 export type MigratieUitkomst = { van: number; naar: number; hernoemd: number; aanvulling?: ReturnType<typeof laadAanvulling>; herkomstAangevuld?: number; concepten?: number };
 
 /**
- * Versie 1 → 2: tijdstempel-IDs van partners (p-<tijd>) worden stabiele naam-IDs; daarna wordt de aanvullende dataset geladen.
+ * Versie 1 → 2: tijdstempel-IDs van marktpartijen (p-<tijd>) worden stabiele naam-IDs; daarna wordt de aanvullende dataset geladen.
  * Nodig voor serverless-hosting: links moeten op elke instantie naar hetzelfde record wijzen.
  */
 export function migreerDatabase(db: Database, locaties: Map<string, Geo | null>, nu = new Date()): MigratieUitkomst | null {
@@ -224,6 +224,7 @@ export function migreerDatabase(db: Database, locaties: Map<string, Geo | null>,
   if (van < 14) migreerV14(db, nu);
   if (van < 15) migreerV15();
   if (van < 16) migreerV16(db, nu);
+  if (van < 17) migreerV17(db, nu);
 
   db.versie = HUIDIGE_VERSIE;
   db.audit.unshift({ id: `audit-migratie-${HUIDIGE_VERSIE}`, op: nu.toISOString(), door: "systeem", gebruikersrol: "beheerder", entiteit: "database", entiteitId: "migratie", actie: `database gemigreerd van versie ${van} naar ${HUIDIGE_VERSIE}`, details: `${uitkomst.hernoemd} partner-IDs stabiel gemaakt${uitkomst.aanvulling ? `; aanvulling: ${uitkomst.aanvulling.partnersNieuw} partners, ${uitkomst.aanvulling.projectenNieuw} projecten` : ""}` });
@@ -232,7 +233,7 @@ export function migreerDatabase(db: Database, locaties: Map<string, Geo | null>,
 
 /**
  * Versie 13 → 14 (user stories demo oktober 2026):
- * - partnertypes houtbouwer en constructeur (US-01): partners uit het houtbouwersoverzicht krijgen type houtbouwer erbij,
+ * - partnertypes houtbouwer en constructeur (US-01): marktpartijen uit het houtbouwersoverzicht krijgen type houtbouwer erbij,
  *   adviseurs die zich als constructeur profileren type constructeur; bestaande types blijven staan;
  * - nieuwe factoren (Paris Proof, productietijd, levertijd, kosten per m², productinformatie) en de nieuwe types in de
  *   rollen van bestaande factoren; productkenmerken worden gevuld uit de al bewaarde brondata van de import;
@@ -270,6 +271,48 @@ export function migreerV16(db: Database, nu = new Date()) {
     profielen++;
   });
   return { gearchiveerd, profielen };
+}
+
+/**
+ * v17 (terug naar de basis): partnerparameters volgen het oorspronkelijke houtbouwoverzicht. Factoren zonder Excel-grondslag
+ * worden gearchiveerd, ontbrekende Excel-kolommen komen als factor erbij en worden gevuld uit de bewaarde importrijen
+ * (bestaande waarden blijven staan). Ongewijzigde standaardprofielen krijgen de opgeschoonde weging.
+ */
+export function migreerV17(db: Database, nu = new Date()) {
+  const dag = nu.toISOString().slice(0, 10);
+  let gearchiveerd = 0;
+  let toegevoegd = 0;
+  FACTOREN.forEach((cat) => {
+    const f = db.factoren.find((x) => x.id === cat.id);
+    if (!f) {
+      db.factoren.push({ ...cat });
+      toegevoegd++;
+      return;
+    }
+    f.categorie = cat.categorie;
+    if (!cat.actief && f.actief) {
+      f.actief = false;
+      f.gearchiveerdOp = nu.toISOString();
+      f.versie += 1;
+      gearchiveerd++;
+    }
+  });
+  let waarden = 0;
+  db.partners.forEach((p) => {
+    (p.brongegevens ?? []).forEach((b) => {
+      excelFactoren(b.velden).forEach((x) => {
+        if (p.factoren.some((f) => f.factorId === x.factorId && (f.optieId ?? "") === (x.optieId ?? ""))) return;
+        p.factoren.push({ factorId: x.factorId, optieId: x.optieId, waarde: x.waarde, bron: "opgave", betrouwbaarheid: 0.6, peildatum: b.op || dag, status: "voorgesteld", toelichting: `${x.toelichting} (${b.bron})` });
+        waarden++;
+      });
+    });
+  });
+  GEWICHTSPROFIELEN.forEach((nieuw) => {
+    const i = db.gewichtsprofielen.findIndex((p) => p.id === nieuw.id);
+    if (i < 0 || db.gewichtsprofielen[i].versie > 1) return;
+    db.gewichtsprofielen[i] = structuredClone(nieuw);
+  });
+  return { gearchiveerd, toegevoegd, waarden };
 }
 
 export function migreerV14(db: Database, nu = new Date()) {

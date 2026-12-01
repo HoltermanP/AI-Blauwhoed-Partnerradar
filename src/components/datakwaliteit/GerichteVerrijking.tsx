@@ -1,5 +1,5 @@
 "use client";
-// Verrijk precies de partners in deze lijst (bijv. alle architecten zonder MPG-score) als hervatbare ronde.
+// Verrijk precies de marktpartijen in deze lijst (bijv. alle architecten zonder MPG-score) als hervatbare ronde.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -32,7 +32,7 @@ export default function GerichteVerrijking({ ids, magBewerken, externeBronnen }:
         >
           {bezig ? "Verrijken…" : `Verrijk deze ${ids.length} partner(s)`}
         </button>
-        <span className="muted klein-tekst">{externeBronnen ? "Leest website, registers en geconfigureerde bronnen; elke partner telt als één AI-bewerking. Per keer maximaal 20, daarna hervatten." : "Externe bronnen staan uit: alleen profieltekst en documenten worden gelezen."}</span>
+        <span className="muted klein-tekst">{externeBronnen ? "Leest website, registers en geconfigureerde bronnen; elke marktpartij telt als één AI-bewerking. Per keer maximaal 20, daarna hervatten." : "Externe bronnen staan uit: alleen profieltekst en documenten worden gelezen."}</span>
       </div>
     </div>
   );

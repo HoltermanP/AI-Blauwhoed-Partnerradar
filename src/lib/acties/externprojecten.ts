@@ -20,7 +20,7 @@ async function veilig<T>(fn: () => Promise<T>): Promise<Resultaat<T>> {
 
 export type ExternVoorstel = { titel: string; genoemd: Array<{ id: string; naam: string; rollen: Rol[] }>; melding?: string };
 
-/** Lees een openbare projectpagina en stel voor welke partners erin worden genoemd. LinkedIn wordt niet gelezen. */
+/** Lees een openbare projectpagina en stel voor welke marktpartijen erin worden genoemd. LinkedIn wordt niet gelezen. */
 export async function leesExternProject(url: string) {
   return veilig(async (): Promise<ExternVoorstel> => {
     await vereisRecht("bewerken");
@@ -32,7 +32,7 @@ export async function leesExternProject(url: string) {
     if (!res?.ok) return { titel: "", genoemd: [], melding: "De pagina kon niet worden gelezen; kies de betrokken partijen zelf." };
     const html = await res.text();
     const genoemd = genoemdePartners(striptHtml(html).slice(0, 80000), db.partners.filter(zichtbaar));
-    return { titel: paginaTitel(html), genoemd, melding: genoemd.length ? undefined : "Op de pagina zijn geen partners uit het bestand herkend; kies ze zelf." };
+    return { titel: paginaTitel(html), genoemd, melding: genoemd.length ? undefined : "Op de pagina zijn geen marktpartijen uit het bestand herkend; kies ze zelf." };
   });
 }
 
@@ -51,7 +51,7 @@ export async function slaExternProjectOp(invoer: ExternProjectInvoer) {
     const nu = new Date().toISOString();
     await muteer(g, { entiteit: "project", entiteitId: id, actie: "extern project vastgelegd", details: `${invoer.naam}; bron ${invoer.bronUrl}; ${invoer.betrokkenen.length} partijen` }, (db) => {
       invoer.betrokkenen.forEach((b) => {
-        if (!db.partners.some((p) => p.id === b.partnerId)) throw new Error("Onbekende partner gekozen.");
+        if (!db.partners.some((p) => p.id === b.partnerId)) throw new Error("Onbekende marktpartij gekozen.");
         if (!ROLLEN.includes(b.rol)) throw new Error("Onbekende rol.");
       });
       const project: Project = {

@@ -37,9 +37,9 @@ export function onderbouwKandidaat(k: Kandidaat): { tekst: string; aandachtspunt
   const oordeel = k.score >= 75 ? "past daarmee goed bij dit project" : k.score >= 55 ? "past daarmee redelijk bij dit project" : "past daarmee matig bij dit project";
   const dun = bekend.length > 0 && k.dekkingsgraad < 60 ? `, al rust die score op weinig gegevens (voor ${k.dekkingsgraad}% van het gewicht is iets bekend)` : "";
   const zinnen: string[] = [`${k.partnerNaam} scoort ${k.score} van 100 als ${rol} en ${oordeel}${dun}.`];
-  if (sterk.length) zinnen.push(`De partner is het sterkst op ${lijst(sterk.map(criteriumZin))}.`);
-  else if (bekend.length) zinnen.push("Op geen van de gewogen criteria is de partner duidelijk sterk.");
-  if (zwak.length) zinnen.push(`Minder sterk is de partner op ${lijst(zwak.map(criteriumZin))}.`);
+  if (sterk.length) zinnen.push(`De marktpartij is het sterkst op ${lijst(sterk.map(criteriumZin))}.`);
+  else if (bekend.length) zinnen.push("Op geen van de gewogen criteria is de marktpartij duidelijk sterk.");
+  if (zwak.length) zinnen.push(`Minder sterk is de marktpartij op ${lijst(zwak.map(criteriumZin))}.`);
   const treffers = k.semantischeTreffers.filter((t) => !t.startsWith("profiel gevoed door"));
   if (k.semantischeScore !== null && k.semantischeScore >= 25) zinnen.push(`Het profiel sluit inhoudelijk aan bij de projectomschrijving${treffers.length ? ` (onder meer ${lijst(treffers.slice(0, 4))})` : ""}.`);
   if (k.afstandKm !== null && !k.criteria.some((c) => c.factorId === "reisafstand")) zinnen.push(`De vestiging ligt op ${k.afstandKm} km van de projectlocatie.`);
@@ -58,7 +58,7 @@ export function onderbouwKandidaat(k: Kandidaat): { tekst: string; aandachtspunt
     zinnen.push("Hoe zeker een waarde is, weegt mee: beheerdersgeverifieerd of uit projecthistorie telt volledig, gebruikersgeverifieerd voor 85%, een voorstel voor 50% en verouderd voor 30%; een bron met een lage rang dempt de waarde extra.");
   // US-21: het gewicht van eigen (geaccepteerde) evaluaties is zichtbaar.
   const ev = k.criteria.find((c) => c.factorId === "evaluatiescore");
-  if (ev) zinnen.push(ev.fit === null ? `Eigen evaluaties wegen voor ${ev.gewicht}% mee, maar er is nog geen geaccepteerde evaluatie van deze partner.` : `Eigen evaluaties (alleen geaccepteerde) wegen voor ${ev.effectiefGewicht}% mee; de gemiddelde beoordeling is ${String(ev.waarde).replace(".", ",")} van 5.`);
+  if (ev) zinnen.push(ev.fit === null ? `Eigen evaluaties wegen voor ${ev.gewicht}% mee, maar er is nog geen geaccepteerde evaluatie van deze marktpartij.` : `Eigen evaluaties (alleen geaccepteerde) wegen voor ${ev.effectiefGewicht}% mee; de gemiddelde beoordeling is ${String(ev.waarde).replace(".", ",")} van 5.`);
   // US-19: ervaring in vrije tekst uit eerdere projecten.
   (k.ervaringen ?? []).slice(0, 2).forEach((e) => zinnen.push(`Ervaring ${e.project} (${e.score.toLocaleString("nl-NL")}/5): „${e.tekst}”`));
   const aandachtspunten = [...k.waarschuwingen, ...bekend.filter((c) => c.bron === "web" && c.verificatie === "niet").slice(0, 2).map((c) => `${c.factorNaam} komt uit een indicatieve internetbron en is nog niet geverifieerd`)];

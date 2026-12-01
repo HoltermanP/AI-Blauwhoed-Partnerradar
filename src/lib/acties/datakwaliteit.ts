@@ -1,5 +1,5 @@
 "use server";
-// US-03: verouderingstermijn per veld en drempels; gerichte verrijking van partners met ontbrekende waarden (US-02/US-15).
+// US-03: verouderingstermijn per veld en drempels; gerichte verrijking van marktpartijen met ontbrekende waarden (US-02/US-15).
 import { revalidatePath } from "next/cache";
 import { startVerrijking } from "../actions";
 import { vereisRecht } from "../auth";
@@ -48,12 +48,12 @@ export async function slaTermijnenOp(invoer: TermijnInvoer) {
   });
 }
 
-/** Verrijk precies deze partners als (hervatbare) ronde; zelfde budgetregels als een gewone ronde. */
+/** Verrijk precies deze marktpartijen als (hervatbare) ronde; zelfde budgetregels als een gewone ronde. */
 export async function startGerichteRonde(ids: string[]) {
   const db = await getDb();
   if (db.verrijkingsrondes.some((r) => !r.klaarOp)) return { ok: false as const, fout: "Er loopt al een verrijkingsronde. Hervat of rond die eerst af op de pagina Verrijking." };
   const geldig = ids.filter((id) => db.partners.some((p) => p.id === id));
-  if (!geldig.length) return { ok: false as const, fout: "Geen partners geselecteerd." };
+  if (!geldig.length) return { ok: false as const, fout: "Geen marktpartijen geselecteerd." };
   const r = await startVerrijking(undefined, undefined, 20, undefined, { selectie: geldig, omvang: "alles" });
   revalidatePath("/datakwaliteit");
   return r;

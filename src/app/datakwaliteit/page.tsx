@@ -1,5 +1,5 @@
 // US-02/US-03: datakwaliteit per partnertype — vullingsgraad van de verplichte velden (per type en per veld, met doorklikken
-// naar de partners waar iets ontbreekt), signalen voor ontbrekende, verouderde en onbetrouwbare waarden (te filteren op soort,
+// naar de marktpartijen waar iets ontbreekt), signalen voor ontbrekende, verouderde en onbetrouwbare waarden (te filteren op soort,
 // partnertype en veld) en de verouderingstermijn per veld.
 import Link from "next/link";
 import { heeftRecht, huidigeGebruiker } from "@/lib/auth";
@@ -69,7 +69,7 @@ export default async function DatakwaliteitPagina({ searchParams }: { searchPara
         {SOORTEN.map((s) => (
           <Metriek key={s} waarde={alleSignalen.filter((x) => x.soort === s).length} label={DATASIGNAAL_LABEL[s]} sub={<Link href={url({ tab: "signalen", soort: s })}>Bekijk</Link>} />
         ))}
-        <Metriek waarde={partners.length} label="Partners (zonder concepten en archief)" />
+        <Metriek waarde={partners.length} label="Marktpartijen (zonder concepten en archief)" />
       </div>
       <nav className="tabs" aria-label="Onderdeel">
         {TABS.map((t) => (
@@ -89,7 +89,7 @@ export default async function DatakwaliteitPagina({ searchParams }: { searchPara
                   <thead>
                     <tr>
                       <th>Partnertype</th>
-                      <th className="num">Partners</th>
+                      <th className="num">Marktpartijen</th>
                       <th>Verplicht gevuld</th>
                       <th className="num">Gewenst</th>
                       <th className="num">Onvolledig</th>
@@ -120,7 +120,7 @@ export default async function DatakwaliteitPagina({ searchParams }: { searchPara
                 </table>
               </div>
             ) : (
-              <Leeg titel="Nog geen partners" />
+              <Leeg titel="Nog geen marktpartijen" />
             )}
             <p className="muted klein-tekst">Vullingsgraad = gevulde verplichte velden gedeeld door (partners × verplichte velden) van dat type. Een afgewezen waarde telt als leeg. Klik op een type voor de stand per veld.</p>
           </Kaart>
@@ -267,7 +267,7 @@ function Signalen({ signalen, totaal, soort, rol, veld, veldOpties }: { db: Awai
             <thead>
               <tr>
                 <th>Soort</th>
-                <th>Partner</th>
+                <th>Marktpartij</th>
                 <th>Veld</th>
                 <th>Waarde</th>
                 <th>Toelichting</th>
@@ -312,7 +312,7 @@ function Ontbrekend({ db, rol, veld, magBewerken }: { db: Awaited<ReturnType<typ
   if (!rol || !veld) {
     return (
       <Kaart titel="Ontbrekende waarden">
-        <Melding soort="info">Kies op het tabblad Vullingsgraad een partnertype en klik bij een veld op het aantal partners, of open deze lijst vanuit de dekking van een matchrun.</Melding>
+        <Melding soort="info">Kies op het tabblad Vullingsgraad een partnertype en klik bij een veld op het aantal marktpartijen, of open deze lijst vanuit de dekking van een matchrun.</Melding>
       </Kaart>
     );
   }
@@ -326,7 +326,7 @@ function Ontbrekend({ db, rol, veld, magBewerken }: { db: Awaited<ReturnType<typ
           <table className="tabel">
             <thead>
               <tr>
-                <th>Partner</th>
+                <th>Marktpartij</th>
                 <th>Plaats</th>
                 <th>Laatst verrijkt</th>
                 <th>Markering</th>
@@ -355,7 +355,7 @@ function Ontbrekend({ db, rol, veld, magBewerken }: { db: Awaited<ReturnType<typ
           </table>
         </div>
       ) : (
-        <Leeg titel="Niets ontbreekt" tekst="Alle partners van dit type hebben een waarde voor dit veld." />
+        <Leeg titel="Niets ontbreekt" tekst="Alle marktpartijen van dit type hebben een waarde voor dit veld." />
       )}
     </Kaart>
   );

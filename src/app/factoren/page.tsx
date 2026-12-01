@@ -39,7 +39,7 @@ function schaalTekst(f: Factor) {
 /** Waarvoor de factor in de matching gebruikt wordt, in gewone taal. */
 const TYPE_TEKST = {
   hard: { label: "Harde eis", uitleg: "Wie hier niet aan voldoet, valt af (met de reden erbij)." },
-  gewogen: { label: "Telt mee in de score", uitleg: "Hoe beter de partner hierop scoort, hoe hoger de matchscore." },
+  gewogen: { label: "Telt mee in de score", uitleg: "Hoe beter de marktpartij hierop scoort, hoe hoger de matchscore." },
   semantisch: { label: "Tekstvergelijking", uitleg: "De tekst wordt vergeleken met de projectomschrijving." }
 } as const;
 
@@ -68,8 +68,8 @@ export default async function FactorenPagina() {
     <>
       <PaginaKop
         eyebrow="Factoren"
-        titel="Waarop we partners beoordelen"
-        intro="Een factor is één kenmerk van een partner waar Blauwhoed op let bij het kiezen van een bouwpartner, zoals ‘ervaring met houtbouw’, ‘op tijd opleveren’ of ‘CO₂-prestatieladder’. Hieronder lees je waarvoor de app factoren gebruikt en wat elke factor betekent."
+        titel="Waarop we marktpartijen beoordelen"
+        intro="Een factor is één kenmerk van een marktpartij waar Blauwhoed op let bij het kiezen van een bouwpartner, zoals ‘ervaring met houtbouw’, ‘op tijd opleveren’ of ‘CO₂-prestatieladder’. Hieronder lees je waarvoor de app factoren gebruikt en wat elke factor betekent."
         acties={heeftRecht(gebruiker.rol, "beheer") ? <Knop href="/beheer/factoren" variant="secundair">Factoren beheren</Knop> : null}
       />
 
@@ -77,13 +77,13 @@ export default async function FactorenPagina() {
         <Kaart titel="Waarvoor gebruikt de app factoren?">
           <ol className="uitlegStappen">
             <li>
-              <b>Het profiel van een partner vastleggen.</b> Per partner staat bij elke factor wat we weten, bijvoorbeeld &lsquo;houtbouw: niveau 4&rsquo; of &lsquo;MPG 0,48&rsquo;. Je vindt dit op een partner onder het tabblad <i>Factoren</i>.
+              <b>Het profiel van een marktpartij vastleggen.</b> Per marktpartij staat bij elke factor wat we weten, bijvoorbeeld &lsquo;houtbouw: niveau 4&rsquo; of &lsquo;MPG 0,48&rsquo;. Je vindt dit op een marktpartij onder het tabblad <i>Factoren</i>.
             </li>
             <li>
               <b>Eisen van een project vastleggen.</b> Een project zegt per rol wat het vraagt (&lsquo;minimaal niveau 3 houtbouw&rsquo;) en hoe belangrijk dat is (een gewicht in procenten). Dat doe je bij <Link href="/projecten">Projecten</Link>.
             </li>
             <li>
-              <b>Partners aan een project koppelen (matching).</b> De app legt de eisen naast de profielen, berekent een score van 0 tot 100 en schrijft erbij waarom een partner past.
+              <b>Marktpartijen aan een project koppelen (matching).</b> De app legt de eisen naast de profielen, berekent een score van 0 tot 100 en schrijft erbij waarom een marktpartij past.
             </li>
             <li>
               <b>Zoeken en filteren.</b> Op de <Link href="/partners">partnerspagina</Link> filter je op factoren, bijvoorbeeld alle aannemers met ervaring in houtbouw.
@@ -104,7 +104,7 @@ export default async function FactorenPagina() {
                 <tr>
                   <th>Factor</th>
                   <th>Project vraagt</th>
-                  <th>Partner heeft</th>
+                  <th>Marktpartij heeft</th>
                   <th>Uitkomst</th>
                 </tr>
               </thead>
@@ -137,7 +137,7 @@ export default async function FactorenPagina() {
             </table>
           </div>
           <p className="klein-tekst">
-            Uitkomst: een hoge score, met de toelichting dat de partner sterk is in houtbouw, bijna altijd op tijd oplevert en dat het biobased-percentage nog geverifieerd moet worden. Had de partner alleen projecten van 200 woningen of meer gedaan, dan was hij afgevallen op projectomvang.
+            Uitkomst: een hoge score, met de toelichting dat de marktpartij sterk is in houtbouw, bijna altijd op tijd oplevert en dat het biobased-percentage nog geverifieerd moet worden. Had de marktpartij alleen projecten van 200 woningen of meer gedaan, dan was hij afgevallen op projectomvang.
           </p>
         </Kaart>
       </div>
@@ -208,7 +208,7 @@ export default async function FactorenPagina() {
                           ) : null}
                         </td>
                         <td className="num">
-                          <Link href={`/partners?k=${f.id}::`} title="Bekijk de partners met een waarde voor deze factor">{gebruikt(f)} partners</Link>
+                          <Link href={`/partners?k=${f.id}::`} title="Bekijk de marktpartijen met een waarde voor deze factor">{gebruikt(f)} marktpartijen</Link>
                         </td>
                       </tr>
                     );
@@ -226,7 +226,7 @@ export default async function FactorenPagina() {
         <Kaart titel="Grenswaarden die de app hanteert">
           <Definities
             items={[
-              ["Werkgebied", "Projectlocatie buiten de straal (km) van de partner → uitsluiting"],
+              ["Werkgebied", "Projectlocatie buiten de straal (km) van de marktpartij → uitsluiting"],
               ["Projectomvang", "Buiten de bandbreedte: historie 0,5× kleinste – 2× grootste gerealiseerde omvang, opgave 0,5×–1,5× typische omvang (samengevoegd) → uitsluiting"],
               ["Gelijktijdige projecten", "Lopende projecten ≥ maximum gelijktijdig → uitsluiting"],
               ["Beschikbaarheid", "Periode 'niet beschikbaar' overlapt de projectplanning → uitsluiting"],
@@ -235,7 +235,7 @@ export default async function FactorenPagina() {
               ["Certificaten", "Verlopen certificaat telt niet mee in de score; binnen 90 dagen verlopen → waarschuwing"],
               ["Dekkingsgraad", `Onder ${DEKKING_WAARSCHUWING}% van het gewicht op bekende data → waarschuwing bij de kandidaat; ontbrekende factoren tellen niet als 0 maar worden herverdeeld`],
               ["Afhankelijkheid", "Blauwhoed ≥ 30% van de jaaromzet → waarschuwing, ≥ 50% → kritiek"],
-              ["Onmisbaarheid", "Eén partner > 60% van de contractwaarde van een project → signaal"],
+              ["Onmisbaarheid", "Eén marktpartij > 60% van de contractwaarde van een project → signaal"],
               ["Planningsbetrouwbaarheid", "Opgeleverd binnen 30 dagen na de geplande datum telt als 'op tijd'"],
               ["Recentheid", "Projecten ≤ 2 jaar wegen 100%, aflopend naar 40% bij 5 jaar, daarna 25%"],
               ["Semantiek", "Semantische gelijkenis weegt maximaal 40% van de eindscore, standaard 15–20%"],

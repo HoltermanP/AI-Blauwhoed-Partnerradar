@@ -50,7 +50,7 @@ function GevraagdInvoer({ factor, waarde, onChange }: { factor: Factor; waarde: 
     case "percentage":
       return <input type="number" min={0} max={100} value={num} onChange={(e) => onChange(Number(e.target.value))} aria-label="Gevraagd percentage" />;
     case "bereik":
-      return <input type="number" min={0} value={num} onChange={(e) => onChange(Number(e.target.value))} aria-label={`Gevraagde waarde (${s.eenheid})`} title={`Moet binnen bereik van partner vallen (${s.eenheid})`} />;
+      return <input type="number" min={0} value={num} onChange={(e) => onChange(Number(e.target.value))} aria-label={`Gevraagde waarde (${s.eenheid})`} title={`Moet binnen bereik van marktpartij vallen (${s.eenheid})`} />;
     case "keuze": {
       const opties = (factor.opties ?? []).filter((o) => o.actief);
       if (s.meervoudig) {
@@ -198,7 +198,7 @@ export default function EisenEditor({ projectId, eisen, gewichtsprofielId, profi
             Factoren vaststellen uit projectinformatie
           </button>
           <Link href={`/partners?project=${projectId}`} className="knop knop-tekst klein">
-            Partners filteren op dit project →
+            Marktpartijen filteren op dit project →
           </Link>
           <span className="muted klein-tekst">Type, omvang, bouwstijl, prijssegment, ambitie en omschrijving worden vertaald naar eisen per rol; u controleert en slaat op.</span>
         </div>

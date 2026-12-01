@@ -1,5 +1,5 @@
 "use server";
-// US-55: AI draagt zelf ontbrekende partners aan op basis van een zoekprofiel. Alleen de beheerder start een aandraagronde;
+// US-55: AI draagt zelf ontbrekende marktpartijen aan op basis van een zoekprofiel. Alleen de beheerder start een aandraagronde;
 // de uitkomsten zijn concepten (US-54) die hij daarna in de vrijgavewachtrij beoordeelt. Eén ronde = één AI-bewerking (US-58).
 import { revalidatePath } from "next/cache";
 import { aiBeschikbaar, aiSamenvatting, aiZoekvragen, alsAIBewerking, zetAanroepDoel } from "../ai";

@@ -1,5 +1,5 @@
 "use client";
-// US-41: echte kaart (Leaflet + PDOK BRT Achtergrondkaart) met partners, projecten, werkgebieden en afstanden.
+// US-41: echte kaart (Leaflet + PDOK BRT Achtergrondkaart) met marktpartijen, projecten, werkgebieden en afstanden.
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import L from "leaflet";
@@ -88,5 +88,5 @@ export function LeafletKaart({ partners, projecten, geselecteerd, koppelingen }:
     };
   }, [partners, projecten, geselecteerd, koppelingen, router]);
 
-  return <div ref={ref} className="kaartLeaflet" role="region" aria-label="Kaart van Nederland met partners en projecten" />;
+  return <div ref={ref} className="kaartLeaflet" role="region" aria-label="Kaart van Nederland met marktpartijen en projecten" />;
 }

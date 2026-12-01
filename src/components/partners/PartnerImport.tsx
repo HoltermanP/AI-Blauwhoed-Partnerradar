@@ -1,5 +1,5 @@
 "use client";
-// Partners importeren uit Excel (.xlsx) of CSV, of het meegeleverde Blauwhoed-overzicht houtbouwers laden.
+// Marktpartijen importeren uit Excel (.xlsx) of CSV, of het meegeleverde Blauwhoed-overzicht houtbouwers laden.
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import readXlsxFile, { readSheetNames } from "read-excel-file";
@@ -135,7 +135,7 @@ export default function PartnerImport({ magBewerken }: { magBewerken: boolean })
             </Melding>
           ) : null}
           <p className="muted klein-tekst">
-            Kolommen worden herkend op naam: <b>Organisatie/Naam</b>, KVK, Plaats, Website (of Bron 1 - Website), Rol/Ketenrol, Omschrijving, en de kenmerkkolommen uit het houtbouwersoverzicht (woningtypes, minimale projectgrootte, MPG, BENG 2, biobased %, losmaakbaarheid, materiaalopbouw, industrialisatie, contractvorm, doelgroepen). Kenmerken krijgen bron <em>opgave</em> (betrouwbaarheid 60%). Bestaande partners worden alleen aangevuld, nooit overschreven.
+            Kolommen worden herkend op naam: <b>Organisatie/Naam</b>, KVK, Plaats, Website (of Bron 1 - Website), Rol/Ketenrol, Omschrijving, en de kenmerkkolommen uit het houtbouwersoverzicht (woningtypes, minimale projectgrootte, MPG, BENG 2, biobased %, losmaakbaarheid, materiaalopbouw, industrialisatie, contractvorm, doelgroepen). Kenmerken krijgen bron <em>opgave</em> (betrouwbaarheid 60%). Bestaande marktpartijen worden alleen aangevuld, nooit overschreven.
           </p>
           {voorbeeld ? (
             <div className="formulier" style={{ marginBottom: 12 }}>

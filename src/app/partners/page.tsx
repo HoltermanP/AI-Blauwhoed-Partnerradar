@@ -104,8 +104,8 @@ export default async function PartnersPagina({ searchParams }: { searchParams: P
   return (
     <div className="partnerPagina">
       <PaginaKop
-        eyebrow="Partners"
-        titel="Partneroverzicht"
+        eyebrow="Marktpartijen"
+        titel="Marktpartijoverzicht"
         intro={`${rijen.length} van ${db.partners.filter((p) => p.status !== "concept").length} partners. Filter op rol, regio, kenmerk, certificaat en status; combineer vrij.`}
         acties={
           magBewerken ? (
@@ -114,7 +114,7 @@ export default async function PartnersPagina({ searchParams }: { searchParams: P
               <Knop href="/api/export/partners?formaat=xlsx" variant="secundair">Export (Excel)</Knop>
               <Knop href="/api/export/partners" variant="secundair">Export (CSV)</Knop>
               <Knop href="/api/export/partners?formaat=pdf" variant="secundair">Export (PDF)</Knop>
-              <Knop href="/partners/nieuw">Nieuwe partner</Knop>
+              <Knop href="/partners/nieuw">Nieuwe marktpartij</Knop>
             </>
           ) : (
             <><Knop href="/api/export/partners?formaat=xlsx" variant="secundair">Export (Excel)</Knop>
@@ -128,7 +128,7 @@ export default async function PartnersPagina({ searchParams }: { searchParams: P
           <Link href="/vrijgave">Naar de vrijgavewachtrij</Link>
         </Melding>
       ) : null}
-      {sp.verwijderd === "1" ? <Melding soort="succes">De partner is definitief verwijderd (AVG). De auditlog bewaart alleen dát er verwijderd is.</Melding> : null}
+      {sp.verwijderd === "1" ? <Melding soort="succes">De marktpartij is definitief verwijderd (AVG). De auditlog bewaart alleen dát er verwijderd is.</Melding> : null}
       {project && afgeleid ? (
         <Melding soort="info">
           Kenmerken afgeleid uit project <Link href={`/projecten/${project.id}`}><b>{project.naam}</b></Link>: {afgeleid.kenmerken.map((k) => k.label).join(", ")}. Pas ze hieronder aan of{" "}
@@ -242,13 +242,13 @@ export default async function PartnersPagina({ searchParams }: { searchParams: P
       </Kaart>
       <Kaart>
         {rijen.length === 0 ? (
-          <Leeg titel="Geen partners gevonden" tekst="Pas de filters aan of voeg een partner toe." />
+          <Leeg titel="Geen marktpartijen gevonden" tekst="Pas de filters aan of voeg een marktpartij toe." />
         ) : (
           <div className="tabelWrap">
             <table className="tabel partnerTabel">
               <thead>
                 <tr>
-                  <th className="kolPartner">Partner</th>
+                  <th className="kolPartner">Marktpartij</th>
                   {kol("kenmerken") ? <th className="kolKenmerken">Kernkenmerken</th> : null}
                   {kol("certificaten") ? <th className="kolCert">Certificaten</th> : null}
                   {centrum ? <th className="num kolGetal">Afstand</th> : null}
@@ -310,10 +310,11 @@ const KERNFACTOREN: Array<{ id: string; label: string }> = [
   { id: "mpg", label: "MPG" },
   { id: "prefabricage", label: "Prefabricage" },
   { id: "conceptbouw", label: "Conceptbouw" },
-  { id: "demontabel", label: "Demontabel" }
+  { id: "demontabel", label: "Demontabel" },
+  { id: "max_lagen", label: "Max. lagen" }
 ];
 
-/** Alle kernkenmerken van een partner in één cel: per waarde een chip met label (meerkeuzefactoren tonen de optie). */
+/** Alle kernkenmerken van een marktpartij in één cel: per waarde een chip met label (meerkeuzefactoren tonen de optie). */
 function KernKenmerken({ factoren, alle }: { factoren: Factor[]; alle: PartnerFactor[] }) {
   const chips = KERNFACTOREN.flatMap((k) => {
     const f = factoren.find((x) => x.id === k.id);

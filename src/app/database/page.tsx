@@ -115,7 +115,7 @@ export default async function DatabasePagina({ searchParams }: { searchParams: P
             ) : (
               <Kaart titel="Kies een tabel of zoek in alles">
                 <p className="muted">
-                  Links staan alle tabellen. Geneste gegevens, zoals de factorwaarden en certificaten van een partner, zijn eigen tabellen (met <b>›</b>) met een kolom <i>ouder</i> die naar het bovenliggende record wijst. Klik op een record voor alle velden en voor alles wat ernaar verwijst.
+                  Links staan alle tabellen. Geneste gegevens, zoals de factorwaarden en certificaten van een marktpartij, zijn eigen tabellen (met <b>›</b>) met een kolom <i>ouder</i> die naar het bovenliggende record wijst. Klik op een record voor alle velden en voor alles wat ernaar verwijst.
                 </p>
               </Kaart>
             )}

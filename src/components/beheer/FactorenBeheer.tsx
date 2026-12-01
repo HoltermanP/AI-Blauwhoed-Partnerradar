@@ -193,7 +193,7 @@ function FactorRij({ factor: f, gebruik: g, magBeheren, bezig, bewerkt, onBewerk
             </span>
           ))}
         </td>
-        <td className="klein-tekst" title="Partners met waarde / projecteisen / gewichtsprofielen">
+        <td className="klein-tekst" title="Marktpartijen met waarde / projecteisen / gewichtsprofielen">
           {g.partners} partners · {g.projecteisen} projecten · {g.profielen} profielen
         </td>
         <td>{f.actief ? <Badge kleur="groen">actief</Badge> : <Badge kleur="grijs" titel={f.gearchiveerdOp ? `Gearchiveerd op ${datum(f.gearchiveerdOp)}` : undefined}>gearchiveerd</Badge>}</td>

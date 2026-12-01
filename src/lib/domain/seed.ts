@@ -1,4 +1,4 @@
-// Demodata: fictieve partners en projecten, opgezet zodat elke user story zichtbaar werkt.
+// Demodata: fictieve marktpartijen en projecten, opgezet zodat elke user story zichtbaar werkt.
 import { FACTOREN } from "./factors";
 import { geocode } from "./geo";
 import { GEWICHTSPROFIELEN } from "./gewichten";
@@ -21,7 +21,7 @@ function cert(id: string, type: Certificaat["type"], nummer: string, geldigTot: 
   return { id, type, nummer, geldigTot, niveau, geverifieerdOp };
 }
 
-function partner(p: Partial<Partner> & Pick<Partner, "id" | "naam" | "kvk" | "vestigingsplaats" | "rollen" | "omschrijving">): Partner {
+function partner(p: Partial<Partner> & Pick<Partner, "id" | "naam" | "kvk" | "vestigingsplaats" | "rollen" | "omschrijving">): Marktpartij {
   return {
     rechtsvorm: "B.V.",
     locatie: geocode(p.vestigingsplaats) ?? { lat: 52.1, lng: 5.3 },
@@ -542,7 +542,7 @@ export const SEED_EVALUATIES: Evaluatie[] = [
   ev({ id: "ev11", engagementId: "e19", partnerId: "p-installo", projectId: "proj-breezicht", datum: "2025-02-01", kwaliteit: 3, planning: 2, budget: 2, samenwerking: 3, duurzaamheid: 3, toelichting: "Late oplevering, 18% meerwerk, capaciteitsproblemen." })
 ];
 
-/** Lege productiedatabase: alleen configuratie (factorenmodel, gewichtsprofielen), geen partners of projecten. */
+/** Lege productiedatabase: alleen configuratie (factorenmodel, gewichtsprofielen), geen marktpartijen of projecten. */
 export function maakLegeDatabase(): Database {
   const db = maakSeedDatabase();
   return {

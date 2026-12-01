@@ -62,7 +62,7 @@ export default async function VerbruikPagina() {
       <PaginaKop
         eyebrow="Beheer"
         titel="AI-verbruik"
-        intro="Verbruik in AI-bewerkingen conform art. 8: één bewerking is één handeling die tot verwerking door een extern taalmodel leidt, inclusief alle onderliggende aanroepen. Eén verrijking van één partner is één bewerking, ook binnen een ronde; een chat-, match- of verbandvraag en een AI-voorstelronde zijn elk één bewerking. Onderhoudsprocessen tellen niet mee."
+        intro="Verbruik in AI-bewerkingen conform art. 8: één bewerking is één handeling die tot verwerking door een extern taalmodel leidt, inclusief alle onderliggende aanroepen. Eén verrijking van één marktpartij is één bewerking, ook binnen een ronde; een chat-, match- of verbandvraag en een AI-voorstelronde zijn elk één bewerking. Onderhoudsprocessen tellen niet mee."
         acties={
           magBeheren ? (
             <>
@@ -97,7 +97,7 @@ export default async function VerbruikPagina() {
           <AIBudgetEditor budget={budget} magBeheren={magBeheren} />
         </Kaart>
         <Kaart titel="Model per functie">
-          <p className="muted klein-tekst">Het lichtste passende model per functie houdt het verbruik laag (art. 8.9). Eerdere resultaten worden hergebruikt: een partner waarvan de website niet is gewijzigd, wordt niet opnieuw door het model gelezen.</p>
+          <p className="muted klein-tekst">Het lichtste passende model per functie houdt het verbruik laag (art. 8.9). Eerdere resultaten worden hergebruikt: een marktpartij waarvan de website niet is gewijzigd, wordt niet opnieuw door het model gelezen.</p>
           <ModellenEditor modellen={modellen} functies={(Object.keys(FUNCTIE_LABEL) as AIFunctie[]).map((id) => ({ id, label: FUNCTIE_LABEL[id] }))} opties={BESCHIKBARE_MODELLEN} magBeheren={magBeheren} />
         </Kaart>
       </div>

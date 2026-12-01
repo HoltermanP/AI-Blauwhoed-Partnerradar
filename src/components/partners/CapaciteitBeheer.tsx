@@ -43,7 +43,7 @@ export default function CapaciteitBeheer({ partnerId, beschikbaarheid, magBewerk
     <form className="formulier" onSubmit={verzend}>
       {fout ? <Melding soort="fout">{fout}</Melding> : null}
       {succes ? <Melding soort="succes">Beschikbaarheid opgeslagen.</Melding> : null}
-      {items.length === 0 ? <p className="muted">Geen periodes vastgelegd. Zonder periodes geldt de partner als beschikbaar (met lage betrouwbaarheid).</p> : null}
+      {items.length === 0 ? <p className="muted">Geen periodes vastgelegd. Zonder periodes geldt de marktpartij als beschikbaar (met lage betrouwbaarheid).</p> : null}
       {items.map((it, i) => (
         <div key={i} className="rij periodeRij">
           <label>

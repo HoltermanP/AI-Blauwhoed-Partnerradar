@@ -1,4 +1,4 @@
-// US-68: volledige data-export met herkomst (art. 15.4): alle partners, velden, factoren, projecten, evaluaties, verbanden,
+// US-68: volledige data-export met herkomst (art. 15.4): alle marktpartijen, velden, factoren, projecten, evaluaties, verbanden,
 // concepten en het verbruik, inclusief herkomst en status per gegeven. Als JSON (volledig) en als CSV-tabellen (ZIP).
 import { historieRijen, partnersRijen, waardenRijen } from "./export";
 import { herkomstExport } from "./herkomst";
@@ -11,11 +11,11 @@ export function volledigeExportJson(db: Database, door: string, nu = new Date())
   const verbanden = leidVerbandenAf(db);
   return {
     export: {
-      soort: "volledige export partnerdatabase Blauwhoed",
+      soort: "volledige export Marktradar Blauwhoed",
       gemaaktOp: nu.toISOString(),
       door,
       databaseversie: db.versie,
-      toelichting: "Bevat de volledige opgeslagen staat (alle partners inclusief concepten en gearchiveerde, velden, factoren, projecten, evaluaties, verbruik en instellingen) plus afgeleide gegevens: verbanden (signalen met bron) en herkomst per gegeven."
+      toelichting: "Bevat de volledige opgeslagen staat (alle marktpartijen inclusief concepten en gearchiveerde, velden, factoren, projecten, evaluaties, verbruik en instellingen) plus afgeleide gegevens: verbanden (signalen met bron) en herkomst per gegeven."
     },
     database: db,
     afgeleid: {
@@ -33,7 +33,7 @@ export function volledigeExportTabellen(db: Database): Record<string, Array<Reco
   const projectVan = (id: string) => db.projecten.find((p) => p.id === id);
   const verbruik = verbruikSpecificatie(db);
   return {
-    // Alle vrijgegeven en gearchiveerde partners met kerngegevens; concepten staan in 'concepten'.
+    // Alle vrijgegeven en gearchiveerde marktpartijen met kerngegevens; concepten staan in 'concepten'.
     partners: partnersRijen(db, true),
     "partners-alle-statussen": alle.map((p) => ({ Id: p.id, Naam: p.naam, KVK: p.kvk, Status: p.status, Statusreden: p.statusReden ?? "", Rollen: p.rollen.join(", "), Plaats: p.vestigingsplaats, Aangemaakt: p.aangemaaktOp, Bijgewerkt: p.bijgewerktOp, "Laatst verrijkt": p.laatstVerrijktOp ?? "" })),
     "waarden-met-herkomst": waardenRijen(db, alle),
@@ -46,7 +46,7 @@ export function volledigeExportTabellen(db: Database): Record<string, Array<Reco
     projecten: db.projecten.map((p) => ({ Id: p.id, Projectnummer: p.projectnummer ?? "", Naam: p.naam, Type: p.type, Plaats: p.locatie.plaats, Woningen: p.woningen, Fase: p.fase, Start: p.planning.start, Eind: p.planning.eind, Omschrijving: p.omschrijving })),
     projecthistorie: historieRijen(db),
     evaluaties: db.evaluaties.map((e) => ({ Projectnummer: projectVan(e.projectId)?.projectnummer ?? "", Project: projectVan(e.projectId)?.naam ?? e.projectId, Partner: partnerNaam(e.partnerId), Datum: e.datum, Door: e.door, Kwaliteit: e.kwaliteit, Planning: e.planning, Budget: e.budget, Samenwerking: e.samenwerking, Duurzaamheid: e.duurzaamheid, Totaalscore: totaalscore(e), Bijgesteld: e.totaalscore !== undefined ? "ja" : "nee", "Toelichting bijstelling": e.totaalToelichting ?? "", Toelichting: e.toelichting })),
-    verbanden: leidVerbandenAf(db).map((v) => ({ "Partner A": v.a.naam, "Partner B": v.b.naam, Bronnen: v.bronnen.map((b) => `${b.soort}: ${b.label}`).join(" | "), Toelichting: "Signaal uit bronnen, geen bevestigde samenwerking" })),
+    verbanden: leidVerbandenAf(db).map((v) => ({ "Marktpartij A": v.a.naam, "Marktpartij B": v.b.naam, Bronnen: v.bronnen.map((b) => `${b.soort}: ${b.label}`).join(" | "), Toelichting: "Signaal uit bronnen, geen bevestigde samenwerking" })),
     "discovery-kandidaten": db.kandidaten.map((k) => ({ Naam: k.naam, KVK: k.kvk ?? "", Status: k.status, Bron: k.bron, "Bron-URL": k.bronUrl, Opgehaald: k.opgehaaldOp, "Beoordeeld door": k.beoordeeldDoor ?? "", Reden: k.reden ?? "" })),
     verrijkingsvoorstellen: db.verrijkingsvoorstellen.map((v) => ({ Partner: partnerNaam(v.partnerId), Veld: v.veld, Huidig: JSON.stringify(v.huidig), Voorgesteld: JSON.stringify(v.voorgesteld), Bron: v.bron, "Bron-URL": v.bronUrl ?? "", Status: v.status, Gevonden: v.gevondenOp })),
     "ai-verbruik": verbruik.regels,

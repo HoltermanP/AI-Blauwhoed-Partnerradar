@@ -1,4 +1,4 @@
-// Epic 5: discovery van onbekende partners (US-23 t/m US-28).
+// Epic 5: discovery van onbekende marktpartijen (US-23 t/m US-28).
 import Link from "next/link";
 import DiscoveryStart from "@/components/discovery/DiscoveryStart";
 import KandidaatKaart from "@/components/discovery/KandidaatKaart";
@@ -41,7 +41,7 @@ export default async function DiscoveryPagina({ searchParams }: { searchParams: 
 
   return (
     <>
-      <PaginaKop eyebrow="Nieuwe partners" titel="Discovery" intro="Onbekende partijen vinden op basis van een projectprofiel. Een geaccepteerde kandidaat wordt een concept; pas na vrijgave door een beheerder telt hij mee." />
+      <PaginaKop eyebrow="Nieuwe marktpartijen" titel="Discovery" intro="Onbekende partijen vinden op basis van een projectprofiel. Een geaccepteerde kandidaat wordt een concept; pas na vrijgave door een beheerder telt hij mee." />
 
       <div className="raster raster-zij">
         <Kaart titel="Zoekopdracht starten">
@@ -81,7 +81,7 @@ export default async function DiscoveryPagina({ searchParams }: { searchParams: 
         </Kaart>
       </div>
 
-      <Kaart titel="AI draagt partners aan">
+      <Kaart titel="AI draagt marktpartijen aan">
         <AandraagPaneel profielen={(db.zoekprofielen ?? []).map((z) => ({ id: z.id, naam: z.naam, trefwoorden: z.trefwoorden }))} magAandragen={heeftRecht(gebruiker.rol, "beheer")} aiActief={aiAan()} />
       </Kaart>
 

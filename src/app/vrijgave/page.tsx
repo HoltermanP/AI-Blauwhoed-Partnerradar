@@ -66,7 +66,7 @@ export default async function VrijgavePagina({ searchParams }: { searchParams: P
           </Link>
         ))}
       </nav>
-      {concepten.length ? concepten.map((p) => <ConceptControle key={p.id} p={p} magVrijgeven={magVrijgeven} compact partners={partnerKeuze} />) : <Leeg titel="Geen concepten in de wachtrij" tekst="Nieuwe AI-voorstellen verschijnen hier (AI-registratie op Nieuwe partner, geaccepteerde discovery-kandidaten en AI-aandraag vanuit een zoekprofiel)." />}
+      {concepten.length ? concepten.map((p) => <ConceptControle key={p.id} p={p} magVrijgeven={magVrijgeven} compact partners={partnerKeuze} />) : <Leeg titel="Geen concepten in de wachtrij" tekst="Nieuwe AI-voorstellen verschijnen hier (AI-registratie op Nieuwe marktpartij, geaccepteerde discovery-kandidaten en AI-aandraag vanuit een zoekprofiel)." />}
       </>
       ) : null}
       <Kaart titel="Recente besluiten" acties={<Link href="/beheer/audit">Volledige audit</Link>}>

@@ -35,7 +35,7 @@ export function importeerEngagements(csv: string, db: Pick<Database, "partners" 
     const project = (projectnummer ? db.projecten.find((p) => p.projectnummer && p.projectnummer.toLowerCase() === projectnummer.toLowerCase()) : undefined) ?? db.projecten.find((p) => p.naam.toLowerCase() === projectNaam.toLowerCase() || p.id === projectNaam);
     const rol = kolom(r, "rol").toLowerCase() as Rol;
     const contractwaarde = Number(kolom(r, "contractwaarde", "bedrag").replace(/[^0-9.,-]/g, "").replace(",", "."));
-    if (!partner) return resultaat.wachtrij.push({ regel: r, reden: kvk || crediteur ? `Geen partner met KVK ${kvk || "-"} of crediteurnummer ${crediteur || "-"}` : "KVK en crediteurnummer ontbreken" });
+    if (!partner) return resultaat.wachtrij.push({ regel: r, reden: kvk || crediteur ? `Geen marktpartij met KVK ${kvk || "-"} of crediteurnummer ${crediteur || "-"}` : "KVK en crediteurnummer ontbreken" });
     if (!project) return resultaat.wachtrij.push({ regel: r, reden: projectnummer ? `Projectnummer '${projectnummer}' niet gevonden` : `Project '${projectNaam}' niet gevonden` });
     if (!ROLLEN.includes(rol)) return resultaat.wachtrij.push({ regel: r, reden: `Rol '${rol}' onbekend` });
     if (!Number.isFinite(contractwaarde)) return resultaat.wachtrij.push({ regel: r, reden: "Contractwaarde niet leesbaar" });

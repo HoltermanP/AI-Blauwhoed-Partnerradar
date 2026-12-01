@@ -222,7 +222,7 @@ function Vergelijking({ kandidaten, onSluit }: { kandidaten: Kandidaat[]; onSlui
   );
 }
 
-/** Waarom deze partner matcht: de toelichting van de run (AI) als die er is, anders de bij de matching opgestelde tekst. */
+/** Waarom deze marktpartij matcht: de toelichting van de run (AI) als die er is, anders de bij de matching opgestelde tekst. */
 function Onderbouwing({ k, run }: { k: Kandidaat; run?: RunOnderbouwing }) {
   const ai = run?.perKandidaat[k.partnerId];
   const regels = k.onderbouwing ?? onderbouwKandidaat(k);
@@ -421,7 +421,7 @@ export default function RolResultaatWeergave({ resultaat, runId, projectId, feed
             <table className="tabel klein-tekst">
               <thead>
                 <tr>
-                  <th>Partner</th>
+                  <th>Marktpartij</th>
                   <th>Soort</th>
                   <th>Reden</th>
                 </tr>

@@ -77,7 +77,7 @@ export default function EvaluatiesTab({ db, projectId, engagementId, magEvaluere
         })
       ) : (
         <Kaart>
-          <Leeg titel="Geen engagements" tekst="Leg eerst in de tab Beschrijving vast welke partners betrokken zijn." actie={<Knop href={`/projecten/${p.id}?tab=beschrijving`}>Naar beschrijving</Knop>} />
+          <Leeg titel="Geen engagements" tekst="Leg eerst in de tab Beschrijving vast welke marktpartijen betrokken zijn." actie={<Knop href={`/projecten/${p.id}?tab=beschrijving`}>Naar beschrijving</Knop>} />
         </Kaart>
       )}
     </>

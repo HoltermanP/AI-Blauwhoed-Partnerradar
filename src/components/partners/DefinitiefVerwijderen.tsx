@@ -21,7 +21,7 @@ export default function DefinitiefVerwijderen({ partnerId, naam }: { partnerId: 
   return (
     <div className="bevestigDialoog formulier" role="alertdialog" aria-label="Definitief verwijderen">
       <p className="klein-tekst">
-        <b>Let op:</b> dit wist de partner definitief, inclusief contactpersonen, documenten (ook de bestanden), herkomstgegevens, projecthistorie en beoordelingen van deze partner. Matchruns en discovery-kandidaten worden opgeschoond, teamvoorstellen geanonimiseerd. De auditlog bewaart alleen dát er verwijderd is. Dit is niet terug te draaien.
+        <b>Let op:</b> dit wist de marktpartij definitief, inclusief contactpersonen, documenten (ook de bestanden), herkomstgegevens, projecthistorie en beoordelingen van deze marktpartij. Matchruns en discovery-kandidaten worden opgeschoond, teamvoorstellen geanonimiseerd. De auditlog bewaart alleen dát er verwijderd is. Dit is niet terug te draaien.
       </p>
       {fout ? <Melding soort="fout">{fout}</Melding> : null}
       <label>

@@ -1,4 +1,4 @@
-// Partners importeren uit Excel/CSV (o.a. het Blauwhoed-overzicht houtbouwers). Kolommen worden soepel herkend;
+// Marktpartijen importeren uit Excel/CSV (o.a. het Blauwhoed-overzicht houtbouwers). Kolommen worden soepel herkend;
 // bruikbare kenmerken worden als factorwaarde met bron 'opgave' vastgelegd, de rest als tags/omschrijving.
 import { normaliseerNaam } from "./discovery";
 import { naamGelijkenis } from "./fuzzy";
@@ -34,7 +34,7 @@ const kolomRuw = (r: ImportRij, ...namen: string[]) => {
 const kolom = kolomRuw;
 
 /**
- * Een bron zegt zelden hoe sterk een partner is in iets, alleen dát hij het doet. Wat een importrij noemt (woningtype,
+ * Een bron zegt zelden hoe sterk een marktpartij is in iets, alleen dát hij het doet. Wat een importrij noemt (woningtype,
  * bouwsysteem, contractvorm, doelgroep, concept) krijgt daarom overal hetzelfde niveau: 3 = aantoonbare ervaring. Hogere
  * niveaus komen alleen uit projecthistorie, evaluaties of een mens.
  */
@@ -91,6 +91,65 @@ export function productFactoren(r: ImportRij): Array<{ factorId: string; waarde:
   return uit;
 }
 
+/**
+ * Overige kolommen van het houtbouwoverzicht (Overzicht Houtbouwers v0.3.xlsx) als factorwaarde: maximaal aantal lagen,
+ * 2D/3D, type bouw, BVO per woning, CO2-opslag, recyclaat, hergebruik, QCI, GPR, warmtebron, ventilatie,
+ * voorbereidingstijd, eigen fabriek, garantie en typegoedkeuring. Leeg of "-" is geen waarde.
+ */
+export function excelFactoren(r: ImportRij): Array<{ factorId: string; optieId?: string; waarde: PartnerFactor["waarde"]; toelichting: string }> {
+  const uit: Array<{ factorId: string; optieId?: string; waarde: PartnerFactor["waarde"]; toelichting: string }> = [];
+  const k = (...namen: string[]) => {
+    const v = kolomRuw(r, ...namen);
+    return /^[-–?]+$|^n\.?v\.?t\.?$|^onbekend$/i.test(v) ? "" : v;
+  };
+  const pct = (v: number) => Math.round((v <= 1 ? v * 100 : v) * 10) / 10;
+  const zetGetal = (factorId: string, tekst: string, min: number, max: number, omzet: (n: number) => number = (n) => n) => {
+    const n = getal(tekst);
+    if (n !== null && n >= min && n <= max) uit.push({ factorId, waarde: omzet(n), toelichting: `Uit import (${tekst})` });
+  };
+
+  zetGetal("max_lagen", k("maximaal aantal lagen"), 1, 60);
+  const wijze = k("2d of 3d bouw").toLowerCase();
+  if (/2d/.test(wijze)) uit.push({ factorId: "bouwwijze", optieId: "2d", waarde: AANWEZIG_NIVEAU, toelichting: "2D-bouw uit import" });
+  if (/3d/.test(wijze)) uit.push({ factorId: "bouwwijze", optieId: "3d", waarde: AANWEZIG_NIVEAU, toelichting: "3D-bouw uit import" });
+  const typeBouw = k("type bouw (checken site)", "type bouw").toLowerCase();
+  if (/permanent/.test(typeBouw)) uit.push({ factorId: "type_bouw", optieId: "permanent", waarde: AANWEZIG_NIVEAU, toelichting: "Uit import" });
+  if (/flex/.test(typeBouw)) uit.push({ factorId: "type_bouw", optieId: "flex", waarde: AANWEZIG_NIVEAU, toelichting: "Uit import" });
+  if (/tijdelijk/.test(typeBouw)) uit.push({ factorId: "type_bouw", optieId: "tijdelijk", waarde: AANWEZIG_NIVEAU, toelichting: "Uit import" });
+
+  const bvo = k("bvo m2 range per woning");
+  const delen = bvo.replace(/(\d),(\d)/g, "$1.$2").match(/\d+(\.\d+)?/g)?.map(Number) ?? [];
+  if (delen.length) uit.push({ factorId: "bvo_per_woning", waarde: { min: Math.min(...delen), max: Math.max(...delen) }, toelichting: `BVO per woning uit import (${bvo} m²)` });
+
+  zetGetal("co2_opslag", k("materiaalgebonden co2-opslag"), 0, 400);
+  zetGetal("recyclaat", k("recyclaat - % massa"), 0, 100, pct);
+  zetGetal("hergebruikt", k("hergebruikt - % massa"), 0, 100, pct);
+  zetGetal("qci", k("quick carbon indicator mat + ene"), 0, 400);
+  zetGetal("gpr", k("gpr gebouw"), 0, 10);
+  zetGetal("voorbereidingstijd", k("voorbereidingstijd (weken)"), 0, 104);
+
+  const warmte = k("warmtebron/opwekking").toLowerCase();
+  if (/buitenlucht|lucht-water|lucht/.test(warmte)) uit.push({ factorId: "warmtebron", optieId: "lucht", waarde: AANWEZIG_NIVEAU, toelichting: "Uit import" });
+  if (/bodem/.test(warmte)) uit.push({ factorId: "warmtebron", optieId: "bodem", waarde: AANWEZIG_NIVEAU, toelichting: "Uit import" });
+  if (/stadsverwarming|warmtenet/.test(warmte)) uit.push({ factorId: "warmtebron", optieId: "stadsverwarming", waarde: AANWEZIG_NIVEAU, toelichting: "Uit import" });
+  if (/elektrisch/.test(warmte)) uit.push({ factorId: "warmtebron", optieId: "elektrisch", waarde: AANWEZIG_NIVEAU, toelichting: "Uit import" });
+
+  const vent = k("ventilatiesysteem").toLowerCase();
+  if (/c\+|vraag/.test(vent)) uit.push({ factorId: "ventilatie", optieId: "vraaggestuurd", waarde: AANWEZIG_NIVEAU, toelichting: "Uit import" });
+  if (/dmvhr|wtw|type d|systeem d/.test(vent)) uit.push({ factorId: "ventilatie", optieId: "wtw", waarde: AANWEZIG_NIVEAU, toelichting: "Uit import" });
+  if (/type c(?!\+)|natuurlijk|type a/.test(vent)) uit.push({ factorId: "ventilatie", optieId: "natuurlijk", waarde: AANWEZIG_NIVEAU, toelichting: "Uit import" });
+
+  const fabriek = k("eigen fabriek").toLowerCase();
+  if (fabriek) uit.push({ factorId: "eigen_fabriek", waarde: /^ja/.test(fabriek), toelichting: `Uit import (${fabriek})` });
+  const garantie = k("woningborg / bouwgarant / swk").toLowerCase();
+  if (/woningborg/.test(garantie)) uit.push({ factorId: "garantie", optieId: "woningborg", waarde: AANWEZIG_NIVEAU, toelichting: "Uit import" });
+  if (/bouwgarant/.test(garantie)) uit.push({ factorId: "garantie", optieId: "bouwgarant", waarde: AANWEZIG_NIVEAU, toelichting: "Uit import" });
+  if (/swk/.test(garantie)) uit.push({ factorId: "garantie", optieId: "swk", waarde: AANWEZIG_NIVEAU, toelichting: "Uit import" });
+  const tg = k("typegoedkeuring").toLowerCase();
+  if (tg) uit.push({ factorId: "typegoedkeuring", waarde: /^ja/.test(tg), toelichting: `Uit import (${tg})` });
+  return uit;
+}
+
 function rollenUit(r: ImportRij): Rol[] {
   const tekst = `${kolom(r, "rol", "rollen", "ketenrol", "categorie")} ${kolom(r, "concept / maatwerk")}`.toLowerCase();
   const rollen = new Set<Rol>();
@@ -137,6 +196,7 @@ export function rijNaarPartner(r: ImportRij, bron: Bron = "opgave", betrouwbaarh
   if (losmaak !== null) zet("demontabel", Math.max(0, Math.min(5, Math.round((losmaak <= 1 ? losmaak : losmaak / 100) * 5))), undefined, `Losmaakbaarheidsindex ${losmaak}`);
 
   productFactoren(r).forEach((x) => zet(x.factorId, x.waarde, undefined, x.toelichting));
+  excelFactoren(r).forEach((x) => zet(x.factorId, x.waarde, x.optieId, x.toelichting));
 
   const materialen = [kolom(r, "gesloten geveldelen"), kolom(r, "woningscheidend / dragende wanden"), kolom(r, "verdiepingsvloer"), kolom(r, "bouwsysteem"), kolom(r, "type bouw")].join(" ").toLowerCase();
   if (/hsb|clt|hout/.test(materialen)) zet("bouwsysteem", AANWEZIG_NIVEAU, "houtbouw", "Materiaalopbouw uit import");
@@ -201,7 +261,7 @@ export function rijNaarPartner(r: ImportRij, bron: Bron = "opgave", betrouwbaarh
   };
 }
 
-/** Meerdere rijen van dezelfde organisatie (bijv. per woningconcept) worden samengevoegd tot één partner. */
+/** Meerdere rijen van dezelfde organisatie (bijv. per woningconcept) worden samengevoegd tot één marktpartij. */
 export function voegRijenSamen(partners: GeimporteerdePartner[]): GeimporteerdePartner[] {
   const map = new Map<string, GeimporteerdePartner>();
   partners.forEach((p) => {
@@ -230,7 +290,7 @@ export function voegRijenSamen(partners: GeimporteerdePartner[]): GeimporteerdeP
 
 export type ImportUitkomst = { gelezen: number; nieuw: number; bijgewerkt: number; overgeslagen: Array<{ naam: string; reden: string }>; zonderLocatie: number };
 
-/** Voegt geïmporteerde partners toe aan de database (synchroon; geocoding is vooraf gedaan). Bestaande partners worden alleen aangevuld. */
+/** Voegt geïmporteerde marktpartijen toe aan de database (synchroon; geocoding is vooraf gedaan). Bestaande marktpartijen worden alleen aangevuld. */
 export function voegPartnersToe(db: Database, partners: GeimporteerdePartner[], locaties: Map<string, Geo | null>, bronnaam: string, nieuwId: (prefix: string, hint?: string) => string, bron: Bron = "opgave"): ImportUitkomst {
   const uitkomst: ImportUitkomst = { gelezen: partners.length, nieuw: 0, bijgewerkt: 0, overgeslagen: [], zonderLocatie: 0 };
   const nu = new Date().toISOString();

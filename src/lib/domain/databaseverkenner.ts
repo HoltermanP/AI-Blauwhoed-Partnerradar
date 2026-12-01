@@ -12,7 +12,7 @@ export type Tabel = { naam: string; label: string; groep: string; ouder?: string
 
 /** Leesbare namen en groepering van de bekende collecties; onbekende collecties komen onder 'Overig'. */
 const BEKEND: Record<string, { label: string; groep: string }> = {
-  partners: { label: "Partners", groep: "Kerngegevens" },
+  partners: { label: "Marktpartijen", groep: "Kerngegevens" },
   projecten: { label: "Projecten", groep: "Kerngegevens" },
   factoren: { label: "Factoren", groep: "Kerngegevens" },
   engagements: { label: "Engagements", groep: "Kerngegevens" },

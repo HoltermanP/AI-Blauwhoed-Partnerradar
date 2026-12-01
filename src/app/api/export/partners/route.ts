@@ -20,7 +20,7 @@ export async function GET(request: Request) {
   }
   if (params.get("formaat") === "xlsx") {
     // US-67: partnerlijst plus alle waarden met status en betrouwbaarheid (hoog/midden/laag) per veld.
-    return xlsxAntwoord(await naarXlsx([{ naam: "Partners", rijen: partnersRijen(db, metGearchiveerd) }, { naam: "Waarden met herkomst", rijen: waardenRijen(db, exportPartners(db, metGearchiveerd)) }]), `partners-${stempel}`);
+    return xlsxAntwoord(await naarXlsx([{ naam: "Marktpartijen", rijen: partnersRijen(db, metGearchiveerd) }, { naam: "Waarden met herkomst", rijen: waardenRijen(db, exportPartners(db, metGearchiveerd)) }]), `partners-${stempel}`);
   }
   const csv = partnersCsv(db, metGearchiveerd);
   return new NextResponse(csv, { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="partners-${stempel}.csv"` } });

@@ -37,12 +37,12 @@ export default async function GoudstandaardPagina({ searchParams }: { searchPara
           </Link>
         ))}
       </nav>
-      <Kaart titel={`Blauwdruk-Data ${ROL_LABEL[rol].toLowerCase()}`} acties={<Link href={`/datakwaliteit?rol=${rol}`}>Vulling bij de partners</Link>}>
+      <Kaart titel={`Blauwdruk-Data ${ROL_LABEL[rol].toLowerCase()}`} acties={<Link href={`/datakwaliteit?rol=${rol}`}>Vulling bij de marktpartijen</Link>}>
           <p className="muted klein-tekst">
             Versie {profiel.versie} · {profiel.versie ? `vastgesteld door ${profiel.door} op ${datumTijd(profiel.bijgewerktOp)}` : <Badge kleur="geel">startpunt, nog niet door Blauwhoed vastgesteld</Badge>}
           </p>
           <GoudstandaardEditor key={rol} rol={rol} profiel={profiel} opties={opties} magBeheren={magBeheren} />
-          <p className="muted klein-tekst">Blauwdruk-Data-waarden per partner leg je vast op het partnerdossier (tab Factoren, bron &ldquo;Blauwdruk-Data Blauwhoed&rdquo;) of via een import met bron Blauwdruk-Data of eigen uitgave. Hoe ver de partners per type gevuld zijn: <Link href="/datakwaliteit">Kwaliteit → Datakwaliteit</Link> (het percentage staat ook in de tabbladen hierboven).</p>
+          <p className="muted klein-tekst">Blauwdruk-Data-waarden per marktpartij leg je vast op het partnerdossier (tab Factoren, bron &ldquo;Blauwdruk-Data Blauwhoed&rdquo;) of via een import met bron Blauwdruk-Data of eigen uitgave. Hoe ver de marktpartijen per type gevuld zijn: <Link href="/datakwaliteit">Kwaliteit → Datakwaliteit</Link> (het percentage staat ook in de tabbladen hierboven).</p>
       </Kaart>
     </>
   );

@@ -80,7 +80,7 @@ export default function StatusBeheer({ partnerId, huidig, reden, geblokkeerdTot,
         <button type="submit" className="knop klein" disabled={bezig || geenRecht}>
           {bezig ? "Bezig…" : "Status opslaan"}
         </button>
-        {!magBewerken ? <span className="muted klein-tekst">Uw rol mag geen partners bewerken.</span> : null}
+        {!magBewerken ? <span className="muted klein-tekst">Uw rol mag geen marktpartijen bewerken.</span> : null}
         {magBewerken && zwaar && !magPromoveren ? <span className="muted klein-tekst">Preferred en geblokkeerd vereisen de rol gebruiker of beheerder.</span> : null}
         {status === "preferred" ? <span className="muted klein-tekst">Alleen mogelijk na volledige kwalificatie.</span> : null}
       </div>

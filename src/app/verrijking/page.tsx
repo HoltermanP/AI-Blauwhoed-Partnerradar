@@ -69,7 +69,7 @@ export default async function VerrijkingPagina({ searchParams }: { searchParams:
             ]}
           />
           <Melding soort="info">
-            Zonder ingericht taalmodel draait de extractie op regels uit de taxonomie. Met ANTHROPIC_API_KEY leest het per functie ingestelde model (zie <Link href="/beheer/verbruik">AI-verbruik</Link>) uitsluitend openbare bedrijfsteksten; nooit contactpersonen. Elke verrijkte partner telt als één AI-bewerking.
+            Zonder ingericht taalmodel draait de extractie op regels uit de taxonomie. Met ANTHROPIC_API_KEY leest het per functie ingestelde model (zie <Link href="/beheer/verbruik">AI-verbruik</Link>) uitsluitend openbare bedrijfsteksten; nooit contactpersonen. Elke verrijkte marktpartij telt als één AI-bewerking.
           </Melding>
         </Kaart>
       </div>

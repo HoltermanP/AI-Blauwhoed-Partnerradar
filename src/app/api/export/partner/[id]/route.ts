@@ -12,7 +12,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const { id } = await params;
   const db = await getDb();
   const p = db.partners.find((x) => x.id === id);
-  if (!p) return NextResponse.json({ fout: "Partner niet gevonden." }, { status: 404 });
+  if (!p) return NextResponse.json({ fout: "Marktpartij niet gevonden." }, { status: 404 });
   const naam = p.naam.toLowerCase().replace(/[^a-z0-9]+/g, "-");
   return new NextResponse(new Uint8Array(partnerDossierPdf(p, db)), { headers: { "content-type": "application/pdf", "content-disposition": `attachment; filename="dossier-${naam}.pdf"` } });
 }

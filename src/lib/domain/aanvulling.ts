@@ -1,6 +1,6 @@
-// Aanvullende dataset (src/data/aanvulling-seed.json): echte partners, Blauwhoed-projecten en betrokkenheden, samengesteld uit
+// Aanvullende dataset (src/data/aanvulling-seed.json): echte marktpartijen, Blauwhoed-projecten en betrokkenheden, samengesteld uit
 // openbare webbronnen (websites, persberichten, projectpagina's). Wordt bij eerste start geladen en is herlaadbaar via Beheer;
-// bestaande partners worden alleen aangevuld (website, KVK, plaats, omschrijving, referenties), nooit overschreven.
+// bestaande marktpartijen worden alleen aangevuld (website, KVK, plaats, omschrijving, referenties), nooit overschreven.
 import aanvulling from "@/data/aanvulling-seed.json";
 import { geocode } from "./geo";
 import { normaliseerNaam } from "./discovery";
@@ -81,7 +81,7 @@ export function laadAanvulling(db: Database, locaties: Map<string, Geo | null>, 
     if (!p.bronnen.some((b) => b.url === url && b.soort === "web-aanvulling")) p.bronnen.push({ url, opgehaaldOp: AANVULLING.peildatum, soort: "web-aanvulling" });
   };
 
-  // 1. Websites, KVK en plaats van bestaande partners (alleen aanvullen).
+  // 1. Websites, KVK en plaats van bestaande marktpartijen (alleen aanvullen).
   AANVULLING.websites.forEach((w) => {
     const p = vindPartner(db, w.naam);
     if (!p) return;
@@ -237,6 +237,6 @@ export function laadAanvulling(db: Database, locaties: Map<string, Geo | null>, 
     });
   });
 
-  db.audit.unshift({ id: nieuwId("audit"), op: iso, door: "systeem", gebruikersrol: "beheerder", entiteit: "database", entiteitId: "aanvulling", actie: "aanvullende dataset geladen", details: `${u.partnersNieuw} nieuwe partners, ${u.partnersAangevuld} aangevuld, ${u.websitesAangevuld} websites, ${u.projectenNieuw} projecten, ${u.engagementsNieuw} betrokkenheden uit ${bronnaam} (peildatum ${AANVULLING.peildatum}; vandaag ${vandaag})` });
+  db.audit.unshift({ id: nieuwId("audit"), op: iso, door: "systeem", gebruikersrol: "beheerder", entiteit: "database", entiteitId: "aanvulling", actie: "aanvullende dataset geladen", details: `${u.partnersNieuw} nieuwe marktpartijen, ${u.partnersAangevuld} aangevuld, ${u.websitesAangevuld} websites, ${u.projectenNieuw} projecten, ${u.engagementsNieuw} betrokkenheden uit ${bronnaam} (peildatum ${AANVULLING.peildatum}; vandaag ${vandaag})` });
   return u;
 }

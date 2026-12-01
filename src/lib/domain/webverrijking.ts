@@ -123,7 +123,7 @@ export function vindDetailLink(html: string, basisUrl: string, naam: string): st
   return null;
 }
 
-/** Haal de tekst van een detailpagina op (voor bronnen die per partner een eigen pagina hebben). */
+/** Haal de tekst van een detailpagina op (voor bronnen die per marktpartij een eigen pagina hebben). */
 export async function haalDetailTekst(url: string): Promise<string | null> {
   const html = await haalHtml(url);
   return html ? striptHtml(html).slice(0, 15000) : null;
@@ -158,7 +158,7 @@ export type WebVerrijkingResultaat = {
   voorstellen: EnrichmentVoorstel[];
 };
 
-/** Volledige internetverrijking van één partner, met een totaalbudget in ms. Netwerkfouten of tijdnood leveren gewoon minder voorstellen op. */
+/** Volledige internetverrijking van één marktpartij, met een totaalbudget in ms. Netwerkfouten of tijdnood leveren gewoon minder voorstellen op. */
 export async function verrijkVanuitInternet(partner: Partner, nu = new Date(), budgetMs = 20000): Promise<WebVerrijkingResultaat> {
   const leeg: WebVerrijkingResultaat = { website: partner.website ?? null, websiteGevonden: false, paginas: [], tekst: "", voorstellen: [] };
   try {

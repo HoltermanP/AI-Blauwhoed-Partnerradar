@@ -54,7 +54,7 @@ export default function BronnenBeheer({ bronnen, magBeheren, magVoorstellen = tr
     <div className="formulier">
       {melding ? <Melding soort={melding.soort}>{melding.tekst}</Melding> : null}
       <p className="muted klein-tekst">
-        Aangewezen bronnen krijgen een kwaliteitsrang. Komt een gevonden waarde van een domein uit deze lijst, dan krijgt ze minimaal de betrouwbaarheid van die rang (rang 1: {Math.round(RANG_BETROUWBAARHEID[1] * 100)}%, rang 2: {Math.round(RANG_BETROUWBAARHEID[2] * 100)}%, gewoon web: {Math.round(RANG_BETROUWBAARHEID[3] * 100)}%); dat telt door in de matching. Een actieve bron wordt bovendien elke ronde gelezen (per partner de tekst rond de bedrijfsnaam). Bronnen voor prijzen en nominaties (label upcoming) gebruikt discovery in de zoekmodus &lsquo;upcoming&rsquo;.
+        Aangewezen bronnen krijgen een kwaliteitsrang. Komt een gevonden waarde van een domein uit deze lijst, dan krijgt ze minimaal de betrouwbaarheid van die rang (rang 1: {Math.round(RANG_BETROUWBAARHEID[1] * 100)}%, rang 2: {Math.round(RANG_BETROUWBAARHEID[2] * 100)}%, gewoon web: {Math.round(RANG_BETROUWBAARHEID[3] * 100)}%); dat telt door in de matching. Een actieve bron wordt bovendien elke ronde gelezen (per marktpartij de tekst rond de bedrijfsnaam). Bronnen voor prijzen en nominaties (label upcoming) gebruikt discovery in de zoekmodus &lsquo;upcoming&rsquo;.
       </p>
       <div className="tabelWrap">
         <table className="tabel">

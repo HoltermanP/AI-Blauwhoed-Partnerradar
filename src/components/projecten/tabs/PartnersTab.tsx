@@ -1,4 +1,4 @@
-// VE-04: tab Partners op de projectpagina (voorheen /projecten/[id]/match). US-12 t/m US-17, US-42, US-04b.
+// VE-04: tab Marktpartijen op de projectpagina (voorheen /projecten/[id]/match). US-12 t/m US-17, US-42, US-04b.
 import Link from "next/link";
 import type { Database, Kandidaat, MatchRun, Rol } from "@/lib/domain/types";
 import { ROL_LABEL, datumTijd } from "@/lib/format";
@@ -55,7 +55,7 @@ export default function PartnersTab({ db, projectId, runId, magFeedback }: { db:
 
   if (!run) {
     return (
-      <Kaart titel="Geschikte partners">
+      <Kaart titel="Geschikte marktpartijen">
         <p className="muted">Voor dit project is nog niet gezocht. Het zoeken gebruikt de rollen en eisen van het project (tab Beschrijving) en slaat het resultaat op.</p>
         <ZoekPartnersKnop projectId={p.id} heeftEisen={p.eisen.length > 0} />
       </Kaart>

@@ -14,17 +14,17 @@ export function pseudoniem(partnerId: string) {
 export type VerwijderUitkomst = { blobs: string[]; engagements: number; evaluaties: number; matchruns: number; kandidaten: number; voorstellen: number; auditGeanonimiseerd: number };
 
 export function controleerVerwijderen(p: Partner | undefined, reden: string, bevestiging: string): string | null {
-  if (!p) return "Partner niet gevonden.";
-  if (p.status !== "gearchiveerd") return "Alleen een gearchiveerde partner kan definitief worden verwijderd. Archiveer de partner eerst.";
+  if (!p) return "Marktpartij niet gevonden.";
+  if (p.status !== "gearchiveerd") return "Alleen een gearchiveerde marktpartij kan definitief worden verwijderd. Archiveer de marktpartij eerst.";
   if (!reden.trim()) return "Een reden is verplicht (zonder persoonsgegevens, bijvoorbeeld 'verzoek Blauwhoed d.d. …').";
-  if (bevestiging.trim() !== p.naam.trim()) return "Typ ter bevestiging exact de naam van de partner.";
+  if (bevestiging.trim() !== p.naam.trim()) return "Typ ter bevestiging exact de naam van de marktpartij.";
   return null;
 }
 
-/** Verwijder de partner en alle verwijzingen (pure functie op de database). */
+/** Verwijder de marktpartij en alle verwijzingen (pure functie op de database). */
 export function verwijderPartnerDefinitief(db: Database, partnerId: string): VerwijderUitkomst {
   const p = db.partners.find((x) => x.id === partnerId);
-  if (!p) throw new Error("Partner niet gevonden.");
+  if (!p) throw new Error("Marktpartij niet gevonden.");
   const naam = p.naam;
   const u: VerwijderUitkomst = { blobs: (p.documenten ?? []).map((d) => d.bestandUrl).filter((x): x is string => Boolean(x)), engagements: 0, evaluaties: 0, matchruns: 0, kandidaten: 0, voorstellen: 0, auditGeanonimiseerd: 0 };
   db.partners = db.partners.filter((x) => x.id !== partnerId);
