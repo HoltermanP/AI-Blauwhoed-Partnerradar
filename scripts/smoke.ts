@@ -40,6 +40,8 @@ import { leesSbi } from "../src/lib/domain/webverrijking";
 import { leesZipBestand, maakZip } from "../src/lib/zip";
 import { bepaalOmgeving, databaseAanduiding } from "../src/lib/domain/omgeving";
 import { VERIFICATIE_WEGING, verificatieVan } from "../src/lib/domain/verificatie";
+import { bepaalHerkomstniveau, herkomstWeging, HERKOMSTNIVEAUS, niveauVanVoorstel } from "../src/lib/domain/herkomstniveau";
+import type { Herkomstniveau } from "../src/lib/domain/types";
 import { automatischToepasbaar, pasAutomatischToe } from "../src/lib/domain/voorstellen";
 import { docxTekst, leesTekstUitBestand } from "../src/lib/documenttekst";
 import { controleerRegisters, partnerInRegister, registerUrl, verwerkRegisterUitkomsten } from "../src/lib/domain/registers";
@@ -600,6 +602,36 @@ const groepD = (async () => {
   check("US-62 certificaat zonder geldigheid", certificaatStatus("").label === "geldigheid onbekend");
 })();
 
+// Herkomstniveau: gebruiker > partnersite > betrouwbare bron > internet > AI, met aflopende wegingsfactor
+{
+  const ctx = { partnerWebsite: "https://www.voorbeeldbouw.nl", bronnen: [{ id: "b1", naam: "Branchevereniging", url: "https://www.branche.nl", omschrijving: "", actief: true, categorie: "branche" as const, rang: 2 as const, status: "goedgekeurd" as const }] };
+  const niveau = (i: Parameters<typeof bepaalHerkomstniveau>[0]) => bepaalHerkomstniveau(i, ctx);
+  check("Herkomstniveau: bevestigd door gebruiker", niveau({ bron: "web", status: "gevalideerd", bronUrl: "https://www.voorbeeldbouw.nl" }) === "gebruiker");
+  check("Herkomstniveau: op site van de partner", niveau({ bron: "web", bronUrl: "https://www.voorbeeldbouw.nl/over-ons" }) === "partnersite" && niveau({ bron: "web", bronUrl: "https://blog.voorbeeldbouw.nl/x" }) === "partnersite");
+  check("Herkomstniveau: betrouwbare bron (branchebron of KVK)", niveau({ bron: "web", bronUrl: "https://www.branche.nl/leden/1" }) === "web_betrouwbaar" && niveau({ bron: "kvk" }) === "web_betrouwbaar");
+  check("Herkomstniveau: gewoon internet", niveau({ bron: "web", bronUrl: "https://www.anderesite.nl" }) === "web");
+  check("Herkomstniveau: door AI geïnterpreteerd, ook van de eigen site", niveau({ bron: "web", bronUrl: "https://www.voorbeeldbouw.nl", toelichting: "aantoonbaar: [Claude] noemt houtbouw" }) === "ai" && niveauVanVoorstel({ bron: "web", bronUrl: "https://www.voorbeeldbouw.nl", viaAI: true }, ctx) === "ai");
+  const w = herkomstWeging();
+  check("Herkomstniveau: wegingsfactor loopt af van gebruiker naar AI", HERKOMSTNIVEAUS.every((n, i) => i === 0 || w[n] < w[HERKOMSTNIVEAUS[i - 1]]) && w.gebruiker === 1);
+  check("Herkomstniveau: ingestelde wegingsfactor wint, begrensd op 0–1", herkomstWeging({ ai: 2, web: -1 }).ai === 1 && herkomstWeging({ web: -1 }).web === 0 && herkomstWeging({ ai: 0.1 }).ai === 0.1);
+  // In de matching: dezelfde waarde van internet scoort lager dan van de eigen site, en AI lager dan internet.
+  const dbN = maakSeedDatabase();
+  const projN = dbN.projecten.find((p) => p.id === "proj-groene-loper")!;
+  const rolN = matchProject({ db: dbN, project: projN }).find((x) => x.rol === "aannemer")!;
+  const kN = rolN.kandidaten.find((x) => x.criteria.some((c) => (c.basisFit ?? 0) >= 0.9 && c.verificatie !== "berekend" && c.herkomstniveau !== "gebruiker"));
+  const cN = kN?.criteria.find((x) => (x.basisFit ?? 0) >= 0.9 && x.verificatie !== "berekend" && x.herkomstniveau !== "gebruiker");
+  const pfN = dbN.partners.find((p) => p.id === kN?.partnerId)?.factoren.find((f) => f.factorId === cN?.factorId && (f.optieId ?? "") === (cN?.optieId ?? ""));
+  if (pfN && kN && cN) {
+    const scoreBij = (n: Herkomstniveau) => {
+      pfN.status = "voorgesteld";
+      pfN.herkomstniveau = n;
+      return matchProject({ db: dbN, project: projN }).find((x) => x.rol === "aannemer")!.kandidaten.find((x) => x.partnerId === kN.partnerId)!.gewogenScore;
+    };
+    const s = Object.fromEntries(HERKOMSTNIVEAUS.map((n) => [n, scoreBij(n)])) as Record<Herkomstniveau, number>;
+    check("Matching: score daalt per herkomstniveau (gebruiker ≥ partnersite ≥ betrouwbaar ≥ internet ≥ AI)", HERKOMSTNIVEAUS.every((n, i) => i === 0 || s[n] <= s[HERKOMSTNIVEAUS[i - 1]]) && s.gebruiker > s.ai, s);
+  } else check("Matching herkomstniveau (testdata gevonden)", false);
+}
+
 // Verificatielabels: labels, weging in de matching, automatisch invullen en migratie
 {
   const dbV = maakSeedDatabase();
@@ -610,8 +642,9 @@ const groepD = (async () => {
   // Dezelfde waarde scoort hoger als ze geverifieerd is dan als ze dat niet is.
   const project = dbV.projecten.find((p) => p.id === "proj-groene-loper")!;
   const rol = matchProject({ db: dbV, project }).find((x) => x.rol === "aannemer")!;
-  const k = rol.kandidaten.find((x) => x.criteria.some((c) => (c.basisFit ?? 0) >= 0.9 && c.verificatie !== "berekend"));
-  const c = k?.criteria.find((x) => (x.basisFit ?? 0) >= 0.9 && x.verificatie !== "berekend");
+  // Een waarde die al op het hoogste herkomstniveau staat (Blauwdruk-Data), wint niets meer door verificatie.
+  const k = rol.kandidaten.find((x) => x.criteria.some((c) => (c.basisFit ?? 0) >= 0.9 && c.verificatie !== "berekend" && c.herkomstniveau !== "gebruiker"));
+  const c = k?.criteria.find((x) => (x.basisFit ?? 0) >= 0.9 && x.verificatie !== "berekend" && x.herkomstniveau !== "gebruiker");
   const partner = dbV.partners.find((p) => p.id === k?.partnerId);
   const pf = partner?.factoren.find((f) => f.factorId === c?.factorId && (f.optieId ?? "") === (c?.optieId ?? ""));
   if (pf && k) {

@@ -5,8 +5,9 @@
 import { basisveldWaarde, bronRang, effectieveStatus, vergelijkHerkomst, geenBronSleutel, markeerAlternatieven, wisGeenBron, zetBasisveldHerkomst } from "./herkomst";
 import { veldGevuld } from "./goudstandaard";
 import { waardePastBijFactor } from "./verificatie";
+import { niveauVanVoorstel } from "./herkomstniveau";
 import { BASISVELD_VAN_LABEL, leesSbi } from "./webverrijking";
-import type { BasisVeld, EnrichmentVoorstel, Factor, Partner, PartnerFactor } from "./types";
+import type { BasisVeld, EnrichmentVoorstel, Factor, Partner, PartnerFactor, VerrijkingsBron } from "./types";
 
 /** Optie van een factorvoorstel: expliciet, of af te leiden uit het veldlabel ("Bouwsysteem: houtbouw"). */
 export function optieVanVoorstel(v: EnrichmentVoorstel, factoren: Factor[]): string | undefined {
@@ -102,11 +103,13 @@ export function vergelijkVoorAutomatisch(a: EnrichmentVoorstel, b: EnrichmentVoo
 }
 
 /** Zet een toepasbaar voorstel in het profiel als 'niet geverifieerd' en markeer het voorstel als automatisch toegepast. */
-export function pasAutomatischToe(p: Partner, v: EnrichmentVoorstel, factoren: Factor[], nu = new Date()) {
+export function pasAutomatischToe(p: Partner, v: EnrichmentVoorstel, factoren: Factor[], nu = new Date(), bronnen: VerrijkingsBron[] = []) {
   const dag = v.gevondenOp.slice(0, 10) || nu.toISOString().slice(0, 10);
+  // Herkomstniveau (gebruiker > partnersite > betrouwbare bron > internet > AI) bepaalt de wegingsfactor in de matching.
+  const herkomstniveau = v.herkomstniveau ?? niveauVanVoorstel(v, { partnerWebsite: p.website, bronnen });
   if (v.factorId) {
     const optie = optieVanVoorstel(v, factoren);
-    const record: PartnerFactor = { factorId: v.factorId, optieId: optie, waarde: v.voorgesteld, bron: v.bron, betrouwbaarheid: v.betrouwbaarheid, bewijs: { soort: v.bron === "document" ? "document" : "url", ref: v.bronUrl ?? "", label: v.bronNaam ?? v.bronUrl ?? v.bron }, peildatum: dag, status: "voorgesteld", automatisch: true, onderbouwing: v.onderbouwing, toelichting: `${v.soort}: ${v.citaat}` };
+    const record: PartnerFactor = { factorId: v.factorId, optieId: optie, waarde: v.voorgesteld, bron: v.bron, betrouwbaarheid: v.betrouwbaarheid, bewijs: { soort: v.bron === "document" ? "document" : "url", ref: v.bronUrl ?? "", label: v.bronNaam ?? v.bronUrl ?? v.bron }, peildatum: dag, status: "voorgesteld", automatisch: true, herkomstniveau, onderbouwing: v.onderbouwing, toelichting: `${v.soort}: ${v.citaat}` };
     const idx = p.factoren.findIndex((x) => x.factorId === record.factorId && (x.optieId ?? "") === (record.optieId ?? ""));
     if (idx >= 0) p.factoren[idx] = record;
     else p.factoren.push(record);
@@ -116,7 +119,7 @@ export function pasAutomatischToe(p: Partner, v: EnrichmentVoorstel, factoren: F
     const w = String(v.voorgesteld).trim();
     if (veld === "sbiActiviteiten") p.sbiActiviteiten = leesSbi(w);
     else (p as unknown as Record<string, string>)[veld] = w;
-    zetBasisveldHerkomst(p, veld, { bron: v.bron, bronDetail: v.bronUrl, vastgesteldOp: dag, betrouwbaarheid: v.betrouwbaarheid, status: "voorgesteld", automatisch: true });
+    zetBasisveldHerkomst(p, veld, { bron: v.bron, bronDetail: v.bronUrl, vastgesteldOp: dag, betrouwbaarheid: v.betrouwbaarheid, status: "voorgesteld", automatisch: true, herkomstniveau });
   }
   v.status = "geaccepteerd";
   v.automatischToegepast = true;

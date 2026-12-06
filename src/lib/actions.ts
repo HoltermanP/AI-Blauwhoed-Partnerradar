@@ -26,6 +26,7 @@ import { onderbouwMatchrun } from "./acties/analyse";
 import { automatischToepasbaar, huidigeHerkomst, optieVanVoorstel, pasAutomatischToe, veldenZonderBron, vergelijkVoorAutomatisch, verwerkVoorstellen } from "./domain/voorstellen";
 import { gezochteVelden } from "./domain/goudstandaard";
 import { heeftBronEnOnderbouwing, isGoedgekeurd, pasBronrangToe } from "./domain/bronbeleid";
+import { niveauVanVoorstel } from "./domain/herkomstniveau";
 import { aanvullingPlaatsen, laadAanvulling } from "./domain/aanvulling";
 import { maakSeedIdGenerator } from "./domain/migratie";
 import { aiBeschikbaar, aiChatOpgemaakt, aiZoekBedrijfswebsites, aiZoekUpcoming, aiFactorExtractie, aiPartnerRegistratie, aiProjectExtractie, aiProjectVerrijking, aiSamenvatting, alsAIBewerking, providerLabel, zetAanroepDoel } from "./ai";
@@ -1463,7 +1464,7 @@ async function verzamelVoorstellen(p: Partner, db: Database, tekst?: string, ext
       const optieLabel = a.optieId ? f.opties?.find((o) => o.id === a.optieId)?.label : undefined;
       const huidig = p.factoren.find((x) => x.factorId === a.factorId && (x.optieId ?? "") === (a.optieId ?? ""));
       if (huidig && JSON.stringify(huidig.waarde) === JSON.stringify(a.waarde)) return;
-      voorstellen.push({ id: nieuwId("ev-ai"), partnerId: p.id, factorId: a.factorId, optieId: a.optieId, veld: optieLabel ? `${f.naam}: ${optieLabel}` : f.naam, huidig: huidig?.waarde ?? null, voorgesteld: a.waarde, bron: "web", bronUrl, betrouwbaarheid: a.aantoonbaar ? 0.6 : BRON_BETROUWBAARHEID.web, soort: a.aantoonbaar ? "aantoonbaar" : "geclaimd", onderbouwing: a.onderbouwing?.trim() || undefined, citaat: `[Claude] ${a.citaat}`, status: "open", gevondenOp: new Date().toISOString() });
+      voorstellen.push({ id: nieuwId("ev-ai"), partnerId: p.id, factorId: a.factorId, optieId: a.optieId, veld: optieLabel ? `${f.naam}: ${optieLabel}` : f.naam, huidig: huidig?.waarde ?? null, voorgesteld: a.waarde, bron: "web", bronUrl, betrouwbaarheid: a.aantoonbaar ? 0.6 : BRON_BETROUWBAARHEID.web, soort: a.aantoonbaar ? "aantoonbaar" : "geclaimd", viaAI: true, onderbouwing: a.onderbouwing?.trim() || undefined, citaat: `[Claude] ${a.citaat}`, status: "open", gevondenOp: new Date().toISOString() });
     });
   }
   // 'Niet langer bevestigd': eerder van het web overgenomen waarden waarvan geen enkel patroon meer op de bron matcht.
@@ -1512,6 +1513,8 @@ async function bewaarVoorstellen(g: Gebruiker, entiteitId: string, nieuweVoorste
       if (afgewezen.has(`${v.partnerId}|${v.veld}|${JSON.stringify(v.voorgesteld)}`) || (v.factorId && afgewezen.has(`${v.partnerId}|${v.factorId}${v.optieId ? `/${v.optieId}` : ""}|${JSON.stringify(v.voorgesteld)}`))) return;
       // US-12: de rang van een aangewezen bron telt mee in de betrouwbaarheid.
       pasBronrangToe(v, db.instellingen.verrijkingsbronnen ?? []);
+      // Herkomstniveau (gebruiker > partnersite > betrouwbare bron > internet > AI): bepaalt de weging in de matching.
+      v.herkomstniveau = niveauVanVoorstel(v, { partnerWebsite: db.partners.find((x) => x.id === v.partnerId)?.website, bronnen: db.instellingen.verrijkingsbronnen ?? [] });
       bestaand.add(sleutel);
       v.rondeId = rondeId;
       db.verrijkingsvoorstellen.unshift(v);
@@ -1547,7 +1550,7 @@ async function bewaarVoorstellen(g: Gebruiker, entiteitId: string, nieuweVoorste
         [...open].sort(vergelijkVoorAutomatisch).forEach((v) => {
           const veldSleutel = `${v.factorId ?? v.veld}|${v.factorId ? optieVanVoorstel(v, db.factoren) ?? "" : ""}`;
           if (gedaan.has(veldSleutel) || !automatischToepasbaar(p, v, db.factoren)) return;
-          pasAutomatischToe(p, v, db.factoren);
+          pasAutomatischToe(p, v, db.factoren, new Date(), db.instellingen.verrijkingsbronnen ?? []);
           gedaan.add(veldSleutel);
           automatischIngevuld++;
         });

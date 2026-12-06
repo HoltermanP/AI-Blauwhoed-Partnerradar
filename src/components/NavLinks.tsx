@@ -23,7 +23,6 @@ const GROEPEN: Groep[] = [
       { href: "/", label: "Zoeken en matchen", ook: ["/partners", "/projecten", "/zoeken", "/chat"] },
       { href: "/partners/factoren", label: "Tabel houtbouwoverzicht" },
       { href: "/kaart", label: "Kaart" },
-      { href: "/historie", label: "Historie" },
       { href: "/evaluaties", label: "Evaluaties" },
       { href: "/verbanden", label: "Verbanden" }
     ]

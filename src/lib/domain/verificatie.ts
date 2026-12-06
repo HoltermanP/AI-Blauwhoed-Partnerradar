@@ -25,7 +25,7 @@ export const VERIFICATIE_WEGING: Record<Verificatie, number> = { beheerder: 1, g
 
 /** Uitleg van de weging in gewone taal (US-05), voor de matchonderbouwing en de factorenpagina. */
 export const WEGING_UITLEG =
-  "Hoe zeker een waarde is, telt mee in de score. Een waarde die een beheerder of gebruiker heeft geverifieerd, of die uit projecthistorie komt, telt volledig. Een niet-geverifieerde of verouderde waarde telt voor 50%. Daarnaast dempt een lage bronbetrouwbaarheid (de rang van de bron) de waarde richting neutraal. Afgewezen waarden tellen niet mee.";
+  "Hoe zeker een waarde is, telt mee in de score. Elke waarde heeft een herkomstniveau met een wegingsfactor: door een gebruiker ingevuld of bevestigd (100%), op de site van de marktpartij gevonden (85%), op internet in een betrouwbare bron gevonden (70%), op internet gevonden (50%) of door AI geïnterpreteerd (30%); beheer kan die percentages aanpassen. Een verouderde waarde telt de helft. Waarden uit projecthistorie tellen volledig. Afgewezen waarden tellen niet mee.";
 
 /** Telt als geverifieerd voor de verificatiegraad van een match. */
 export function isGeverifieerd(v: Verificatie | undefined) {

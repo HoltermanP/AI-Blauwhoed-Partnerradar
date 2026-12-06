@@ -10,6 +10,8 @@ import { BRON_BETROUWBAARHEID, BRON_LABEL, BRONNEN as ALLE_BRONNEN, type Bron, t
 import { datum, waardeTekst } from "@/lib/format";
 import { VERIFICATIE_KLEUR, VERIFICATIE_LABEL, VERIFICATIE_WEGING, verificatieVan, WEGING_UITLEG } from "@/lib/domain/verificatie";
 import { isIndicatief } from "@/lib/domain/herkomst";
+import { bepaalHerkomstniveau, herkomstWeging, HERKOMSTNIVEAU_KLEUR, HERKOMSTNIVEAU_LABEL, type NiveauContext } from "@/lib/domain/herkomstniveau";
+import type { Herkomstniveau } from "@/lib/domain/types";
 import { Badge, BetrouwbaarheidBadge, BronLabel, Melding } from "@/components/ui";
 import { FactorWaardeVeld, standaardWaarde } from "./FactorWaardeVeld";
 
@@ -26,10 +28,24 @@ type Props = {
   magBewerken: boolean;
   /** Een beheerder kan ook waarden verifiëren die al door een gebruiker zijn geverifieerd. */
   beheerder?: boolean;
+  /** Voor het herkomstniveau: de website van de marktpartij, de aangewezen bronnen en de ingestelde wegingsfactoren. */
+  herkomst?: NiveauContext & { weging?: Partial<Record<Herkomstniveau, number>> };
 };
 
 /** Verificatielabel per waarde: door beheerder, door gebruiker, niet geverifieerd, verouderd of berekend uit historie. */
-function WaardeStatus({ pf, factor }: { pf: PartnerFactor; factor?: Factor }) {
+/** Herkomstniveau (gebruiker, partnersite, betrouwbare bron, internet, AI) met de wegingsfactor in de matching. */
+function NiveauBadge({ pf, herkomst }: { pf: PartnerFactor; herkomst?: Props["herkomst"] }) {
+  if (pf.afgeleid) return null;
+  const n = bepaalHerkomstniveau({ bron: pf.bron, status: pf.status, opgeslagen: pf.herkomstniveau, bronUrl: pf.bewijs?.ref, toelichting: pf.toelichting }, herkomst ?? {});
+  const w = Math.round(herkomstWeging(herkomst?.weging)[n] * 100);
+  return (
+    <Badge kleur={HERKOMSTNIVEAU_KLEUR[n]} titel={`${HERKOMSTNIVEAU_LABEL[n]}. Wegingsfactor in de matching: ${w}%.`}>
+      {HERKOMSTNIVEAU_LABEL[n]} · {w}%
+    </Badge>
+  );
+}
+
+function WaardeStatus({ pf, factor, herkomst }: { pf: PartnerFactor; factor?: Factor; herkomst?: Props["herkomst"] }) {
   const v = verificatieVan(pf, factor);
   const weging = `Telt in de matching voor ${Math.round(VERIFICATIE_WEGING[v] * 100)}% mee.`;
   const titel =
@@ -41,9 +57,14 @@ function WaardeStatus({ pf, factor }: { pf: PartnerFactor; factor?: Factor }) {
           ? `Berekend uit projecthistorie en evaluaties; geen verificatie nodig. ${weging}`
           : `${pf.automatisch ? "Automatisch ingevuld door de verrijking, nog" : "Nog"} niet door een gebruiker of beheerder bevestigd. ${weging}`;
   return (
-    <Badge kleur={VERIFICATIE_KLEUR[v]} titel={titel}>
-      {VERIFICATIE_LABEL[v]}
-    </Badge>
+    <>
+      <Badge kleur={VERIFICATIE_KLEUR[v]} titel={titel}>
+        {VERIFICATIE_LABEL[v]}
+      </Badge>
+      <div>
+        <NiveauBadge pf={pf} herkomst={herkomst} />
+      </div>
+    </>
   );
 }
 
@@ -84,7 +105,7 @@ function waardeMetLabel(f: Factor | undefined, pf: PartnerFactor) {
   return waardeTekst(pf.waarde);
 }
 
-export default function FactorenBeheer({ partnerId, rollen, factoren, effectief, handmatig, magBewerken, beheerder = false }: Props) {
+export default function FactorenBeheer({ partnerId, rollen, factoren, effectief, handmatig, magBewerken, beheerder = false, herkomst }: Props) {
   const router = useRouter();
   const [bezig, start] = useTransition();
   const [fout, setFout] = useState<string | null>(null);
@@ -225,7 +246,7 @@ export default function FactorenBeheer({ partnerId, rollen, factoren, effectief,
                       <td>
                         <BronLabel bron={pf.bron} /> {pf.afgeleid ? <Badge kleur="mint">afgeleid</Badge> : null} {pf.overschrijving ? <Badge kleur="geel">overschreven</Badge> : null}
                       </td>
-                      <td><WaardeStatus pf={pf} factor={f} /></td>
+                      <td><WaardeStatus pf={pf} factor={f} herkomst={herkomst} /></td>
                       <td className="num"><BetrouwbaarheidBadge waarde={pf.betrouwbaarheid} /> <small className="muted">{Math.round(pf.betrouwbaarheid * 100)}%</small></td>
                       <td>{datum(pf.peildatum)}</td>
                       <td>{bewijsLink(pf)}</td>

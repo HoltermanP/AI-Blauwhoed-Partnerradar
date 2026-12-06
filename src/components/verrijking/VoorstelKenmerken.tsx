@@ -1,5 +1,6 @@
 // Kenmerken van een verrijkingsvoorstel in één weergave: aantoonbaar/geclaimd, aard, conflicten en bronrang (US-49/50/51).
 import { Badge, BetrouwbaarheidBadge, BronLabel } from "@/components/ui";
+import { HERKOMSTNIVEAU_KLEUR, HERKOMSTNIVEAU_LABEL, niveauVanVoorstel } from "@/lib/domain/herkomstniveau";
 import type { EnrichmentVoorstel } from "@/lib/domain/types";
 
 export function VoorstelSoort({ v }: { v: EnrichmentVoorstel }) {
@@ -24,7 +25,11 @@ export function VoorstelBetrouwbaarheid({ v }: { v: EnrichmentVoorstel }) {
 export function VoorstelBron({ v }: { v: EnrichmentVoorstel }) {
   return (
     <>
-      <BronLabel bron={v.bron} />
+      <BronLabel bron={v.bron} />{" "}
+      {(() => {
+        const n = v.herkomstniveau ?? niveauVanVoorstel(v);
+        return <Badge kleur={HERKOMSTNIVEAU_KLEUR[n]} titel="Herkomstniveau: bepaalt hoe zwaar de waarde in de matching meetelt">{HERKOMSTNIVEAU_LABEL[n]}</Badge>;
+      })()}
       {v.bronNaam ? <Badge kleur={v.bronRangLijst === 1 ? "blauw" : v.bronRangLijst === 2 ? "groen" : "grijs"} titel="Aangewezen bron uit de bronnenlijst; de rang telt mee in de betrouwbaarheid">{v.bronNaam} · rang {v.bronRangLijst}</Badge> : null}
       {v.bronUrl ? (
         <>

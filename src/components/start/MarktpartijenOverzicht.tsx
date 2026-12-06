@@ -1,17 +1,16 @@
-// US-39: marktpartijoverzicht op de hoofdpagina, met filters op elke combinatie van zoekterm, rol, status, certificaat,
+// US-39: marktpartijoverzicht op de hoofdpagina, met filters op elke combinatie van zoekterm, rol, status,
 // regio en kenmerk. De zoekterm komt uit het zoekveld bovenaan de pagina; met een zoekterm staan de best passende
 // marktpartijen bovenaan (letterlijke treffers en inhoudelijke gelijkenis).
 import Link from "next/link";
 import Form from "next/form";
 import { leidFactorenAf, effectieveFactoren } from "@/lib/domain/derive";
 import { afstandKm, geocode, PLAATSEN } from "@/lib/domain/geo";
-import { ROLLEN, type CertificaatType, type Database, type Factor, type Partner, type PartnerFactor, type PartnerStatus, type Rol } from "@/lib/domain/types";
+import { ROLLEN, type Database, type Factor, type PartnerFactor, type PartnerStatus, type Rol } from "@/lib/domain/types";
 import { getal, hoofdletter, ROL_LABEL, STATUS_LABEL } from "@/lib/format";
 import { Badge, Kaart, Knop, Leeg, Melding, ScoreBalk, StatusBadge } from "@/components/ui";
-import { CERTIFICAAT_TYPEN, certificaatStatus } from "@/components/partners/certificaten";
 import KenmerkFilters from "@/components/partners/KenmerkFilters";
 import PartnerImport from "@/components/partners/PartnerImport";
-import { parseKenmerken, type KenmerkEis } from "@/components/partners/kenmerken";
+import { parseKenmerken, voldoetKenmerk, type KenmerkEis } from "@/components/partners/kenmerken";
 import { leidEisenAf } from "@/lib/domain/projectfactoren";
 import { goudstandaardVolledigheid } from "@/lib/domain/goudstandaard";
 import { heeftWaardeStatus } from "@/lib/domain/datakwaliteit";
@@ -29,7 +28,6 @@ const KOLOMMEN: Array<{ id: string; label: string }> = [
   { id: "plaats", label: "Plaats" },
   { id: "medewerkers", label: "Medewerkers" },
   { id: "kenmerken", label: "Kernkenmerken" },
-  { id: "certificaten", label: "Certificaten" },
   { id: "evaluatie", label: "Evaluatie" },
   { id: "projecten", label: "Projecten" },
   { id: "website", label: "Website" }
@@ -43,7 +41,6 @@ export default function MarktpartijenOverzicht({ db, sp, magBewerken }: { db: Da
   const q = zoekterm.toLowerCase();
   const rol = ROLLEN.includes(s("rol") as Rol) ? (s("rol") as Rol) : undefined;
   const status = STATUSSEN.includes(s("status") as PartnerStatus) ? (s("status") as PartnerStatus) : undefined;
-  const cert = CERTIFICAAT_TYPEN.includes(s("cert") as CertificaatType) ? (s("cert") as CertificaatType) : undefined;
   const plaats = (s("plaats") ?? "").trim();
   const waardeStatus = (["gevalideerd", "voorgesteld", "verouderd"] as const).find((x) => x === s("waardestatus"));
   const straal = s("straal") ? Number(s("straal")) : undefined;
@@ -58,12 +55,18 @@ export default function MarktpartijenOverzicht({ db, sp, magBewerken }: { db: Da
   const kenmerkFactorenActief = kenmerken.map((k) => db.factoren.find((f) => f.id === k.factorId)!);
   const kmode: "alle" | "een" = s("kmode") === "een" ? "een" : "alle";
   const lagerIsBeter = (fac: Factor) => "lagerIsBeter" in fac.schaal && !!(fac.schaal as { lagerIsBeter?: boolean }).lagerIsBeter;
-  const voldoetAan = (f: { waarde: unknown; optieId?: string }, k: KenmerkEis, fac: Factor) => {
-    if (k.optieId && f.optieId !== k.optieId) return false;
-    if (k.min === "") return true;
-    if (typeof f.waarde !== "number") return false;
-    return lagerIsBeter(fac) ? f.waarde <= Number(k.min) : f.waarde >= Number(k.min);
-  };
+  const voldoetAan = (f: { waarde: unknown; optieId?: string }, k: KenmerkEis, fac: Factor) => voldoetKenmerk(f, k, fac.schaal);
+  // Vergelijking in de samenvatting: alleen bij getallen een ≥ of ≤.
+  const kenmerkVergelijking = (fac: Factor) => (["niveau", "getal", "percentage"].includes(fac.schaal.soort) ? (lagerIsBeter(fac) ? "≤ " : "≥ ") : fac.schaal.soort === "keuze" || fac.schaal.soort === "tekst" ? "bevat " : "");
+  // Overige filters op de marktpartij zelf.
+  const tags = Array.from(new Set(db.partners.filter(zichtbaar).flatMap((p) => p.tags))).sort((a, b) => a.localeCompare(b, "nl"));
+  const tag = tags.includes(s("tag") ?? "") ? s("tag") : undefined;
+  const getalParam = (k: string) => (s(k) && !Number.isNaN(Number(s(k))) ? Number(s(k)) : undefined);
+  const mmin = getalParam("mmin");
+  const mmax = getalParam("mmax");
+  const emin = getalParam("emin");
+  const pmin = getalParam("pmin");
+  const site = s("site") === "ja" || s("site") === "nee" ? s("site") : undefined;
 
   // Met een zoekterm: letterlijke treffers plus de inhoudelijk best passende marktpartijen, op relevantie gesorteerd.
   const relevantie = zoekterm ? new Map(semantischZoeken(db, zoekterm, 40, nu).map((r) => [r.partner.id, r])) : null;
@@ -80,15 +83,21 @@ export default function MarktpartijenOverzicht({ db, sp, magBewerken }: { db: Da
       const treffer = relevantie?.get(p.id);
       return { p, afgeleid, alle, afstand, voldoet, inNaam, letterlijk, treffer };
     })
-    .filter(({ p, afstand, voldoet, letterlijk, treffer }) => {
+    .filter(({ p, afstand, voldoet, letterlijk, treffer, afgeleid }) => {
       if (q && !letterlijk && !treffer) return false;
       if (rol && !p.rollen.includes(rol)) return false;
       if (status && p.status !== status) return false;
       if (p.status === "concept") return false; // concepten: alleen in de vrijgavewachtrij
       if (!status && p.status === "gearchiveerd") return false; // alleen via het statusfilter
-      if (cert && !p.certificaten.some((c) => c.type === cert && new Date(c.geldigTot) >= nu)) return false;
       if (centrum && afstand !== null && straal && afstand > straal) return false;
       if (kenmerken.length && !voldoet) return false;
+      if (tag && !p.tags.includes(tag)) return false;
+      if (mmin !== undefined && (p.medewerkers ?? 0) < mmin) return false;
+      if (mmax !== undefined && (!p.medewerkers || p.medewerkers > mmax)) return false;
+      if (emin !== undefined && (afgeleid.statistieken.evaluatiescore ?? -1) < emin) return false;
+      if (pmin !== undefined && (afgeleid.statistieken.aantalProjecten ?? 0) < pmin) return false;
+      if (site === "ja" && !p.website) return false;
+      if (site === "nee" && p.website) return false;
       // US-66: doorklikfilters vanaf het dashboard.
       if (s("gs") === "onvolledig" && !goudstandaardVolledigheid(p, db).verplichtOpen.length) return false;
       if (waardeStatus && !heeftWaardeStatus(p, waardeStatus, db.factoren, nu)) return false;
@@ -98,13 +107,14 @@ export default function MarktpartijenOverzicht({ db, sp, magBewerken }: { db: Da
     .sort((a, b) => (q ? Number(b.inNaam) - Number(a.inNaam) || (b.treffer?.score ?? 0) - (a.treffer?.score ?? 0) : 0) || a.p.naam.localeCompare(b.p.naam));
 
   const telling = kenmerken.map((k, i) => db.partners.filter((p) => zichtbaar(p) && effectieveFactoren(p, db, nu).some((f) => f.factorId === k.factorId && voldoetAan(f, k, kenmerkFactorenActief[i]))).length);
-  const kenmerkFactoren = db.factoren.filter((f) => f.actief && (f.schaal.soort === "niveau" || f.schaal.soort === "getal" || f.schaal.soort === "percentage"));
+  const kenmerkFactoren = db.factoren.filter((f) => f.actief);
   const doorklik = !!(s("gs") || waardeStatus || s("geenbron"));
-  const gefilterd = !!(rol || status || cert || plaats || kenmerken.length || doorklik);
-  const aantalFilters = [rol, status, cert, plaats].filter(Boolean).length + kenmerken.length + (doorklik ? 1 : 0);
+  const extra = [tag, mmin, mmax, emin, pmin, site].filter((x) => x !== undefined).length;
+  const gefilterd = !!(rol || status || plaats || kenmerken.length || doorklik || extra);
+  const aantalFilters = [rol, status, plaats].filter(Boolean).length + kenmerken.length + extra + (doorklik ? 1 : 0);
   const kolRuw = sp.kolommen;
   const kolLijst = Array.isArray(kolRuw) ? kolRuw : kolRuw ? kolRuw.split(",") : null;
-  const kolomKeuze = new Set(kolLijst ?? KOLOMMEN.map((k) => k.id).filter((id) => id !== "website"));
+  const kolomKeuze = new Set(kolLijst ?? KOLOMMEN.map((k) => k.id).filter((id) => id !== "website" && id !== "medewerkers"));
   const kol = (id: string) => kolomKeuze.has(id);
   const totaal = db.partners.filter((p) => p.status !== "concept").length;
   const concepten = db.partners.filter((p) => p.status === "concept").length;
@@ -149,7 +159,7 @@ export default function MarktpartijenOverzicht({ db, sp, magBewerken }: { db: Da
           </Melding>
         ) : null}
         {/* De sleutel zet de velden terug als de filters via een link veranderen (bijv. Wis filters). */}
-        <Form key={[rol, status, cert, plaats, s("straal"), kmode, kolLijst?.join(",")].join("|")} action="/" scroll={false} className="formulier partnerFilters">
+        <Form key={[rol, status, plaats, s("straal"), kmode, tag, mmin, mmax, emin, pmin, site, kolLijst?.join(",")].join("|")} action="/" scroll={false} className="formulier partnerFilters">
           <Verborgen sp={sp} velden={["q", "web", ...PARTNER_DOORKLIK, ...PROJECT_FILTERS]} />
           <div className="rij">
             <label>
@@ -175,17 +185,6 @@ export default function MarktpartijenOverzicht({ db, sp, magBewerken }: { db: Da
               </select>
             </label>
             <label>
-              Geldig certificaat
-              <select name="cert" defaultValue={cert ?? ""}>
-                <option value="">Geen eis</option>
-                {CERTIFICAAT_TYPEN.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
               Regio: plaats
               <select name="plaats" defaultValue={plaats.toLowerCase()}>
                 <option value="">Heel Nederland</option>
@@ -201,6 +200,46 @@ export default function MarktpartijenOverzicht({ db, sp, magBewerken }: { db: Da
               <input type="number" name="straal" min={1} max={500} defaultValue={s("straal") ?? "50"} />
             </label>
           </div>
+          <details open={extra > 0}>
+            <summary className="muted klein-tekst" style={{ cursor: "pointer" }}>Meer filters (tag, omvang, evaluatie, projecten, website){extra ? ` — ${extra} actief` : ""}</summary>
+            <div className="rij" style={{ marginTop: 6 }}>
+              <label>
+                Tag
+                <select name="tag" defaultValue={tag ?? ""}>
+                  <option value="">Alle tags</option>
+                  {tags.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Medewerkers vanaf
+                <input type="number" name="mmin" min={0} defaultValue={mmin ?? ""} />
+              </label>
+              <label>
+                Medewerkers tot
+                <input type="number" name="mmax" min={0} defaultValue={mmax ?? ""} />
+              </label>
+              <label>
+                Evaluatiescore vanaf
+                <input type="number" name="emin" min={0} step="any" defaultValue={emin ?? ""} />
+              </label>
+              <label>
+                Projecten vanaf
+                <input type="number" name="pmin" min={0} defaultValue={pmin ?? ""} />
+              </label>
+              <label>
+                Website
+                <select name="site" defaultValue={site ?? ""}>
+                  <option value="">Maakt niet uit</option>
+                  <option value="ja">Heeft website</option>
+                  <option value="nee">Geen website</option>
+                </select>
+              </label>
+            </div>
+          </details>
           <details open={kenmerken.length > 0}>
             <summary className="muted klein-tekst" style={{ cursor: "pointer" }}>Kenmerken (meerdere tegelijk){kenmerken.length ? ` — ${kenmerken.length} actief` : ""}</summary>
             <div className="veld" style={{ marginTop: 6 }}>
@@ -214,7 +253,7 @@ export default function MarktpartijenOverzicht({ db, sp, magBewerken }: { db: Da
               </label>
               {kenmerken.length ? (
                 <p className="muted klein-tekst" style={{ margin: 0, textTransform: "none", fontWeight: 400 }}>
-                  Per kenmerk voldoen: {kenmerken.map((k, i) => `${kenmerkFactorenActief[i].naam}${k.optieId ? ` (${k.optieId})` : ""}${k.min ? ` ${lagerIsBeter(kenmerkFactorenActief[i]) ? "≤" : "≥"} ${k.min}` : ""}: ${telling[i]}`).join(" · ")}
+                  Per kenmerk voldoen: {kenmerken.map((k, i) => `${kenmerkFactorenActief[i].naam}${k.optieId ? ` (${k.optieId})` : ""}${k.min ? ` ${kenmerkVergelijking(kenmerkFactorenActief[i])}${k.min}` : ""}: ${telling[i]}`).join(" · ")}
                 </p>
               ) : null}
             </div>
@@ -248,13 +287,12 @@ export default function MarktpartijenOverzicht({ db, sp, magBewerken }: { db: Da
           <Leeg titel="Geen marktpartijen gevonden" tekst={zoekterm || gefilterd ? "Pas de zoekterm of de filters aan." : "Voeg een marktpartij toe."} />
         ) : (
           <div className="tabelWrap">
-            <table className="tabel partnerTabel">
+            <table className="tabel partnerTabel klikRijen">
               <thead>
                 <tr>
                   <th className="kolPartner">Marktpartij</th>
                   {relevantie ? <th className="kolGetal">Relevantie</th> : null}
                   {kol("kenmerken") ? <th className="kolKenmerken">Kernkenmerken</th> : null}
-                  {kol("certificaten") ? <th className="kolCert">Certificaten</th> : null}
                   {centrum ? <th className="num kolGetal">Afstand</th> : null}
                   {kol("medewerkers") ? <th className="num kolGetal">Medewerkers</th> : null}
                   {kol("evaluatie") ? <th className="num kolGetal">Evaluatie</th> : null}
@@ -270,7 +308,7 @@ export default function MarktpartijenOverzicht({ db, sp, magBewerken }: { db: Da
                     <tr key={p.id}>
                       <td className="kolPartner">
                         <div className="partnerNaamRegel">
-                          <Link href={`/partners/${p.id}`}>{p.naam}</Link>
+                          <Link href={`/partners/${p.id}`} className="rijLink">{p.naam}</Link>
                           {kol("status") ? <StatusBadge status={p.status} /> : null}
                           {treffer?.structureel ? <Badge kleur="blauw" titel="Heeft het gevraagde kenmerk aantoonbaar">kenmerk</Badge> : null}
                         </div>
@@ -288,11 +326,6 @@ export default function MarktpartijenOverzicht({ db, sp, magBewerken }: { db: Da
                       {kol("kenmerken") ? (
                         <td className="kolKenmerken" data-label="Kernkenmerken">
                           <KernKenmerken factoren={db.factoren} alle={alle} />
-                        </td>
-                      ) : null}
-                      {kol("certificaten") ? (
-                        <td className="kolCert" data-label="Certificaten">
-                          <CertificaatChips partner={p} />
                         </td>
                       ) : null}
                       {centrum ? <td className="num" data-label="Afstand">{afstand !== null ? `${afstand} km` : <span className="leegWaarde">–</span>}</td> : null}
@@ -355,22 +388,6 @@ function KernKenmerken({ factoren, alle }: { factoren: Factor[]; alle: PartnerFa
           {c.label} <b>{c.tekst}</b>
         </span>
       ))}
-    </span>
-  );
-}
-
-function CertificaatChips({ partner }: { partner: Partner }) {
-  if (!partner.certificaten.length) return <span className="leegWaarde">–</span>;
-  return (
-    <span className="certChips">
-      {partner.certificaten.map((c) => {
-        const s = certificaatStatus(c.geldigTot);
-        return (
-          <Badge key={c.id} kleur={s.kleur === "groen" ? "grijs" : s.kleur} titel={`${c.type} ${c.nummer}: ${s.label} (${c.geldigTot})`}>
-            {c.type}
-          </Badge>
-        );
-      })}
     </span>
   );
 }

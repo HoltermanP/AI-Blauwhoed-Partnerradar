@@ -11,6 +11,7 @@ import { bronRang, RANG_LABEL } from "@/lib/domain/herkomst";
 import { ROL_LABEL, waardeTekst } from "@/lib/format";
 import { CATEGORIE_UITLEG, FACTOR_UITLEG, NIVEAU_UITLEG } from "@/lib/domain/factoruitleg";
 import { VERIFICATIE_KLEUR, VERIFICATIE_LABEL, VERIFICATIE_WEGING } from "@/lib/domain/verificatie";
+import { herkomstWeging, HERKOMSTNIVEAUS, HERKOMSTNIVEAU_KLEUR, HERKOMSTNIVEAU_LABEL } from "@/lib/domain/herkomstniveau";
 import type { Verificatie } from "@/lib/domain/types";
 import { getDb } from "@/lib/store";
 import { Badge, BronLabel, Definities, Kaart, Knop, PaginaKop } from "@/components/ui";
@@ -149,6 +150,10 @@ export default async function FactorenPagina() {
         </Kaart>
         <Kaart titel="Wat betekent een niveau van 0 tot 5?">
           <Definities items={NIVEAU_UITLEG.map(([n, t]) => [String(n), t])} />
+        </Kaart>
+        <Kaart titel="Herkomst van verrijkte gegevens">
+          <p className="klein-tekst">Elke waarde die de verrijking vult, krijgt een herkomstniveau. Van meest naar minst betrouwbaar; de wegingsfactor bepaalt hoe zwaar de waarde in de matching meetelt (instelbaar bij Beheer → Gewichten).</p>
+          <Definities items={HERKOMSTNIVEAUS.map((n, i) => [`${i + 1}. ${HERKOMSTNIVEAU_LABEL[n]}`, <Badge key={n} kleur={HERKOMSTNIVEAU_KLEUR[n]}>telt voor {Math.round(herkomstWeging(db.instellingen.herkomstWeging)[n] * 100)}% mee</Badge>])} />
         </Kaart>
         <Kaart titel="Hoe zeker is een waarde?">
           <p className="klein-tekst">Bij elke waarde staat waar die vandaan komt en of een collega haar heeft gecontroleerd. Een gecontroleerde waarde telt zwaarder mee in de matching.</p>

@@ -6,7 +6,8 @@ import { vereisRecht } from "../auth";
 import { criteriumSleutel, normaliseerGewichten, type Weging } from "../domain/herweging";
 import { valideerGewichten } from "../domain/matching";
 import { pasErvaringsgewichtToe } from "../domain/gewichten";
-import type { ProjectRequirement, RequirementFactor, Rol } from "../domain/types";
+import { HERKOMSTNIVEAUS } from "../domain/herkomstniveau";
+import type { Herkomstniveau, ProjectRequirement, RequirementFactor, Rol } from "../domain/types";
 import { getDb, muteer, nieuwId } from "../store";
 
 type Resultaat<T = undefined> = { ok: true; data?: T } | { ok: false; fout: string };
@@ -100,6 +101,23 @@ export async function slaStandaardwegingOp(invoer: { eigenErvaring: number; same
       db.instellingen.standaardweging = { eigenErvaring: invoer.eigenErvaring, samenwerking: invoer.samenwerking, vastgesteldDoor: g.naam, vastgesteldOp: nu };
       db.instellingen.standaardGewichtsprofielId = invoer.profielId || undefined;
       db.instellingen.dekkingDemping = invoer.dekkingDemping;
+    });
+    revalidatePath("/beheer/gewichten");
+  });
+}
+
+/** Wegingsfactor (0–1) per herkomstniveau van verrijkte waarden vastleggen (beheer). */
+export async function slaHerkomstwegingOp(weging: Record<Herkomstniveau, number>) {
+  return veilig(async () => {
+    const g = await vereisRecht("beheer");
+    const schoon = {} as Record<Herkomstniveau, number>;
+    for (const n of HERKOMSTNIVEAUS) {
+      const w = weging[n];
+      if (typeof w !== "number" || !Number.isFinite(w) || w < 0 || w > 1) throw new Error("Elke wegingsfactor ligt tussen 0 en 100%.");
+      schoon[n] = Math.round(w * 100) / 100;
+    }
+    await muteer(g, { entiteit: "gewichtsprofiel", entiteitId: "herkomstweging", actie: "wegingsfactoren herkomstniveau vastgesteld", details: HERKOMSTNIVEAUS.map((n) => `${n} ${Math.round(schoon[n] * 100)}%`).join(", ") }, (db) => {
+      db.instellingen.herkomstWeging = schoon;
     });
     revalidatePath("/beheer/gewichten");
   });

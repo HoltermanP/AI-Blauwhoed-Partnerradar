@@ -19,7 +19,9 @@ export default function KenmerkFilters({ factoren, initieel }: { factoren: Facto
         const factor = factoren.find((f) => f.id === e.factorId);
         const schaal = factor?.schaal;
         const hint =
-          schaal?.soort === "niveau" ? "niveau 0–5" : schaal?.soort === "percentage" ? "%" : schaal?.soort === "getal" ? schaal.eenheid : "";
+          schaal?.soort === "niveau" ? "niveau 0–5" : schaal?.soort === "percentage" ? "%" : schaal?.soort === "getal" || schaal?.soort === "bereik" ? schaal.eenheid : "";
+        const soort = schaal?.soort;
+        const label = soort === "boolean" ? "Waarde" : soort === "keuze" || soort === "tekst" ? "Bevat" : soort === "bereik" ? "Valt binnen bereik" : `${schaal && "lagerIsBeter" in schaal && schaal.lagerIsBeter ? "Maximaal" : "Minimaal"}${hint ? ` (${hint})` : ""}`;
         return (
           <div className="rij kenmerkRij" key={i}>
             <label>
@@ -47,8 +49,18 @@ export default function KenmerkFilters({ factoren, initieel }: { factoren: Facto
               </select>
             </label>
             <label>
-              {schaal && "lagerIsBeter" in schaal && schaal.lagerIsBeter ? "Maximaal" : "Minimaal"} {hint ? `(${hint})` : ""}
-              <input type="number" step="any" value={e.min} onChange={(ev) => update(i, { min: ev.target.value })} placeholder="leeg = alleen aanwezig" />
+              {label}
+              {soort === "boolean" ? (
+                <select value={e.min} onChange={(ev) => update(i, { min: ev.target.value })}>
+                  <option value="">Elke waarde</option>
+                  <option value="ja">Ja</option>
+                  <option value="nee">Nee</option>
+                </select>
+              ) : soort === "keuze" || soort === "tekst" ? (
+                <input type="text" value={e.min} onChange={(ev) => update(i, { min: ev.target.value.replace(/[;:]/g, " ") })} placeholder="leeg = alleen aanwezig" />
+              ) : (
+                <input type="number" step="any" value={e.min} onChange={(ev) => update(i, { min: ev.target.value })} placeholder="leeg = alleen aanwezig" />
+              )}
             </label>
             <button type="button" className="knop knop-secundair klein kenmerkVerwijder" onClick={() => setEisen((cur) => cur.filter((_, j) => j !== i))} aria-label="Kenmerk verwijderen">
               <X size={14} />

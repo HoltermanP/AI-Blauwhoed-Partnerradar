@@ -4,6 +4,7 @@ import { semantischeGelijkenis, tokens } from "./embedding";
 import { afstandKm } from "./geo";
 import { zichtbaar } from "./zichtbaarheid";
 import { isGeverifieerd, VERIFICATIE_LABEL, VERIFICATIE_WEGING, verificatieVan } from "./verificatie";
+import { bepaalHerkomstniveau, herkomstWeging, HERKOMSTNIVEAU_LABEL } from "./herkomstniveau";
 import { onderbouwKandidaat } from "./onderbouwing";
 import { evaluatieTelt, totaalscore } from "./tevredenheid";
 import type {
@@ -252,7 +253,13 @@ export function gewogenScore(partner: Partner, eis: ProjectRequirement, ctx: Mat
     // Bewijs boven zelfbeeld: lage betrouwbaarheid dempt de fit richting neutraal (0.5), en een waarde die (nog) niet
     // door een gebruiker of beheerder is geverifieerd ook: zo telt een onbevestigd gegeven minder zwaar mee.
     const verificatie = verificatieVan(pf, factor, nu);
-    const gedempt = 0.5 + (fit - 0.5) * (0.5 + 0.5 * pf.betrouwbaarheid) * VERIFICATIE_WEGING[verificatie];
+    // Herkomstniveau (gebruiker > partnersite > betrouwbare bron > internet > AI): de wegingsfactor van het niveau bepaalt hoe
+    // zwaar de waarde meetelt; een verouderde waarde telt daarvan de helft. Uit projecthistorie berekende waarden en afgewezen
+    // waarden houden de eigen regels (bewijs boven zelfbeeld).
+    const niveau = pf.afgeleid ? undefined : bepaalHerkomstniveau({ bron: pf.bron, status: pf.status, opgeslagen: pf.herkomstniveau, bronUrl: pf.bewijs?.ref, toelichting: pf.toelichting }, { partnerWebsite: partner.website, bronnen: ctx.db.instellingen.verrijkingsbronnen });
+    const niveauWeging = niveau ? herkomstWeging(ctx.db.instellingen.herkomstWeging)[niveau] * (verificatie === "verouderd" ? 0.5 : 1) * (verificatie === "afgewezen" ? 0 : 1) : undefined;
+    const weging = niveauWeging ?? VERIFICATIE_WEGING[verificatie];
+    const gedempt = niveauWeging !== undefined ? 0.5 + (fit - 0.5) * niveauWeging : 0.5 + (fit - 0.5) * (0.5 + 0.5 * pf.betrouwbaarheid) * VERIFICATIE_WEGING[verificatie];
     bekendGewicht += e.gewicht;
     if (isGeverifieerd(verificatie)) geverifieerdGewicht += e.gewicht;
     criteria.push({
@@ -267,10 +274,12 @@ export function gewogenScore(partner: Partner, eis: ProjectRequirement, ctx: Mat
       bron: pf.bron,
       bewijs: pf.bewijs,
       verificatie,
+      herkomstniveau: niveau,
+      herkomstWeging: niveau ? Math.round(weging * 100) / 100 : undefined,
       gewicht: e.gewicht,
       effectiefGewicht: 0,
       bijdrage: 0,
-      toelichting: `${toelichting} Bron: ${pf.bron} (betrouwbaarheid ${Math.round(pf.betrouwbaarheid * 100)}%, ${VERIFICATIE_LABEL[verificatie]}${VERIFICATIE_WEGING[verificatie] < 1 ? `, telt voor ${Math.round(VERIFICATIE_WEGING[verificatie] * 100)}%` : ""}).${pf.afgeleid && factor.id !== "reisafstand" ? " Afgeleid uit historie." : ""}`
+      toelichting: `${toelichting} Bron: ${pf.bron} (betrouwbaarheid ${Math.round(pf.betrouwbaarheid * 100)}%, ${VERIFICATIE_LABEL[verificatie]}${niveau ? `; herkomst: ${HERKOMSTNIVEAU_LABEL[niveau].toLowerCase()}` : ""}${weging < 1 ? `, telt voor ${Math.round(weging * 100)}%` : ""}).${pf.afgeleid && factor.id !== "reisafstand" ? " Afgeleid uit historie." : ""}`
     });
   });
 

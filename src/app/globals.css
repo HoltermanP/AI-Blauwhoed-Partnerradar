@@ -1980,3 +1980,14 @@ table.rasterTabel tbody tr:hover td, table.rasterTabel tbody tr:hover th { backg
   .projectenKaart { position: static; max-height: none; }
   .projectLijst { max-height: 320px; overflow-y: auto; }
 }
+.projectFilters .meerFilters { grid-column: 1 / -1; }
+.projectFilters .meerFilters summary { cursor: pointer; margin-bottom: 6px; }
+.projectFilters .meerFilters .projectFilters { margin-bottom: 8px; }
+.projectFilters label { font-size: 11px; }
+.projectFilters input { min-height: 34px; font-size: 13.5px; padding: 5px 8px; }
+
+/* Hele rij klikbaar: de naamlink wordt over de rij uitgerekend; andere links in de rij blijven los klikbaar. */
+.klikRijen tbody tr { position: relative; cursor: pointer; }
+.klikRijen tbody tr:hover td { background: var(--blue-soft); }
+.klikRijen a.rijLink::after { content: ""; position: absolute; inset: 0; z-index: 0; }
+.klikRijen td a:not(.rijLink), .klikRijen td .badge, .klikRijen td .chip { position: relative; z-index: 1; }

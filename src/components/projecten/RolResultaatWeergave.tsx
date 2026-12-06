@@ -8,6 +8,7 @@ import { geefMatchFeedback } from "@/lib/actions";
 import { DEKKING_WAARSCHUWING, VERIFICATIE_WAARSCHUWING } from "@/lib/domain/matching";
 import { onderbouwKandidaat } from "@/lib/domain/onderbouwing";
 import { VERIFICATIE_KLEUR, VERIFICATIE_LABEL, WEGING_UITLEG } from "@/lib/domain/verificatie";
+import { HERKOMSTNIVEAU_KLEUR, HERKOMSTNIVEAU_LABEL } from "@/lib/domain/herkomstniveau";
 import { dekkingVanRol, STANDAARD_DEKKING_DREMPEL } from "@/lib/domain/herweging";
 import type { CriteriumScore, Kandidaat, MatchFeedback, RolResultaat, Uitsluiting } from "@/lib/domain/types";
 import { ROL_LABEL, datumTijd, waardeTekst } from "@/lib/format";
@@ -22,7 +23,18 @@ export type RunOnderbouwing = { provider: string; perKandidaat: Record<string, {
 
 function VerificatieBadge({ c }: { c: CriteriumScore }) {
   if (!c.verificatie) return <span className="muted">–</span>;
-  return <Badge kleur={VERIFICATIE_KLEUR[c.verificatie]}>{VERIFICATIE_LABEL[c.verificatie]}</Badge>;
+  return (
+    <>
+      <Badge kleur={VERIFICATIE_KLEUR[c.verificatie]}>{VERIFICATIE_LABEL[c.verificatie]}</Badge>
+      {c.herkomstniveau ? (
+        <div>
+          <Badge kleur={HERKOMSTNIVEAU_KLEUR[c.herkomstniveau]} titel={`${HERKOMSTNIVEAU_LABEL[c.herkomstniveau]}; wegingsfactor ${Math.round((c.herkomstWeging ?? 0) * 100)}%`}>
+            {HERKOMSTNIVEAU_LABEL[c.herkomstniveau]} · {Math.round((c.herkomstWeging ?? 0) * 100)}%
+          </Badge>
+        </div>
+      ) : null}
+    </>
+  );
 }
 
 export type Verschil = { nieuw: string[]; weg: string[]; gewijzigd: Array<{ naam: string; van: number; naar: number }> };

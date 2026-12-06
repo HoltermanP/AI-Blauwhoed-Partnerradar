@@ -135,6 +135,13 @@ export type Bewijs = {
 export type FactorWaarde = number | string | boolean | string[] | { min: number; max: number };
 
 /**
+ * Herkomstniveau van een door verrijking gevulde waarde, van meest naar minst betrouwbaar: door gebruiker ingevuld of
+ * bevestigd, op de site van de marktpartij gevonden, op internet in een betrouwbare bron, op internet, door AI geïnterpreteerd.
+ * Elk niveau heeft een wegingsfactor in de matching (zie herkomstniveau.ts).
+ */
+export type Herkomstniveau = "gebruiker" | "partnersite" | "web_betrouwbaar" | "web" | "ai";
+
+/**
  * Dwarsdoorsnijdende eis 1: status per veldwaarde. Alleen een mens zet een waarde op 'gevalideerd' of 'afgewezen'.
  * Een afgewezen waarde blijft zichtbaar (met wie, wanneer en waarom) maar telt nergens mee en wordt niet opnieuw automatisch ingevuld.
  */
@@ -165,6 +172,8 @@ export type PartnerFactor = {
   automatisch?: boolean;
   /** Waarom deze waarde: wat de bron precies zegt. */
   onderbouwing?: string;
+  /** Herkomstniveau bij automatisch invullen; een bevestiging door een mens geldt altijd als niveau gebruiker. */
+  herkomstniveau?: Herkomstniveau;
   /** true = automatisch afgeleid uit historie; false/undefined = handmatig vastgelegd. */
   afgeleid?: boolean;
   /** Handmatige overschrijving van een afgeleide waarde. */
@@ -307,6 +316,8 @@ export type VeldHerkomst = {
   gevalideerdDoorRol?: Gebruikersrol;
   gevalideerdOp?: string;
   automatisch?: boolean;
+  /** Herkomstniveau bij automatisch invullen; een bevestiging door een mens geldt altijd als niveau gebruiker. */
+  herkomstniveau?: Herkomstniveau;
   /** US-04: afgewezen waarde (het veld zelf is dan leeg gemaakt). */
   afwijzing?: Afwijzing & { waarde: string };
 };
@@ -582,6 +593,9 @@ export type CriteriumScore = {
   bewijs?: Bewijs;
   /** Verificatielabel van de gebruikte waarde (beheerder, gebruiker, niet geverifieerd, verouderd, berekend). */
   verificatie?: Verificatie;
+  /** Herkomstniveau van de gebruikte waarde en de wegingsfactor die daarbij in de score is toegepast (0–1). */
+  herkomstniveau?: Herkomstniveau;
+  herkomstWeging?: number;
   gewicht: number;
   effectiefGewicht: number;
   bijdrage: number;
@@ -688,6 +702,10 @@ export type EnrichmentVoorstel = {
   bronUrl?: string;
   betrouwbaarheid: number;
   soort: "aantoonbaar" | "geclaimd";
+  /** De waarde is door AI uit de brontekst geïnterpreteerd (herkomstniveau ai). */
+  viaAI?: boolean;
+  /** Herkomstniveau van dit voorstel, bepaald bij het vinden (en meegenomen in de waarde zodra ze automatisch wordt ingevuld). */
+  herkomstniveau?: Herkomstniveau;
   onderbouwing?: string;
   /** Verschiltype in het rondeoverzicht: nieuw gevonden, gewijzigd t.o.v. huidige waarde, of niet langer bevestigd op de bron. */
   aard?: "nieuw" | "gewijzigd" | "niet_bevestigd";
@@ -925,6 +943,8 @@ export type Database = {
     aiProvider: "uit" | "anthropic";
     afgeschermdeOmgeving: boolean;
     externeBronnenToegestaan: boolean;
+    /** Wegingsfactor (0–1) per herkomstniveau in de matching; ontbreekt = standaard (zie herkomstniveau.ts). */
+    herkomstWeging?: Partial<Record<Herkomstniveau, number>>;
     laatsteVerrijking?: string;
     /** US-58: maandbudget in AI-bewerkingen (standaard 750) en tokenbudget in euro (standaard € 30) met rekenprijzen. */
     aiBudget: AIBudget;

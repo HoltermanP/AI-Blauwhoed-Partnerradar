@@ -17,7 +17,6 @@ import { BASISVELD_LABEL } from "@/lib/domain/types";
 import { isBijgesteld, totaalscore, TEVREDENHEID_UITLEG } from "@/lib/domain/tevredenheid";
 import CapaciteitBeheer from "@/components/partners/CapaciteitBeheer";
 import CertificatenBeheer from "@/components/partners/CertificatenBeheer";
-import { certificaatStatus } from "@/components/partners/certificaten";
 import FactorenBeheer from "@/components/partners/FactorenBeheer";
 import { FinancieelFormulier, KwalificatieChecklist } from "@/components/partners/KwalificatieBeheer";
 import StatusBeheer from "@/components/partners/StatusBeheer";
@@ -34,12 +33,13 @@ export const maxDuration = 300;
 const TABS = [
   { id: "profiel", label: "Profiel" },
   { id: "factoren", label: "Factoren" },
-  { id: "certificaten", label: "Certificaten" },
-  { id: "capaciteit", label: "Capaciteit" },
   { id: "historie", label: "Historie" },
   { id: "kwalificatie", label: "Kwalificatie" },
   { id: "documenten", label: "Documenten" },
-  { id: "brondata", label: "Brondata" }
+  { id: "brondata", label: "Brondata" },
+  // Minder belangrijk: achteraan, als aanvullende data.
+  { id: "certificaten", label: "Certificaten" },
+  { id: "capaciteit", label: "Capaciteit" }
 ];
 
 export default async function PartnerDossier({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
@@ -128,7 +128,7 @@ export default async function PartnerDossier({ params, searchParams }: { params:
       {tab === "profiel" ? <Profiel p={p} db={db} stats={stats} magBewerken={magBewerken} magPromoveren={magPromoveren} magVerwijderen={heeftRecht(gebruiker.rol, "definitief_verwijderen")} beheerder={gebruiker.rol === "beheerder"} /> : null}
       {tab === "factoren" ? (
         <Kaart titel="Factorwaarden">
-          <FactorenBeheer partnerId={p.id} rollen={p.rollen} factoren={db.factoren} effectief={effectieveFactoren(p, db, nu)} handmatig={p.factoren} magBewerken={magBewerken} beheerder={gebruiker.rol === "beheerder"} />
+          <FactorenBeheer partnerId={p.id} rollen={p.rollen} factoren={db.factoren} effectief={effectieveFactoren(p, db, nu)} handmatig={p.factoren} magBewerken={magBewerken} beheerder={gebruiker.rol === "beheerder"} herkomst={{ partnerWebsite: p.website, bronnen: db.instellingen.verrijkingsbronnen ?? [], weging: db.instellingen.herkomstWeging }} />
         </Kaart>
       ) : null}
       {tab === "certificaten" ? (
@@ -214,7 +214,6 @@ export default async function PartnerDossier({ params, searchParams }: { params:
 }
 
 function Profiel({ p, db, stats, magBewerken, magPromoveren, magVerwijderen, beheerder = false }: { p: Partner; db: Database; stats: ReturnType<typeof leidFactorenAf>["statistieken"]; magBewerken: boolean; magPromoveren: boolean; magVerwijderen: boolean; beheerder?: boolean }) {
-  const belasting = huidigeBelasting(p, db);
   return (
     <div className="raster raster-zij">
       <div>
@@ -287,16 +286,6 @@ function Profiel({ p, db, stats, magBewerken, magPromoveren, magVerwijderen, beh
           )}
           <p className="muted klein-tekst">Referenties zijn zelfbeeld (bron opgave, betrouwbaarheid 60%). Projecthistorie in het tabblad Historie is bewijs.</p>
         </Kaart>
-        <Kaart titel="Capaciteitsindicatoren" acties={magBewerken ? <Link href={`/partners/${p.id}/bewerken`}>Bewerken</Link> : null}>
-          <div className="metriekRij">
-            <Metriek waarde={euro(p.omzet)} label="Jaaromzet" sub="opgave" />
-            <Metriek waarde={getal(p.medewerkers)} label="Medewerkers" />
-            <Metriek waarde={getal(p.maxGelijktijdigeProjecten)} label="Max. gelijktijdig" />
-            <Metriek waarde={p.typischeProjectomvang ? `${p.typischeProjectomvang.min}–${p.typischeProjectomvang.max}` : "–"} label="Typische omvang (woningen)" sub={stats.omvang ? `gerealiseerd ${stats.omvang.min}–${stats.omvang.max}` : undefined} />
-            <Metriek waarde={belasting.aantal} label="Lopende projecten" sub={`${euro(belasting.contractwaarde)} contractwaarde`} />
-          </div>
-          {p.maxGelijktijdigeProjecten && belasting.aantal >= p.maxGelijktijdigeProjecten ? <Melding soort="waarschuwing">Huidige belasting bereikt het maximum aantal gelijktijdige projecten.</Melding> : null}
-        </Kaart>
         <Kaart titel="Bronnen">
           {p.bronnen.length ? (
             <ul className="lijst">
@@ -350,24 +339,6 @@ function Profiel({ p, db, stats, magBewerken, magPromoveren, magVerwijderen, beh
           <p className="muted klein-tekst">
             <Link href={`/partners/${p.id}?tab=historie`}>Volledige historie</Link>
           </p>
-        </Kaart>
-        <Kaart titel="Certificaten">
-          {p.certificaten.length ? (
-            <ul className="lijst">
-              {p.certificaten.map((c) => {
-                const s = certificaatStatus(c.geldigTot);
-                return (
-                  <li key={c.id}>
-                    <b>{c.type}</b> {c.niveau ? `niveau ${c.niveau}` : ""} <Badge kleur={s.kleur}>{s.label}</Badge>
-                    <br />
-                    <small className="muted">geldig tot {datum(c.geldigTot)}</small>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <p className="muted">Geen certificaten.</p>
-          )}
         </Kaart>
       </div>
     </div>

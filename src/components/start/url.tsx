@@ -29,6 +29,6 @@ export function Verborgen({ sp, velden }: { sp: SP; velden: string[] }) {
 }
 
 /** Keuzes van de marktpartijfilters en van de projectfilters; elk formulier neemt die van het andere mee. */
-export const PARTNER_FILTERS = ["rol", "status", "cert", "plaats", "straal", "k", "kmode", "kolommen"];
+export const PARTNER_FILTERS = ["rol", "status", "plaats", "straal", "k", "kmode", "kolommen", "tag", "mmin", "mmax", "emin", "pmin", "site"];
 export const PARTNER_DOORKLIK = ["gs", "waardestatus", "geenbron"];
-export const PROJECT_FILTERS = ["ptype", "fase"];
+export const PROJECT_FILTERS = ["ptype", "fase", "pplaats", "wmin", "wmax", "stijl", "segment", "amin", "bron", "extern", "gematcht", "verantw"];

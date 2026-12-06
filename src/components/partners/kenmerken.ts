@@ -16,3 +16,31 @@ export function serialiseerKenmerken(eisen: KenmerkEis[]) {
     .map((e) => `${e.factorId}:${e.optieId}:${e.min}`)
     .join(";");
 }
+
+/**
+ * Voldoet een factorwaarde aan een kenmerkfilter? De betekenis van `min` hangt af van de schaal:
+ * niveau/getal/percentage = minimum (of maximum als lager beter is), ja/nee = Ja of Nee,
+ * keuze/tekst = bevat deze tekst, bereik = dit getal valt binnen het bereik. Leeg = alleen aanwezig.
+ */
+export function voldoetKenmerk(f: { waarde: unknown; optieId?: string }, k: KenmerkEis, schaal: { soort: string; lagerIsBeter?: boolean }): boolean {
+  if (k.optieId) {
+    const inWaarde = Array.isArray(f.waarde) ? f.waarde.includes(k.optieId) : f.waarde === k.optieId;
+    if (f.optieId !== k.optieId && !inWaarde) return false;
+  }
+  if (k.min === "") return true;
+  switch (schaal.soort) {
+    case "boolean":
+      return f.waarde === (k.min === "ja");
+    case "keuze":
+    case "tekst":
+      return (Array.isArray(f.waarde) ? f.waarde.join(" ") : String(f.waarde)).toLowerCase().includes(k.min.toLowerCase());
+    case "bereik": {
+      const w = f.waarde as { min?: number; max?: number } | null;
+      const x = Number(k.min);
+      return !!w && typeof w === "object" && !Array.isArray(w) && typeof w.min === "number" && typeof w.max === "number" && x >= w.min && x <= w.max;
+    }
+    default:
+      if (typeof f.waarde !== "number") return false;
+      return schaal.lagerIsBeter ? f.waarde <= Number(k.min) : f.waarde >= Number(k.min);
+  }
+}

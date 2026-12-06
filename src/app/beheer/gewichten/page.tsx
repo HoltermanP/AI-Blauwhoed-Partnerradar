@@ -4,6 +4,8 @@ import { heeftRecht, huidigeGebruiker } from "@/lib/auth";
 import { getDb } from "@/lib/store";
 import { Kaart, Melding, PaginaKop } from "@/components/ui";
 import StandaardwegingEditor from "@/components/beheer/StandaardwegingEditor";
+import HerkomstwegingEditor from "@/components/beheer/HerkomstwegingEditor";
+import { herkomstWeging } from "@/lib/domain/herkomstniveau";
 import { GewichtenEditor } from "@/components/beheer/GewichtenEditor";
 
 export default async function GewichtenPagina({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -32,6 +34,9 @@ export default async function GewichtenPagina({ searchParams }: { searchParams: 
           magBeheren={magBeheren}
           vastgesteld={db.instellingen.standaardweging?.vastgesteldOp ? `Laatst vastgesteld door ${db.instellingen.standaardweging.vastgesteldDoor} op ${new Date(db.instellingen.standaardweging.vastgesteldOp).toLocaleDateString("nl-NL", { timeZone: "Europe/Amsterdam" })}` : "Nog niet vastgesteld: de profielen gebruiken hun eigen startweging."}
         />
+      </Kaart>
+      <Kaart titel="Betrouwbaarheid van verrijkte gegevens">
+        <HerkomstwegingEditor weging={herkomstWeging(db.instellingen.herkomstWeging)} magBeheren={magBeheren} />
       </Kaart>
       <nav className="tabs" aria-label="Profielen">
         {db.gewichtsprofielen.map((gp) => (
