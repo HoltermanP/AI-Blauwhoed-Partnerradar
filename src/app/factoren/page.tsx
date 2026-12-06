@@ -86,7 +86,7 @@ export default async function FactorenPagina() {
               <b>Marktpartijen aan een project koppelen (matching).</b> De app legt de eisen naast de profielen, berekent een score van 0 tot 100 en schrijft erbij waarom een marktpartij past.
             </li>
             <li>
-              <b>Zoeken en filteren.</b> Op de <Link href="/partners">partnerspagina</Link> filter je op factoren, bijvoorbeeld alle aannemers met ervaring in houtbouw.
+              <b>Zoeken en filteren.</b> Op de <Link href="/">hoofdpagina</Link> filter je op factoren, bijvoorbeeld alle aannemers met ervaring in houtbouw.
             </li>
             <li>
               <b>Het profiel aanvullen.</b> De <Link href="/verrijking">verrijking</Link> zoekt factorwaarden op websites, bij de KVK en in registers en vult ze in als &lsquo;niet geverifieerd&rsquo;, tot een collega ze bevestigt.
@@ -208,7 +208,7 @@ export default async function FactorenPagina() {
                           ) : null}
                         </td>
                         <td className="num">
-                          <Link href={`/partners?k=${f.id}::`} title="Bekijk de marktpartijen met een waarde voor deze factor">{gebruikt(f)} marktpartijen</Link>
+                          <Link href={`/?k=${f.id}::`} title="Bekijk de marktpartijen met een waarde voor deze factor">{gebruikt(f)} marktpartijen</Link>
                         </td>
                       </tr>
                     );

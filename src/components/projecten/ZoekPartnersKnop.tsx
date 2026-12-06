@@ -5,17 +5,19 @@ import { useState, useTransition } from "react";
 import { voerMatchUit } from "@/lib/actions";
 import { Melding } from "@/components/ui";
 
-export default function ZoekPartnersKnop({ projectId, heeftEisen }: { projectId: string; heeftEisen: boolean }) {
+/** `basis`: adres (met querystring) waar het resultaat getoond wordt; standaard de tab in het projectdossier. */
+export default function ZoekPartnersKnop({ projectId, heeftEisen, basis, afleiden = false }: { projectId: string; heeftEisen: boolean; basis?: string; afleiden?: boolean }) {
   const router = useRouter();
   const [fout, setFout] = useState<string | null>(null);
   const [bezig, start] = useTransition();
 
-  function zoek() {
+  // `afleiden`: zonder vastgelegde eisen toch zoeken, met eisen die voor deze run uit de projectinformatie zijn afgeleid.
+  function zoek(afgeleid = false) {
     setFout(null);
     start(async () => {
-      const r = await voerMatchUit(projectId);
+      const r = await voerMatchUit(projectId, undefined, undefined, afgeleid);
       if (!r.ok) return setFout(r.fout);
-      router.push(`/projecten/${projectId}?tab=partners&run=${r.data}`);
+      router.push(`${basis ?? `/projecten/${projectId}?tab=partners`}&run=${r.data}`, { scroll: !basis });
       router.refresh();
     });
   }
@@ -23,11 +25,21 @@ export default function ZoekPartnersKnop({ projectId, heeftEisen }: { projectId:
   return (
     <div className="formulier">
       {fout ? <Melding soort="fout">{fout}</Melding> : null}
-      {!heeftEisen ? <Melding soort="waarschuwing">Dit project heeft nog geen rollen en eisen. Leg die eerst vast in de tab Beschrijving.</Melding> : null}
+      {!heeftEisen ? (
+        <Melding soort="waarschuwing">
+          Dit project heeft nog geen rollen en eisen. {afleiden ? "Zoek met eisen die uit de projectinformatie zijn afgeleid (type, omvang, ambitie, omschrijving), of leg ze eerst zelf vast in het projectdossier (tab Beschrijving)." : "Leg die eerst vast in het projectdossier (tab Beschrijving)."}
+        </Melding>
+      ) : null}
       <div className="formulierActies">
-        <button type="button" className="knop" onClick={zoek} disabled={bezig || !heeftEisen}>
-          {bezig ? "Zoeken…" : "Zoek geschikte marktpartijen"}
-        </button>
+        {heeftEisen || !afleiden ? (
+          <button type="button" className="knop" onClick={() => zoek()} disabled={bezig || !heeftEisen}>
+            {bezig ? "Zoeken…" : "Zoek geschikte marktpartijen"}
+          </button>
+        ) : (
+          <button type="button" className="knop" onClick={() => zoek(true)} disabled={bezig}>
+            {bezig ? "Zoeken…" : "Zoek met afgeleide eisen"}
+          </button>
+        )}
       </div>
     </div>
   );

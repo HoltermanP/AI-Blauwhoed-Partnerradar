@@ -1,26 +1,20 @@
 "use client";
-// Startpagina: chatten en zoeken in één invoer, over marktpartijen én projecten (US-28: de chat is de primaire ingang).
-// "Vraag aan AI" start een chatgesprek (één AI-bewerking per vraag) en toont tegelijk de directe treffers; "Zoek direct"
-// toont alleen de treffers uit de database, zonder AI. Vervolgvragen stel je in het chatpaneel.
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+// Hoofdpagina: chatten en zoeken in één invoer, over marktpartijen én projecten (US-28: de chat is de primaire ingang).
+// "Vraag aan AI" start een chatgesprek (één AI-bewerking per vraag); "Zoek direct" werkt zonder AI. In beide gevallen
+// komt de zoekterm in de querystring en tonen de lijsten met projecten en marktpartijen eronder de treffers; de gekozen
+// filters blijven staan. Vervolgvragen stel je in het chatpaneel.
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
 import { Search, Sparkles } from "lucide-react";
 import ChatPaneel from "./ChatPaneel";
 import { Disclaimer } from "@/components/ui";
 
-const VOORBEELDEN = [
-  "Welke houtbouwers kunnen binnen 20 weken leveren?",
-  "Welke marktpartijen werkten mee aan Ons Erf?",
-  "Architecten met ervaring in transformatie",
-  "Projecten met appartementen in Utrecht"
-];
-
-function zoekUrl(pad: string, q: string, web: boolean, vraag?: string) {
-  const p = new URLSearchParams();
+/** Nieuwe zoekterm: filters blijven staan, een gekozen project (matchweergave) wordt losgelaten zodat de treffers in beeld komen. */
+function zoekUrl(pad: string, huidig: string, q: string, web: boolean) {
+  const p = new URLSearchParams(huidig);
+  for (const k of ["q", "web", "vraag", "project", "run", "eisenvan", "verwijderd"]) p.delete(k);
   if (q.trim()) p.set("q", q.trim());
   if (web) p.set("web", "1");
-  if (vraag) p.set("vraag", vraag);
   const s = p.toString();
   return s ? `${pad}?${s}` : pad;
 }
@@ -31,8 +25,7 @@ export default function StartZoeker({
   beginVraag,
   internetMogelijk,
   aiActief,
-  acties,
-  resultaten
+  acties
 }: {
   q: string;
   web: boolean;
@@ -40,10 +33,10 @@ export default function StartZoeker({
   internetMogelijk: boolean;
   aiActief: boolean;
   acties?: ReactNode;
-  resultaten?: ReactNode;
 }) {
   const router = useRouter();
   const pad = usePathname();
+  const huidig = useSearchParams().toString();
   const [bezig, start] = useTransition();
   const [term, setTerm] = useState(beginVraag ?? q);
   const [metInternet, setMetInternet] = useState(web && internetMogelijk);
@@ -54,12 +47,12 @@ export default function StartZoeker({
     const v = tekst.trim();
     if (!v) return;
     setGesprek((g) => ({ vraag: v, sleutel: (g?.sleutel ?? 0) + 1 }));
-    // Tegelijk de directe treffers (zonder AI) laten zien.
-    start(() => router.replace(zoekUrl(pad, v, metInternet), { scroll: false }));
+    // Tegelijk de directe treffers (zonder AI) laten zien in de lijsten eronder.
+    start(() => router.replace(zoekUrl(pad, huidig, v, metInternet), { scroll: false }));
   };
   const zoekDirect = (tekst: string) => {
     setGesprek(null);
-    start(() => router.push(zoekUrl(pad, tekst, metInternet), { scroll: false }));
+    start(() => router.push(zoekUrl(pad, huidig, tekst, metInternet), { scroll: false }));
   };
 
   return (
@@ -68,7 +61,7 @@ export default function StartZoeker({
         <div className="zoekHeroKop">
           <div>
             <p className="eyebrow">Blauwhoed Marktradar</p>
-            <h1>Waar ben je naar op zoek?</h1>
+            <h1>Marktpartijen en projecten</h1>
           </div>
           {acties ? <div className="paginaActies">{acties}</div> : null}
         </div>
@@ -86,7 +79,7 @@ export default function StartZoeker({
           <button type="submit" className="knop" disabled={!term.trim()}>
             <Sparkles size={16} aria-hidden="true" /> Vraag aan AI
           </button>
-          <button type="button" className="knop knop-secundair" disabled={!term.trim() || bezig} onClick={() => zoekDirect(term)}>
+          <button type="button" className="knop knop-secundair" disabled={bezig || (!term.trim() && !q)} onClick={() => zoekDirect(term)}>
             Zoek direct
           </button>
         </form>
@@ -99,47 +92,25 @@ export default function StartZoeker({
               Database + internet
             </button>
           </div>
-          <div className="zoekVoorbeelden">
-            {VOORBEELDEN.map((v) => (
-              <button
-                key={v}
-                type="button"
-                className="voorbeeld"
-                onClick={() => {
-                  setTerm(v);
-                  vraagAI(v);
-                }}
-              >
-                {v}
-              </button>
-            ))}
-          </div>
         </div>
       </section>
 
       {metInternet ? <Disclaimer>Informatie van internet is indicatief en niet gevalideerd; ze wordt apart getoond met bron en nooit in het partnerbestand overgenomen.</Disclaimer> : null}
 
-      {gesprek || resultaten ? (
-        <div className={gesprek && resultaten ? "zoekUitkomst metChat" : "zoekUitkomst"}>
-          {gesprek ? (
-            <section className="kaart chatKaart" aria-label="Antwoord van de AI">
-              <div className="kaartKop">
-                <h2>Antwoord</h2>
-                <button type="button" className="knop knop-tekst klein" onClick={() => setGesprek(null)}>
-                  Sluiten
-                </button>
-              </div>
-              <ChatPaneel key={gesprek.sleutel} aiActief={aiActief} metInternet={metInternet} beginVraag={gesprek.vraag} />
-            </section>
-          ) : null}
-          {resultaten ? <div aria-busy={bezig}>{resultaten}</div> : null}
+      {gesprek ? (
+        <div className="zoekUitkomst">
+          <section className="kaart chatKaart" aria-label="Antwoord van de AI">
+            <div className="kaartKop">
+              <h2>Antwoord</h2>
+              <button type="button" className="knop knop-tekst klein" onClick={() => setGesprek(null)}>
+                Sluiten
+              </button>
+            </div>
+            <ChatPaneel key={gesprek.sleutel} aiActief={aiActief} metInternet={metInternet} beginVraag={gesprek.vraag} />
+          </section>
+          <p className="muted klein-tekst zoekVoetnoot">Zoeken en chatten zijn geen matchadvies; voor een gerangschikt advies met harde eisen kies je hieronder een project.</p>
         </div>
       ) : null}
-      {!gesprek && !resultaten ? null : (
-        <p className="muted klein-tekst zoekVoetnoot">
-          Zoeken en chatten zijn geen matchadvies; voor een gerangschikt advies met harde eisen: <Link href="/projecten">project → Match</Link>.
-        </p>
-      )}
     </>
   );
 }

@@ -197,7 +197,7 @@ export default function EisenEditor({ projectId, eisen, gewichtsprofielId, profi
           <button type="button" className="knop knop-secundair klein" onClick={leidAf} disabled={bezig}>
             Factoren vaststellen uit projectinformatie
           </button>
-          <Link href={`/partners?project=${projectId}`} className="knop knop-tekst klein">
+          <Link href={`/?eisenvan=${projectId}`} className="knop knop-tekst klein">
             Marktpartijen filteren op dit project →
           </Link>
           <span className="muted klein-tekst">Type, omvang, bouwstijl, prijssegment, ambitie en omschrijving worden vertaald naar eisen per rol; u controleert en slaat op.</span>

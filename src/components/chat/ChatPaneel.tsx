@@ -90,8 +90,8 @@ export function GeenMatchadvies() {
   return (
     <p className="geenMatchadvies klein-tekst">
       <span>Geen matchadvies: harde eisen (regio, capaciteit, certificaten, beschikbaarheid) zijn hier niet getoetst.</span>
-      <Link href="/projecten?kies=match" className="knop knop-secundair klein">
-        Matchrun starten
+      <Link href="/#projecten" className="knop knop-secundair klein">
+        Kies een project om te matchen
       </Link>
     </p>
   );
@@ -120,7 +120,7 @@ export default function ChatPaneel({ aiActief, metInternet, beginVraag }: { aiAc
     if (v) stel(v);
   };
 
-  // Een vraag vanuit de startzoeker (of /dashboard?vraag=…) wordt direct gesteld.
+  // Een vraag vanuit de startzoeker (of /?vraag=…) wordt direct gesteld.
   useEffect(() => {
     if (beginVraag?.trim() && !gesteld.current) {
       gesteld.current = true;

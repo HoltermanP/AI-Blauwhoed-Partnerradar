@@ -1,6 +1,47 @@
-// De startpagina is het dashboard: chatten en zoeken in marktpartijen en projecten, met daaronder de kerncijfers.
-import { redirect } from "next/navigation";
+// Hoofdpagina: marktpartijen en projecten op één plek. Bovenaan zoeken met de chatbot of direct op zoekterm; daaronder
+// links de projecten en rechts de marktpartijen met filters. Een klik op een project toont rechts de geschikte
+// marktpartijen voor dat project (de matching). Kerncijfers en signalen staan op het dashboard.
+import { heeftRecht, huidigeGebruiker } from "@/lib/auth";
+import { aiAan } from "@/lib/aiplatform";
+import { getDb } from "@/lib/store";
+import { Knop } from "@/components/ui";
+import StartZoeker from "@/components/chat/StartZoeker";
+import MarktpartijenOverzicht from "@/components/start/MarktpartijenOverzicht";
+import ProjectenLijst from "@/components/start/ProjectenLijst";
+import ProjectMatch from "@/components/start/ProjectMatch";
+import { een, type SP } from "@/components/start/url";
 
-export default function Start() {
-  redirect("/dashboard");
+export const maxDuration = 60;
+
+export default async function Start({ searchParams }: { searchParams: Promise<SP> }) {
+  const sp = await searchParams;
+  const [db, gebruiker] = await Promise.all([getDb(), huidigeGebruiker()]);
+  const magBewerken = heeftRecht(gebruiker.rol, "bewerken");
+  const project = een(sp.project) ? db.projecten.find((p) => p.id === een(sp.project)) : undefined;
+
+  return (
+    <>
+      <StartZoeker
+        q={een(sp.q) ?? ""}
+        web={een(sp.web) === "1"}
+        beginVraag={een(sp.vraag)}
+        internetMogelijk={db.instellingen.externeBronnenToegestaan}
+        aiActief={aiAan()}
+        acties={
+          magBewerken ? (
+            <>
+              <Knop href="/partners/nieuw" variant="secundair">Nieuwe marktpartij</Knop>
+              <Knop href="/projecten/nieuw" variant="secundair">Nieuw project</Knop>
+            </>
+          ) : null
+        }
+      />
+      <div className="werkblad">
+        <ProjectenLijst db={db} sp={sp} gekozenId={project?.id} magBewerken={magBewerken} />
+        <div className="werkbladHoofd">
+          {project ? <ProjectMatch db={db} project={project} sp={sp} runId={een(sp.run)} magBewerken={magBewerken} /> : <MarktpartijenOverzicht db={db} sp={sp} magBewerken={magBewerken} />}
+        </div>
+      </div>
+    </>
+  );
 }

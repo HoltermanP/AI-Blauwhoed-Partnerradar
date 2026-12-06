@@ -43,7 +43,7 @@ export default function DefinitiefVerwijderen({ partnerId, naam }: { partnerId: 
             start(async () => {
               const r = await verwijderPartnerDefinitiefActie(partnerId, reden, bevestiging);
               if (!r.ok) return setFout(r.fout);
-              router.push("/partners?verwijderd=1");
+              router.push("/?verwijderd=1");
               router.refresh();
             });
           }}

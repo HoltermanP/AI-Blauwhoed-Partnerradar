@@ -658,14 +658,21 @@ export async function leidProjectEisenAfActie(projectId: string) {
 }
 
 // ---------- Matching (Epic 3) ----------
-export async function voerMatchUit(projectId: string, naam?: string, vrijeOmschrijving?: string) {
+/**
+ * `afgeleid`: heeft het project nog geen rollen en eisen, leid ze dan voor deze run af uit de projectinformatie (type,
+ * omvang, ambitie, omschrijving). Ze worden alleen bij de run bewaard; het project zelf verandert niet.
+ */
+export async function voerMatchUit(projectId: string, naam?: string, vrijeOmschrijving?: string, afgeleid = false) {
   return veilig(async () => {
     const g = await vereisRecht("lezen");
     const db = await getDb();
     const project = db.projecten.find((p) => p.id === projectId);
     if (!project) throw new Error("Project niet gevonden.");
-    if (!project.eisen.length) throw new Error("Project heeft nog geen rollen en eisen.");
-    const eisen = vrijeOmschrijving ? project.eisen.map((e) => ({ ...e, vrijeOmschrijving: vrijeOmschrijving })) : project.eisen;
+    const metAfgeleid = afgeleid && !project.eisen.length;
+    const projectEisen = metAfgeleid ? leidEisenAf(project, db.factoren, db.gewichtsprofielen).eisen : project.eisen;
+    if (!projectEisen.length) throw new Error("Project heeft nog geen rollen en eisen.");
+    if (metAfgeleid && !naam) naam = `Match met afgeleide eisen ${new Date().toLocaleDateString("nl-NL", { timeZone: "Europe/Amsterdam" })}`;
+    const eisen = vrijeOmschrijving ? projectEisen.map((e) => ({ ...e, vrijeOmschrijving: vrijeOmschrijving })) : projectEisen;
     const resultaat = matchProject({ db, project }, eisen);
     const vorige = db.matchRuns.filter((r) => r.projectId === projectId).sort((a, b) => b.gestartOp.localeCompare(a.gestartOp))[0];
     const id = await muteer(g, { entiteit: "match_run", entiteitId: projectId, actie: "matchrun uitgevoerd", details: naam }, (db) => {

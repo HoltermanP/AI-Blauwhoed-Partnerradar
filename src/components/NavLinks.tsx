@@ -3,32 +3,26 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { CloudDownload, Database, FolderKanban, LayoutDashboard, Menu, Settings, ShieldCheck, Users, X, type LucideIcon } from "lucide-react";
+import { CloudDownload, Database, Menu, Search, Settings, ShieldCheck, X, type LucideIcon } from "lucide-react";
 
 /**
- * Hoofdnavigatie als zijbalk: zeven onderdelen met icoon; het actieve onderdeel klapt open met zijn subpagina's.
- * Alle bestaande adressen blijven bestaan. Een subpagina is actief voor zijn eigen adres en alles daaronder
+ * Hoofdnavigatie als zijbalk: onderdelen met icoon; het actieve onderdeel klapt open met zijn subpagina's.
+ * Bovenaan de hoofdpagina (/): zoeken, filteren en matchen van marktpartijen en projecten op één pagina, met daaronder
+ * de overige overzichten van marktpartijen en projecten. Alle bestaande adressen blijven bestaan. Een subpagina is actief voor zijn eigen adres en alles daaronder
  * (bijv. /partners/123), plus de paden in `ook`. Op een smal scherm schuift de zijbalk in via de menuknop.
  */
 type Sub = { href: string; label: string; ook?: string[]; beheerder?: boolean; teller?: string };
 type Groep = { label: string; icoon: LucideIcon; subs: Sub[]; beheerder?: boolean };
 
 const GROEPEN: Groep[] = [
-  { label: "Dashboard", icoon: LayoutDashboard, subs: [{ href: "/dashboard", label: "Dashboard", ook: ["/zoeken", "/chat"] }] },
   {
-    label: "Marktpartijen",
-    icoon: Users,
+    label: "Marktpartijen & projecten",
+    icoon: Search,
     subs: [
-      { href: "/partners", label: "Overzicht" },
+      // De dossiers (/partners/<id>, /projecten/<id>) horen bij de hoofdpagina; de oude lijstadressen verwijzen ernaar door.
+      { href: "/", label: "Zoeken en matchen", ook: ["/partners", "/projecten", "/zoeken", "/chat"] },
       { href: "/partners/factoren", label: "Tabel houtbouwoverzicht" },
-      { href: "/kaart", label: "Kaart" }
-    ]
-  },
-  {
-    label: "Projecten",
-    icoon: FolderKanban,
-    subs: [
-      { href: "/projecten", label: "Projecten" },
+      { href: "/kaart", label: "Kaart" },
       { href: "/historie", label: "Historie" },
       { href: "/evaluaties", label: "Evaluaties" },
       { href: "/verbanden", label: "Verbanden" }
@@ -100,14 +94,14 @@ export default function Zijbalk({ beheerder = false, tellers = {}, gebruiker, om
         <button type="button" className="menuKnop" aria-label="Menu openen" aria-expanded={open} onClick={() => setOpen(true)}>
           <Menu size={22} />
         </button>
-        <Link href="/dashboard" className="mobielMerk" aria-label="Blauwhoed Marktradar">
+        <Link href="/" className="mobielMerk" aria-label="Blauwhoed Marktradar">
           <img src="/brand/logo.png" alt="Blauwhoed" width={150} height={16} />
         </Link>
       </div>
       {open ? <div className="zijbalkScherm" onClick={() => setOpen(false)} aria-hidden="true" /> : null}
       <aside className={`zijbalk${open ? " open" : ""}`} aria-label="Hoofdmenu">
         <div className="zijbalkKop">
-          <Link href="/dashboard" className="zijbalkMerk" aria-label="Blauwhoed Marktradar">
+          <Link href="/" className="zijbalkMerk" aria-label="Blauwhoed Marktradar">
             <img src="/brand/logo.png" alt="Blauwhoed" width={160} height={17} />
             <span>Marktradar</span>
           </Link>

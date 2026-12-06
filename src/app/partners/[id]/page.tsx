@@ -84,7 +84,7 @@ export default async function PartnerDossier({ params, searchParams }: { params:
         }
         acties={
           <>
-            <Knop href="/partners" variant="secundair">
+            <Knop href="/" variant="secundair">
               Overzicht
             </Knop>
             {magBewerken ? <Knop href={`/partners/${p.id}/bewerken`}>Bewerken</Knop> : null}

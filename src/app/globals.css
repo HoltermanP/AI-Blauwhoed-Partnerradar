@@ -1948,3 +1948,35 @@ table.rasterTabel .rasterKolommen th { top: 32px; }
 table.rasterTabel tbody th { position: sticky; left: 0; background: white; font-weight: 700; z-index: 1; }
 table.rasterTabel .rasterKolommen th:first-child { left: 0; z-index: 3; }
 table.rasterTabel tbody tr:hover td, table.rasterTabel tbody tr:hover th { background: var(--blue-soft, #eef3fa); }
+
+/* ---------- Hoofdpagina: projecten links, marktpartijen of matching rechts ---------- */
+.werkblad { display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.werkbladHoofd { min-width: 0; }
+.kaartKop h2 .aantal { margin-left: 6px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.projectenKaart { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; scroll-margin-top: 12px; }
+.projectUitleg { margin: -4px 0 10px; }
+.projectFilters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.projectFilters select { min-height: 34px; font-size: 13.5px; padding: 5px 8px; }
+.zoektermRegel { font-size: 13px; color: var(--muted); margin: 0 0 10px; }
+.zoektermRegel b { color: var(--ink); }
+.projectLijst { list-style: none; margin: 0 -18px; padding: 0; border-top: 1px solid var(--line); }
+.projectLijst li { position: relative; border-bottom: 1px solid var(--line); border-left: 3px solid transparent; }
+.projectLijst li.gekozen { background: var(--blue-soft); border-left-color: var(--blue); }
+.projectLijst li:hover:not(.gekozen) { background: var(--soft); }
+.projectLijst a.projectKeuze:not(.knop):not(.chip):not(.badge) { display: grid; gap: 3px; padding: 10px 64px 10px 15px; color: var(--ink); text-decoration: none; }
+.projectKeuze b { font-size: 14px; line-height: 1.3; }
+.projectLijst li.gekozen .projectKeuze b { color: var(--blue-deep); }
+.projectKeuze small { font-size: 12.5px; color: var(--muted); }
+.projectMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 2px; }
+.projectMeta em { font-style: normal; font-size: 12px; color: var(--muted); }
+.projectDossier { position: absolute; top: 10px; right: 14px; font-size: 12px; }
+.importExport { margin-top: 12px; }
+.importExport .paginaActies { margin: 8px 0; }
+.matchKop .kaartKop h2 { font-size: 17px; }
+.partnerTabel .kolRelevantie { min-width: 96px; }
+.zoekUitkomst .zoekVoetnoot { margin: -8px 0 12px; }
+@media (max-width: 1100px) {
+  .werkblad { grid-template-columns: minmax(0, 1fr); }
+  .projectenKaart { position: static; max-height: none; }
+  .projectLijst { max-height: 320px; overflow-y: auto; }
+}
