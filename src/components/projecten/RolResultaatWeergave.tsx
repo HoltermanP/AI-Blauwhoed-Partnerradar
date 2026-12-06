@@ -357,10 +357,15 @@ function KandidaatKaart({ k, rang, feedback, magFeedback, geselecteerd, onSelect
   );
 }
 
+/** Aantal kandidaten per rol dat meteen wordt getoond. */
+const TOP = 10;
+
 export default function RolResultaatWeergave({ resultaat, runId, projectId, feedback, magFeedback, verschil, onderbouwing, dekkingDrempel = STANDAARD_DEKKING_DREMPEL, herwogen = false }: { resultaat: RolResultaat; runId: string; projectId: string; feedback: MatchFeedback[]; magFeedback: boolean; verschil?: Verschil; onderbouwing?: RunOnderbouwing; dekkingDrempel?: number; herwogen?: boolean }) {
   const router = useRouter();
   const [selectie, setSelectie] = useState<string[]>([]);
   const [vergelijk, setVergelijk] = useState(false);
+  // Veel kandidaten (bij afgeleide eisen soms ruim honderd) maken de pagina traag: eerst de beste, de rest op verzoek.
+  const [toonAlle, setToonAlle] = useState(false);
   const [fout, setFout] = useState<string | null>(null);
   const [, start] = useTransition();
   const alle = [...resultaat.kandidaten, ...resultaat.prospects];
@@ -385,7 +390,7 @@ export default function RolResultaatWeergave({ resultaat, runId, projectId, feed
     <section className="kaart rolResultaat">
       <header className="kaartKop">
         <h2>
-          {ROL_LABEL[resultaat.rol]} <span className="muted klein-tekst">{resultaat.kandidaten.length} kandidaten · {resultaat.prospects.length} prospects · {resultaat.uitsluitingen.length} uitgesloten</span>
+          {ROL_LABEL[resultaat.rol]} <span className="muted klein-tekst">{resultaat.totaalKandidaten ?? resultaat.kandidaten.length} kandidaten · {resultaat.totaalProspects ?? resultaat.prospects.length} prospects · {resultaat.uitsluitingen.length} uitgesloten</span>
         </h2>
         <div className="formulierActies geenPrint">
           <span className="muted klein-tekst">{selectie.length}/4 geselecteerd</span>
@@ -407,17 +412,28 @@ export default function RolResultaatWeergave({ resultaat, runId, projectId, feed
       ) : verschil ? (
         <p className="muted klein-tekst">Geen verschillen van betekenis ten opzichte van de vorige run.</p>
       ) : null}
+      {resultaat.totaalKandidaten !== undefined && resultaat.totaalKandidaten > resultaat.kandidaten.length ? (
+        <p className="muted klein-tekst">Van deze rol zijn de beste {resultaat.kandidaten.length} van {resultaat.totaalKandidaten} kandidaten bewaard; de rest scoort lager.</p>
+      ) : null}
       {vergelijk && geselecteerdeKandidaten.length >= 2 ? <Vergelijking kandidaten={geselecteerdeKandidaten} onSluit={() => setVergelijk(false)} /> : null}
 
       {resultaat.kandidaten.length ? (
-        resultaat.kandidaten.map((k, i) => (
+        (toonAlle ? resultaat.kandidaten : resultaat.kandidaten.slice(0, TOP)).map((k, i) => (
           <KandidaatKaart key={k.partnerId} k={k} rang={i + 1} feedback={fbVan(k.partnerId)} magFeedback={magFeedback} geselecteerd={selectie.includes(k.partnerId)} onSelecteer={(aan) => selecteer(k.partnerId, aan)} selectieVol={selectie.length >= 4} onFeedback={(b, r) => geefFeedback(k, i + 1, b, r)} run={herwogen ? undefined : onderbouwing} />
         ))
       ) : (
         <p className="muted">Geen kandidaten die door de harde filters komen.</p>
       )}
 
-      {resultaat.prospects.length ? (
+      {!toonAlle && resultaat.kandidaten.length > TOP ? (
+        <p>
+          <button type="button" className="knop knop-secundair" onClick={() => setToonAlle(true)}>
+            Toon alle {resultaat.kandidaten.length} bewaarde kandidaten{resultaat.prospects.length ? ` en ${resultaat.prospects.length} prospects` : ""}
+          </button>
+        </p>
+      ) : null}
+
+      {resultaat.prospects.length && (toonAlle || resultaat.kandidaten.length <= TOP) ? (
         <>
           <h3 className="subkop">Prospects (niet in advies, nog te kwalificeren)</h3>
           {resultaat.prospects.map((k, i) => (

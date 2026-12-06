@@ -1991,3 +1991,4 @@ table.rasterTabel tbody tr:hover td, table.rasterTabel tbody tr:hover th { backg
 .klikRijen tbody tr:hover td { background: var(--blue-soft); }
 .klikRijen a.rijLink::after { content: ""; position: absolute; inset: 0; z-index: 0; }
 .klikRijen td a:not(.rijLink), .klikRijen td .badge, .klikRijen td .chip { position: relative; z-index: 1; }
+.toonMeer { margin: 12px 0 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

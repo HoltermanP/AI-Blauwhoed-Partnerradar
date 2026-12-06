@@ -25,6 +25,17 @@ import type {
 export const DEKKING_WAARSCHUWING = 60;
 
 /**
+ * Een matchrun wordt volledig in de database bewaard (kandidaten met alle criteria en onderbouwing, ruim 1 MB bij ~270
+ * kandidaten). Om de database snel te houden bewaren we per rol alleen de beste kandidaten en prospects; het totaal blijft zichtbaar.
+ */
+export const MAX_OPGESLAGEN_KANDIDATEN = 40;
+export const MAX_OPGESLAGEN_PROSPECTS = 15;
+
+export function beperkResultaat(resultaat: RolResultaat[]): RolResultaat[] {
+  return resultaat.map((r) => ({ ...r, totaalKandidaten: r.kandidaten.length, totaalProspects: r.prospects.length, kandidaten: r.kandidaten.slice(0, MAX_OPGESLAGEN_KANDIDATEN), prospects: r.prospects.slice(0, MAX_OPGESLAGEN_PROSPECTS) }));
+}
+
+/**
  * Correctie voor lage dekking: criteria zonder gegevens tellen als neutraal (50) in plaats van weg te vallen. Een partner
  * met één bekend, goed scorend criterium eindigt zo niet boven een marktpartij van wie veel bekend is.
  */

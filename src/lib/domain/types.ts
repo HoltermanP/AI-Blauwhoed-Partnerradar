@@ -630,6 +630,9 @@ export type RolResultaat = {
   rol: Rol;
   kandidaten: Kandidaat[];
   prospects: Kandidaat[];
+  /** Aantal kandidaten en prospects dat de run opleverde; er worden alleen de beste bewaard (zie MAX_OPGESLAGEN_KANDIDATEN). */
+  totaalKandidaten?: number;
+  totaalProspects?: number;
   uitsluitingen: Uitsluiting[];
 };
 

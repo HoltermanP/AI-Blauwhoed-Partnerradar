@@ -40,7 +40,7 @@ import { budgetStatus, schatVerrijkingsronde } from "./domain/kosten";
 import { schemaVan, selecteerPartners } from "./domain/schema";
 import type { BronConnector } from "./domain/discovery";
 import { slaNuOp } from "./store";
-import { matchProject, valideerGewichten } from "./domain/matching";
+import { beperkResultaat, matchProject, valideerGewichten } from "./domain/matching";
 import { risicoklasse } from "./domain/signalen";
 import { afgeleideTotaalscore, controleerTotaal, persoonsgegevensInTekst } from "./domain/tevredenheid";
 import { controleerVerwijderen, pseudoniem, verwijderPartnerDefinitief } from "./domain/verwijderen";
@@ -674,7 +674,7 @@ export async function voerMatchUit(projectId: string, naam?: string, vrijeOmschr
     if (!projectEisen.length) throw new Error("Project heeft nog geen rollen en eisen.");
     if (metAfgeleid && !naam) naam = `Match met afgeleide eisen ${new Date().toLocaleDateString("nl-NL", { timeZone: "Europe/Amsterdam" })}`;
     const eisen = vrijeOmschrijving ? projectEisen.map((e) => ({ ...e, vrijeOmschrijving: vrijeOmschrijving })) : projectEisen;
-    const resultaat = matchProject({ db, project }, eisen);
+    const resultaat = beperkResultaat(matchProject({ db, project }, eisen));
     const vorige = db.matchRuns.filter((r) => r.projectId === projectId).sort((a, b) => b.gestartOp.localeCompare(a.gestartOp))[0];
     const id = await muteer(g, { entiteit: "match_run", entiteitId: projectId, actie: "matchrun uitgevoerd", details: naam }, (db) => {
       const run = {

@@ -21,6 +21,9 @@ import { een, startUrl, Verborgen, PARTNER_DOORKLIK, PARTNER_FILTERS, PROJECT_FI
 // US-54: concepten zijn uitgesloten van filteren; ze staan in de vrijgavewachtrij (/vrijgave).
 const STATUSSEN: PartnerStatus[] = ["bekend", "preferred", "prospect", "afgewezen", "geblokkeerd", "gearchiveerd"];
 
+/** Aantal marktpartijen dat per keer in de tabel wordt getoond. */
+const PAGINA = 50;
+
 // B5: kolomkeuze via de querystring (checkboxes in het filterformulier).
 const KOLOMMEN: Array<{ id: string; label: string }> = [
   { id: "status", label: "Status" },
@@ -118,6 +121,9 @@ export default function MarktpartijenOverzicht({ db, sp, magBewerken }: { db: Da
   const kol = (id: string) => kolomKeuze.has(id);
   const totaal = db.partners.filter((p) => p.status !== "concept").length;
   const concepten = db.partners.filter((p) => p.status === "concept").length;
+  // Alleen de eerste rijen renderen houdt de pagina snel; "toon meer" vergroot de lijst.
+  const toon = Math.min(Math.max(Number(s("toon")) || PAGINA, PAGINA), 1000);
+  const zichtbareRijen = rijen.slice(0, toon);
   const zonderFilters = startUrl(sp, { ...Object.fromEntries([...PARTNER_FILTERS, ...PARTNER_DOORKLIK, "eisenvan", "factor", "min", "verwijderd"].map((k) => [k, undefined])), kolommen: kolLijst?.join(",") });
 
   return (
@@ -301,7 +307,7 @@ export default function MarktpartijenOverzicht({ db, sp, magBewerken }: { db: Da
                 </tr>
               </thead>
               <tbody>
-                {rijen.map(({ p, afgeleid, alle, afstand, treffer }) => {
+                {zichtbareRijen.map(({ p, afgeleid, alle, afstand, treffer }) => {
                   // Rollen, plaats en KVK (als die kolommen gekozen zijn) als subregel onder de naam; status als badge erachter.
                   const subregel = [kol("rollen") ? p.rollen.map((r) => ROL_LABEL[r]).join(", ") : "", kol("plaats") ? p.vestigingsplaats : "", p.kvk ? `KVK ${p.kvk}` : ""].filter(Boolean);
                   return (
@@ -340,6 +346,17 @@ export default function MarktpartijenOverzicht({ db, sp, magBewerken }: { db: Da
             </table>
           </div>
         )}
+        {rijen.length > zichtbareRijen.length ? (
+          <p className="toonMeer">
+            <span className="muted klein-tekst">{zichtbareRijen.length} van {rijen.length} getoond. </span>
+            <Link href={startUrl(sp, { toon: String(toon + PAGINA) })} scroll={false} className="knop knop-secundair klein">
+              Toon {Math.min(PAGINA, rijen.length - zichtbareRijen.length)} meer
+            </Link>{" "}
+            <Link href={startUrl(sp, { toon: String(Math.min(rijen.length, 1000)) })} scroll={false} className="knop knop-tekst klein">
+              Toon alles
+            </Link>
+          </p>
+        ) : null}
         <details className="uitklap importExport">
           <summary>Import en export</summary>
           <div className="paginaActies">
