@@ -5,7 +5,7 @@ import { del } from "@vercel/blob";
 import { after } from "next/server";
 import { cookies } from "next/headers";
 import { DEMO_GEBRUIKERS, heeftRecht, vereisRecht } from "./auth";
-import { demoModus } from "@/authjs";
+import { demoModus } from "@/clerk";
 import { afwijsPenalty, demoConnector, kandidaatNaarConcept, normaliseerNaam, samenvattingVoor, vindDubbel } from "./domain/discovery";
 import { extraheerVoorstellen, factorNogBevestigd, inhoudsHash, striptHtml } from "./domain/enrichment";
 import { extraheerProjectprofiel } from "./domain/extractie";

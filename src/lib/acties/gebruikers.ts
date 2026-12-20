@@ -2,7 +2,7 @@
 // US-64/65: gebruikersbeheer — rollen toekennen (gebruiker/beheerder), accounts blokkeren of vooraf aanmelden.
 // Alleen de beheerder. Het aantal gebruikers is onbeperkt.
 import { revalidatePath } from "next/cache";
-import { emailToegestaan } from "@/authjs";
+import { emailToegestaan } from "@/clerk";
 import { vereisRecht } from "../auth";
 import type { Gebruikersrol } from "../domain/types";
 import { eersteBeheerder, vindOfRegistreer } from "../sessie";

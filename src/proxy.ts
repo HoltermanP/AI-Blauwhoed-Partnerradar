@@ -1,16 +1,17 @@
 // US-64: alleen ingelogde medewerkers. Next.js 16 'proxy' (voorheen middleware) schermt alle pagina's en API's af, behalve
-// de inlogpagina, de Auth.js-routes, de cron-route (eigen CRON_SECRET), de Blob-uploadroute (eigen controle + webhook) en de
-// tenderkoppeling (eigen TENDER_API_KEY).
+// de inlog- en registratiepagina, de cron-route (eigen CRON_SECRET), de Blob-uploadroute (eigen controle + webhook) en de
+// tenderkoppeling (eigen TENDER_API_KEY). Inloggen loopt via Clerk.
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
-import { auth, authGeconfigureerd, demoModus } from "@/authjs";
+import { clerkMiddleware } from "@clerk/nextjs/server";
+import { authGeconfigureerd, demoModus } from "@/clerk";
 
-const OPENBAAR = [/^\/inloggen(\/|$)/, /^\/api\/auth\//, /^\/api\/verrijking\/run$/, /^\/api\/blob\/upload$/, /^\/api\/tender\/selectie$/];
+const OPENBAAR = [/^\/inloggen(\/|$)/, /^\/registreren(\/|$)/, /^\/api\/verrijking\/run$/, /^\/api\/blob\/upload$/, /^\/api\/tender\/selectie$/];
 
 function isOpenbaar(pad: string) {
   return OPENBAAR.some((r) => r.test(pad));
 }
 
-/** Geef het pad door aan de layout (die op de inlogpagina geen gebruiker ophaalt). */
+/** Geef het pad door aan de layout (die op de inlogpagina's geen gebruiker ophaalt). */
 function door(req: NextRequest) {
   const h = new Headers(req.headers);
   h.set("x-pr-pad", req.nextUrl.pathname);
@@ -24,15 +25,22 @@ function naarInloggen(req: NextRequest) {
   return NextResponse.redirect(url);
 }
 
-const metAuth = auth((req) => (isOpenbaar(req.nextUrl.pathname) || req.auth?.user ? door(req) : naarInloggen(req)));
+const metClerk = clerkMiddleware(async (auth, req) => {
+  if (isOpenbaar(req.nextUrl.pathname)) return door(req);
+  const { userId } = await auth();
+  return userId ? door(req) : naarInloggen(req);
+});
 
 export default async function proxy(req: NextRequest, ev: NextFetchEvent) {
-  // Testfase/demomodus: zonder inloggen open (zie demoModus in src/authjs.ts).
+  // Testfase/demomodus: zonder inloggen open (zie demoModus in src/clerk.ts).
   if (demoModus()) return door(req);
   if (!authGeconfigureerd()) return isOpenbaar(req.nextUrl.pathname) ? door(req) : naarInloggen(req);
-  return (metAuth as unknown as (r: NextRequest, e: NextFetchEvent) => Promise<Response>)(req, ev);
+  return metClerk(req, ev);
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|brand/).*)"]
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|brand/).*)",
+    "/(api|trpc)(.*)"
+  ]
 };

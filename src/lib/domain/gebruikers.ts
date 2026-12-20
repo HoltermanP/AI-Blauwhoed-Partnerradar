@@ -1,4 +1,4 @@
-// US-64/65: gebruikers en rollen (pure logica, los van Auth.js en Next).
+// US-64/65: gebruikers en rollen (pure logica, los van Clerk en Next).
 import type { Gebruiker, Gebruikersrol } from "./types";
 
 export const GEBRUIKERSROL_LABEL: Record<Gebruikersrol, string> = { gebruiker: "Gebruiker", beheerder: "Beheerder" };

@@ -48,7 +48,7 @@ Status per story in [docs/userstories-demo-oktober-2026.md](docs/userstories-dem
 - **Projecten**: import uit Business Central/ERP (CSV/Excel, projectnummer als sleutel, samenvoegen met webprojecten, bron zichtbaar); API voor de tenderapplicatie.
 - **Zoeken**: de AI-chat is de primaire ingang (ook vanaf het dashboard), klassiek zoeken staat ernaast; resultaten met label database/internet en de melding dat zoeken geen matchadvies is.
 - **Verbruik** uitgesplitst naar verrijking, discovery en chat; meldingen bij 80% en 100%.
-- **Privacy** (`/privacy`): AI-aanbieder en modellen, verwerkingslocatie, geen training, geen contactpersonen (velden verwijderd; oude registraties alleen op verzoek wissen) en inloggen via Entra ID (SSO, 2FA via Conditional Access).
+- **Privacy** (`/privacy`): AI-aanbieder en modellen, verwerkingslocatie, geen training, geen contactpersonen (velden verwijderd; oude registraties alleen op verzoek wissen) en inloggen via Clerk (2FA via Clerk Multi-factor).
 
 **Standaardweging** (Beheer → Gewichten): aandeel eigen ervaring (geaccepteerde evaluaties) per rol tegenover openbare bronnen, aandeel samenwerking in de teamscore, standaardprofiel en de correctie voor lage dekking (ontbrekende criteria tellen als neutraal, zodat een partner met weinig gegevens niet bovenaan eindigt). **Eigenaarschap evaluaties** (`/evaluaties`): ontwikkelaar per project levert, procesbewaker bewaakt, instelbare herinneringstermijn, filter op eigen projecten. **Externe projecten** (`/verbanden`): uit een openbare bron, met automatisch herkende partners; alleen samenwerkingssignaal. LinkedIn wordt niet gelezen, alleen als bronvermelding gebruikt.
 
@@ -80,7 +80,7 @@ Zie [docs/userstories.md](docs/userstories.md) voor de status per story. Kort:
 - **Verrijkingsschema** (Verrijking): frequentie, dag/tijd en omvang; dagelijkse cron via `vercel.json`.
 - **Bronnen**: KVK Basisprofiel, tekst uit geüploade PDF/Word-documenten, openbare keurmerkregisters.
 - **Projectnummer en tevredenheidsscore** per project; **Excel-exports**; **volledige data-export** (JSON en CSV-zip); **definitief verwijderen** (AVG) van gearchiveerde partners.
-- **Inloggen met Microsoft Entra ID** en twee rollen: gebruiker en beheerder.
+- **Inloggen met Clerk** en twee rollen: gebruiker en beheerder.
 
 ## Omgevingen (OTAP)
 
@@ -89,8 +89,8 @@ Eén Vercel-project, drie omgevingen, elk met een eigen Neon-database:
 | Omgeving | Git-branch | Vercel | Database (Neon-branch) | Inloggen |
 | --- | --- | --- | --- | --- |
 | Test | `test` | Preview, branch-domein bijv. `test-partnerradar.vercel.app` | `test` (lege of demodata) | open met rolwisselaar (`AUTH_DEMO_MODUS=1`) |
-| Acceptatie | `acceptatie` | Preview, branch-domein bijv. `acceptatie-partnerradar.vercel.app` | `acceptatie` (kopie van productie) | Entra ID, zoals productie |
-| Productie | `master` | Production | `main` | Entra ID |
+| Acceptatie | `acceptatie` | Preview, branch-domein bijv. `acceptatie-partnerradar.vercel.app` | `acceptatie` (kopie van productie) | Clerk (aparte instance), zoals productie |
+| Productie | `master` | Production | `main` | Clerk |
 
 Werkwijze: wijzigingen gaan eerst naar `test` (merge of push), na akkoord van het team door naar `acceptatie` (gebruikers testen met realistische data) en pas daarna naar `master`:
 
@@ -107,28 +107,33 @@ Buiten productie staat bovenaan een gekleurde balk met de omgeving en het Neon-e
 1. **Neon**: maak in het Neon-project twee branches vanaf `main`: `acceptatie` (krijgt een kopie van de productiedata; ververs later met *Reset from parent*) en `test` (maak daarna leeg via Beheer → "Database leegmaken", of laad demodata). Kopieer per branch de connection string (pooled).
 2. **Vercel → Settings → Environment Variables**: zet de huidige waarden alleen op *Production* en voeg per branch *Preview*-waarden toe (bij "Preview" een specifieke branch kiezen):
    - `DATABASE_URL`: de connection string van de Neon-branch **(nooit de productiedatabase op een preview)**;
-   - `test`: `AUTH_DEMO_MODUS=1`, eventueel `DEMO_DATA=1`; `acceptatie`: de Entra-variabelen en een eigen `AUTH_SECRET`;
+   - `test`: `AUTH_DEMO_MODUS=1`, eventueel `DEMO_DATA=1`; `acceptatie`: de Clerk-sleutels van de development-instance;
    - `ANTHROPIC_API_KEY`, `KVK_API_KEY`: eigen (of dezelfde) sleutels; het AI-budget geldt per database, dus per omgeving;
    - `BLOB_READ_WRITE_TOKEN`: bij voorkeur een aparte Blob-store voor test/acceptatie.
 3. **Vercel → Settings → Domains**: voeg de twee domeinen toe en koppel ze aan *Git Branch* `test` resp. `acceptatie`.
-4. **Entra ID**: voeg voor acceptatie de redirect-URI `https://<acceptatiedomein>/api/auth/callback/microsoft-entra-id` toe aan de app-registratie.
+4. **Clerk**: test en acceptatie delen de development-instance (werkt op `*.vercel.app`); productie krijgt een eigen production-instance met eigen domein.
 5. Controleer na de eerste deployment op elke omgeving de balk bovenaan (en Beheer → Omgeving/Opslag): het Neon-endpoint moet bij de juiste branch horen.
 
 ## Inloggen (US-64)
 
-Auth.js (next-auth v5) met Microsoft Entra ID. Zet in Vercel (en lokaal indien gewenst):
+Clerk (`@clerk/nextjs`). Zet in Vercel (en lokaal indien gewenst):
 
 | Variabele | Betekenis |
 | --- | --- |
-| `AUTH_SECRET` | willekeurige geheime sleutel (`npx auth secret`) |
-| `AUTH_MICROSOFT_ENTRA_ID_ID` | Application (client) ID van de app-registratie in de Blauwhoed-tenant |
-| `AUTH_MICROSOFT_ENTRA_ID_SECRET` | client secret van die app-registratie |
-| `AUTH_MICROSOFT_ENTRA_ID_ISSUER` | `https://login.microsoftonline.com/<tenant-id>/v2.0/` |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | publishable key van de Clerk-instance (`pk_test_…` voor test/acceptatie, `pk_live_…` voor productie) |
+| `CLERK_SECRET_KEY` | secret key van dezelfde instance (`sk_test_…` / `sk_live_…`) |
 | `AUTH_TOEGESTANE_DOMEINEN` | toegestane e-maildomeinen, kommagescheiden (standaard `blauwhoed.nl`) |
-| `EERSTE_BEHEERDER_EMAIL` | e-mailadres dat altijd beheerder is |
-| `AUTH_DEMO_MODUS` | testfase: `1` = altijd open zonder inloggen (rolwisselaar), ook met Entra ingericht; `0` = altijd dicht; leeg = open zolang Entra niet is ingericht |
+| `EERSTE_BEHEERDER_EMAIL` | e-mailadres dat altijd beheerder is (mag ook buiten het toegestane domein liggen) |
+| `AUTH_DEMO_MODUS` | testfase: `1` = altijd open zonder inloggen (rolwisselaar), ook met Clerk ingericht; `0` = altijd dicht; leeg = open zolang Clerk niet is ingericht |
 
-De issuer met de tenant-ID van Blauwhoed is verplicht; accounts uit andere tenants worden geweigerd (controle op `tid`). Redirect-URI in Entra ID: `https://<domein>/api/auth/callback/microsoft-entra-id`. Zolang Entra ID niet is ingericht staat de app (testfase) open met de rolwisselaar (gebruiker/beheerder); zet `AUTH_DEMO_MODUS=0` of richt Entra in om hem af te sluiten. **Let op:** in de testfase is de app voor iedereen met de URL toegankelijk. Accounts ontstaan bij de eerste inlog; de beheerder kent rollen toe onder Beheer → Gebruikers.
+Inrichting in het Clerk-dashboard, per instance:
+1. **User & authentication**: e-mailadres + wachtwoord of e-mailcode aanzetten; **Multi-factor** aanzetten voor 2FA.
+2. **Restrictions → Allowlist** aanzetten en `blauwhoed.nl` toevoegen (en het adres van de eerste beheerder). De app controleert het domein daarnaast zelf.
+3. **Sessions → Customize session token**: `{"email": "{{user.primary_email_address}}", "name": "{{user.full_name}}"}`. Zonder dit vraagt de app het adres per verzoek bij Clerk op (trager).
+4. Paden: inloggen `/inloggen`, registreren `/registreren`.
+5. Productie-instance: heeft een eigen domein nodig (geen `*.vercel.app`) met een paar DNS-records die Clerk opgeeft.
+
+Zolang Clerk niet is ingericht staat de app (testfase) open met de rolwisselaar (gebruiker/beheerder); zet `AUTH_DEMO_MODUS=0` of richt Clerk in om hem af te sluiten. **Let op:** in de testfase is de app voor iedereen met de URL toegankelijk. Accounts ontstaan bij de eerste inlog; de beheerder kent rollen toe onder Beheer → Gebruikers.
 
 ## Nieuw in deze fase (acht onderdelen + twee dwarsdoorsnijdende eisen)
 
@@ -177,7 +182,7 @@ src/lib/domain/
 src/lib/actions.ts  server actions (partners, projecten, historie, discovery, verrijking); rechten en auditlog
 src/lib/acties/     server actions per domein (v3.1): goudstandaard, gebruikers, beheer (budget, modellen, schema,
                     registers), aandragen, analyse (match-onderbouwing, verbanden), sessie
-src/lib/auth.ts     rollen en rechten; src/lib/sessie.ts ingelogde gebruiker; src/authjs.ts Auth.js + Entra ID;
+src/lib/auth.ts     rollen en rechten; src/lib/sessie.ts ingelogde gebruiker; src/clerk.ts Clerk-configuratie en domeinregel;
                     src/proxy.ts afscherming van alle routes
 src/lib/domain/     (v3.1) herkomst, goudstandaard, voorstellen, kosten, schema, aandragen, registers, kvk, tevredenheid,
                     verwijderen, volledigeExport, onderbouwing, zichtbaarheid, gebruikers

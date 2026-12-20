@@ -1,9 +1,9 @@
 // US-33: op één plek nagaan hoe de applicatie gegevens verwerkt: welke AI, waar, wat er meegaat, of er op getraind wordt en
-// dat er geen persoonsgegevens van contactpersonen worden verwerkt. US-32: inloggen via SSO (Microsoft Entra ID) met 2FA.
+// dat er geen persoonsgegevens van contactpersonen worden verwerkt. US-32: inloggen via Clerk met 2FA.
 // De statussen hieronder zijn afgeleid uit de actuele configuratie; wat contractueel moet worden vastgelegd staat erbij.
 import Link from "next/link";
 import { heeftRecht, huidigeGebruiker } from "@/lib/auth";
-import { authGeconfigureerd, demoModus } from "@/authjs";
+import { authGeconfigureerd, demoModus } from "@/clerk";
 import { FUNCTIE_LABEL, STANDAARD_MODELLEN } from "@/lib/domain/kosten";
 import type { AIFunctie } from "@/lib/domain/types";
 import { getDb } from "@/lib/store";
@@ -98,12 +98,12 @@ export default async function PrivacyPagina() {
                 <td className="klein-tekst">Vercel{vercelRegio ? `, functieregio ${vercelRegio}` : ""}. Stel de functieregio in op een Europese regio (bijv. fra1) in de Vercel-projectinstellingen.</td>
               </tr>
               <tr>
-                <td>Inloggen met SSO en 2FA</td>
+                <td>Inloggen met 2FA</td>
                 <td>
-                  <Status ok={sso && !open} label={open ? "open (testfase)" : sso ? "Entra ID (SSO)" : "niet ingericht"} />
+                  <Status ok={sso && !open} label={open ? "open (testfase)" : sso ? "Clerk" : "niet ingericht"} />
                 </td>
                 <td className="klein-tekst">
-                  Inloggen loopt via Microsoft Entra ID van Blauwhoed (single sign-on); accounts uit andere tenants worden geweigerd. Tweefactorauthenticatie wordt afgedwongen in Entra ID (Conditional Access of security defaults), niet in de app: daarmee geldt 2FA voor alle accounts.
+                  Inloggen loopt via Clerk; alleen e-mailadressen uit de toegestane domeinen van Blauwhoed komen binnen (allowlist in Clerk en controle in de app). Tweefactorauthenticatie wordt afgedwongen in Clerk (Multi-factor), niet in de app: daarmee geldt 2FA voor alle accounts.
                   {open ? " Let op: deze omgeving staat open zonder inloggen (demomodus); zet AUTH_DEMO_MODUS=0 voor productie." : ""}
                 </td>
               </tr>

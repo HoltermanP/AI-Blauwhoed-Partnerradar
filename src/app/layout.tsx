@@ -6,8 +6,10 @@ import { getDb } from "@/lib/store";
 import RolWisselaar from "@/components/RolWisselaar";
 import TabelLabels from "@/components/TabelLabels";
 import { DEMO_GEBRUIKERS, GEBRUIKERSROL_LABEL, huidigeGebruiker } from "@/lib/auth";
-import { demoModus } from "@/authjs";
-import { uitloggen } from "@/lib/acties/sessie";
+import { authGeconfigureerd, demoModus } from "@/clerk";
+import { ClerkProvider } from "@clerk/nextjs";
+import { nlNL } from "@clerk/localizations";
+import UitlogKnop from "@/components/UitlogKnop";
 import { headers } from "next/headers";
 import { bepaalOmgeving, databaseAanduiding, OMGEVING_LABEL } from "@/lib/domain/omgeving";
 
@@ -26,7 +28,8 @@ export const dynamic = "force-dynamic";
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   // De inlogpagina draait zonder sessie; alle andere pagina's worden door src/proxy.ts afgeschermd.
-  const opInlogpagina = (await headers()).get("x-pr-pad")?.startsWith("/inloggen");
+  const pad = (await headers()).get("x-pr-pad") ?? "";
+  const opInlogpagina = pad.startsWith("/inloggen") || pad.startsWith("/registreren");
   const gebruiker = opInlogpagina ? null : await huidigeGebruiker();
   const demo = demoModus();
   const omgeving = bepaalOmgeving();
@@ -40,7 +43,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       vrijgave: db.partners.filter((p) => p.status === "concept").length + db.evaluaties.filter((e) => e.status === "ingediend").length
     };
   }
-  return (
+  const pagina = (
     <html lang="nl">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -60,15 +63,13 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
                 demo ? (
                   <RolWisselaar gebruikers={DEMO_GEBRUIKERS} huidig={gebruiker} />
                 ) : (
-                  <form action={uitloggen} className="gebruikerMenu">
+                  <div className="gebruikerMenu">
                     <span title={gebruiker.email}>
                       <b>{gebruiker.naam}</b>
                       <small>{GEBRUIKERSROL_LABEL[gebruiker.rol]}</small>
                     </span>
-                    <button type="submit" className="knop knop-tekst klein">
-                      Uitloggen
-                    </button>
-                  </form>
+                    <UitlogKnop klein />
+                  </div>
                 )
               }
             />
@@ -93,5 +94,13 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <TabelLabels />
       </body>
     </html>
+  );
+  // Zonder Clerk-sleutels (lokaal/demo) werkt de app zonder provider.
+  return authGeconfigureerd() && !demo ? (
+    <ClerkProvider localization={nlNL} signInUrl="/inloggen" signUpUrl="/registreren" signInFallbackRedirectUrl="/" signUpFallbackRedirectUrl="/">
+      {pagina}
+    </ClerkProvider>
+  ) : (
+    pagina
   );
 }
