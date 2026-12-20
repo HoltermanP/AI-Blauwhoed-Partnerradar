@@ -1,20 +1,14 @@
 // Epic 6: verrijking en AI-extractie (US-29 t/m US-31, US-48).
 import Link from "next/link";
-import ClaimsSplitser from "@/components/verrijking/ClaimsSplitser";
 import VerrijkingStart from "@/components/verrijking/VerrijkingStart";
 import VoorstellenLijst from "@/components/verrijking/VoorstellenLijst";
-import BronnenBeheer from "@/components/verrijking/BronnenBeheer";
-import { Badge, Definities, Kaart, Leeg, Melding, PaginaKop } from "@/components/ui";
+import { Badge, Kaart, Knop, Leeg, PaginaKop } from "@/components/ui";
 import { heeftRecht, huidigeGebruiker } from "@/lib/auth";
 import type { EnrichmentVoorstel } from "@/lib/domain/types";
 import { datumTijd } from "@/lib/format";
 import { getDb } from "@/lib/store";
 import { budgetStatus, schatVerrijkingsronde } from "@/lib/domain/kosten";
-import { kvkKoppelingActief } from "@/lib/domain/kvk";
-import { FREQUENTIE_LABEL, OMVANG_LABEL, schemaVan, selecteerPartners, volgendeGeplandeRonde } from "@/lib/domain/schema";
-import SchemaBeheer from "@/components/verrijking/SchemaBeheer";
-import RegisterBeheer from "@/components/verrijking/RegisterBeheer";
-import { CERTIFICAAT_TYPEN } from "@/components/partners/certificaten";
+import { schemaVan, selecteerPartners } from "@/lib/domain/schema";
 import type { SchattingPerOmvang } from "@/components/verrijking/VerrijkingStart";
 import { aiAan } from "@/lib/aiplatform";
 
@@ -43,108 +37,27 @@ export default async function VerrijkingPagina({ searchParams }: { searchParams:
     (["alles", "partnertype", "niet_verrijkt_sinds", "gewijzigde_website"] as const).map((o) => [o, schatVerrijkingsronde(selecteerPartners(db, { ...schema, omvang: o }), db, aiActief, { alleenGewijzigd: o === "gewijzigde_website" })])
   ) as SchattingPerOmvang;
   const openRonde = db.verrijkingsrondes.find((r) => !r.klaarOp);
-  const volgende = volgendeGeplandeRonde(schema);
-  const geplandeSelectie = selecteerPartners(db, schema);
-  const geplandeSchatting = schatVerrijkingsronde(geplandeSelectie, db, aiActief, { alleenGewijzigd: schema.omvang === "gewijzigde_website" });
   const partnerNaam = (id: string) => db.partners.find((p) => p.id === id)?.naam ?? id;
   const i = db.instellingen;
 
   return (
     <>
-      <PaginaKop eyebrow="Partnergegevens" titel="Verrijking" intro={db.instellingen.automatischInvullen !== false ? "Openbare bedrijfsinformatie ophalen en kenmerken extraheren volgens de taxonomie. Lege en niet-geverifieerde velden worden direct ingevuld met het label 'niet geverifieerd' (telt minder zwaar in de matching tot een gebruiker of beheerder het verifieert); afwijkingen van geverifieerde waarden en de Blauwdruk-Data blijven hieronder ter beoordeling." : "Openbare bedrijfsinformatie ophalen en kenmerken extraheren volgens de taxonomie. Extracties worden pas na controle overgenomen (automatisch invullen staat uit in Beheer)."} />
+      <PaginaKop
+        eyebrow="Ophalen"
+        titel="Verrijken"
+        intro="Haal openbare bedrijfsinformatie op en beoordeel de voorstellen."
+        acties={
+          <Knop href="/beheer/ophalen" variant="secundair">
+            Instellingen
+          </Knop>
+        }
+      />
 
-      <div className="raster raster-zij">
-        <Kaart titel="Verrijkingsronde">
-          <VerrijkingStart partners={partners} magBewerken={magBewerken} externeBronnen={i.externeBronnenToegestaan} schattingen={schattingen} budgetOverschreden={budget.overschreden} openRonde={openRonde ? `${openRonde.partnerIdsVerwerkt.length} van ${openRonde.totaal} verwerkt` : null} />
-        </Kaart>
-        <Kaart titel="Instellingen en beleid">
-          <Definities
-            items={[
-              ["Laatste ronde", datumTijd(i.laatsteVerrijking)],
-              ["Externe bronnen", i.externeBronnenToegestaan ? "toegestaan (website wordt opgehaald)" : "uit (alleen profieltekst of geplakte tekst)"],
-              ["Afgeschermde omgeving", i.afgeschermdeOmgeving ? "ja" : "nee"],
-              ["AI-provider", i.aiProvider],
-              ["KVK-handelsregister", kvkKoppelingActief() ? <Badge kleur="groen">koppeling actief</Badge> : <Badge kleur="grijs">niet actief (KVK_API_KEY ontbreekt)</Badge>],
-              ["Keurmerkregisters", `${(i.registerbronnen ?? []).filter((r) => r.actief).length} actief`]
-            ]}
-          />
-          <Melding soort="info">
-            Zonder ingericht taalmodel draait de extractie op regels uit de taxonomie. Met ANTHROPIC_API_KEY leest het per functie ingestelde model (zie <Link href="/beheer/verbruik">AI-verbruik</Link>) uitsluitend openbare bedrijfsteksten; nooit contactpersonen. Elke verrijkte marktpartij telt als één AI-bewerking.
-          </Melding>
-        </Kaart>
-      </div>
-
-      <Kaart titel="Verrijkingsschema">
-        <div className="raster raster-2">
-          <SchemaBeheer schema={schema} magBeheren={heeftRecht(gebruiker.rol, "beheer")} />
-          <div>
-            <Definities
-              items={[
-                ["Status", schema.frequentie === "uit" ? "uit" : `${FREQUENTIE_LABEL[schema.frequentie].toLowerCase()}, ${OMVANG_LABEL[schema.omvang].toLowerCase()}`],
-                ["Volgende geplande ronde", volgende ? datumTijd(volgende.toISOString()) : "–"],
-                ["Verwacht bij die ronde", schema.frequentie === "uit" ? "–" : `${geplandeSchatting.bewerkingen} AI-bewerking(en) voor ${geplandeSchatting.partners} partner(s); resterend budget daarna ${geplandeSchatting.resterendNa}`],
-                ["Laatste geplande ronde", datumTijd(schema.laatsteGeplandeRonde)],
-                ["Laatste controle (cron)", datumTijd(schema.laatsteControle)]
-              ]}
-            />
-            {schema.overgeslagen ? <Melding soort="waarschuwing">Niet gestart op {datumTijd(schema.overgeslagen.op)}: {schema.overgeslagen.reden}</Melding> : null}
-            <p className="muted klein-tekst">
-              Een dagelijkse cron (vercel.json) roept <code>/api/verrijking/run</code> aan; dat endpoint start een ronde zodra het geplande moment is verstreken. Een ronde die het maandbudget zou overschrijden, start niet automatisch: de beheerder krijgt een signaal. Alleen wijzigingen komen in de wachtrij.
-            </p>
-          </div>
-        </div>
+      <Kaart titel="Verrijkingsronde starten">
+        <VerrijkingStart partners={partners} magBewerken={magBewerken} externeBronnen={i.externeBronnenToegestaan} schattingen={schattingen} budgetOverschreden={budget.overschreden} openRonde={openRonde ? `${openRonde.partnerIdsVerwerkt.length} van ${openRonde.totaal} verwerkt` : null} />
       </Kaart>
 
-      <Kaart titel="Rondes en verschillenoverzicht">
-        {db.verrijkingsrondes.length ? (
-          <div className="tabelWrap">
-            <table className="tabel">
-              <thead>
-                <tr>
-                  <th>Gestart</th>
-                  <th>Door</th>
-                  <th>Voortgang</th>
-                  <th className="num">Nieuw</th>
-                  <th className="num">Gewijzigd</th>
-                  <th className="num">Niet bevestigd</th>
-                  <th className="num">Ongewijzigd</th>
-                  <th className="num" title="Direct in het profiel gezet met label 'niet geverifieerd'">Automatisch ingevuld</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {db.verrijkingsrondes.slice(0, 8).map((r) => (
-                  <tr key={r.id}>
-                    <td>{datumTijd(r.gestartOp)}</td>
-                    <td>{r.door}</td>
-                    <td>{r.klaarOp ? <Badge kleur="groen">afgerond {datumTijd(r.klaarOp)}</Badge> : <Badge kleur="geel">{r.partnerIdsVerwerkt.length} van {r.totaal}</Badge>}</td>
-                    <td className="num">{r.nieuw}</td>
-                    <td className="num">{r.gewijzigd}</td>
-                    <td className="num">{r.nietBevestigd}</td>
-                    <td className="num" title="Delta-selectie: broninhoud niet gewijzigd sinds de vorige ronde">{r.ongewijzigd}</td>
-                    <td className="num">{r.automatischIngevuld ?? 0}</td>
-                    <td>
-                      <Link href={`/verrijking?ronde=${r.id}`}>Alleen verschillen van deze ronde</Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <Leeg titel="Nog geen rondes" tekst="Start een verrijkingsronde; alleen de gevonden verschillen (nieuw / gewijzigd / niet langer bevestigd) hoeven beoordeeld te worden." />
-        )}
-      </Kaart>
-
-      <Kaart titel="Bronnen en kwaliteitsrang">
-        <BronnenBeheer bronnen={i.verrijkingsbronnen ?? []} magBeheren={heeftRecht(gebruiker.rol, "beheer")} magVoorstellen={magBewerken} />
-      </Kaart>
-
-      <Kaart titel="Keurmerk- en brancheregisters">
-        <RegisterBeheer registers={i.registerbronnen ?? []} certificaten={CERTIFICAAT_TYPEN} magBeheren={heeftRecht(gebruiker.rol, "beheer")} />
-      </Kaart>
-
-      <Kaart titel={rondeParam ? "Verschillen van de gekozen ronde" : "Wachtrij voorstellen"} acties={rondeParam ? <Link href="/verrijking">Alle voorstellen</Link> : null}>
+      <Kaart titel={rondeParam ? "Verschillen van de gekozen ronde" : "Voorstellen"} acties={rondeParam ? <Link href="/verrijking">Alle voorstellen</Link> : null}>
         <nav className="tabs" aria-label="Status">
           {STATUSSEN.map((s) => (
             <Link key={s.id} href={`/verrijking?status=${s.id}`} className={s.id === status ? "active" : ""} scroll={false}>
@@ -155,7 +68,10 @@ export default async function VerrijkingPagina({ searchParams }: { searchParams:
         </nav>
         {voorstellen.length ? (
           <>
-            <p className="muted klein-tekst">Elk voorstel heeft een bron en een onderbouwing; zonder bron komt er geen voorstel. Accepteren (eventueel na aanpassen) maakt de waarde gebruikersgeverifieerd; afwijzen voorkomt dat dezelfde waarde opnieuw wordt voorgesteld. Selecteer meerdere voorstellen om ze in één keer af te handelen.</p>
+            <details className="uitklap">
+              <summary>Hoe werkt beoordelen?</summary>
+              <p className="muted klein-tekst">Elk voorstel heeft een bron en een onderbouwing; zonder bron komt er geen voorstel. Accepteren (eventueel na aanpassen) maakt de waarde gebruikersgeverifieerd; afwijzen voorkomt dat dezelfde waarde opnieuw wordt voorgesteld. Selecteer meerdere voorstellen om ze in één keer af te handelen.</p>
+            </details>
             <VoorstellenLijst voorstellen={voorstellen.slice(0, 500)} partnerNamen={Object.fromEntries(Array.from(new Set(voorstellen.map((v) => v.partnerId))).map((id) => [id, partnerNaam(id)]))} factoren={db.factoren.filter((f) => voorstellen.some((v) => v.factorId === f.id))} magBewerken={magBewerken} open={status === "open"} />
             {voorstellen.length > 500 ? <p className="muted klein-tekst">De eerste 500 van {voorstellen.length} voorstellen.</p> : null}
           </>
@@ -164,9 +80,46 @@ export default async function VerrijkingPagina({ searchParams }: { searchParams:
         )}
       </Kaart>
 
-      <Kaart titel="Claims splitsen">
-        <p className="muted">Scheid duurzaamheidsclaims in aantoonbaar (certificaat, meting, berekening) en geclaimd (marketingtekst). Draait volledig in de browser.</p>
-        <ClaimsSplitser />
+      <Kaart titel={`Eerdere rondes (${db.verrijkingsrondes.length})`}>
+        <details className="uitklap">
+          <summary>{db.verrijkingsrondes.length ? "Toon rondes en verschillenoverzicht" : "Nog geen rondes"}</summary>
+          {db.verrijkingsrondes.length ? (
+            <div className="tabelWrap">
+              <table className="tabel">
+                <thead>
+                  <tr>
+                    <th>Gestart</th>
+                    <th>Door</th>
+                    <th>Voortgang</th>
+                    <th className="num">Nieuw</th>
+                    <th className="num">Gewijzigd</th>
+                    <th className="num">Niet bevestigd</th>
+                    <th className="num">Ongewijzigd</th>
+                    <th className="num" title="Direct in het profiel gezet met label 'niet geverifieerd'">Automatisch ingevuld</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {db.verrijkingsrondes.slice(0, 8).map((r) => (
+                    <tr key={r.id}>
+                      <td>{datumTijd(r.gestartOp)}</td>
+                      <td>{r.door}</td>
+                      <td>{r.klaarOp ? <Badge kleur="groen">afgerond {datumTijd(r.klaarOp)}</Badge> : <Badge kleur="geel">{r.partnerIdsVerwerkt.length} van {r.totaal}</Badge>}</td>
+                      <td className="num">{r.nieuw}</td>
+                      <td className="num">{r.gewijzigd}</td>
+                      <td className="num">{r.nietBevestigd}</td>
+                      <td className="num" title="Delta-selectie: broninhoud niet gewijzigd sinds de vorige ronde">{r.ongewijzigd}</td>
+                      <td className="num">{r.automatischIngevuld ?? 0}</td>
+                      <td>
+                        <Link href={`/verrijking?ronde=${r.id}`}>Alleen verschillen van deze ronde</Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+        </details>
       </Kaart>
     </>
   );

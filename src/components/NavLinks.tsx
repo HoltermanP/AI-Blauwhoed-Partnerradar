@@ -50,6 +50,7 @@ const GROEPEN: Groep[] = [
     icoon: Settings,
     subs: [
       { href: "/beheer", label: "Instellingen" },
+      { href: "/beheer/ophalen", label: "Instellingen ophalen" },
       { href: "/factoren", label: "Factoren", ook: ["/beheer/factoren"] },
       { href: "/beheer/blauwdruk-data", label: "Blauwdruk-Data", ook: ["/beheer/goudstandaard"] },
       { href: "/beheer/gewichten", label: "Gewichten" },
