@@ -1,4 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "crons": [{ "path": "/api/verrijking/run", "schedule": "0 5 * * *" }]
+  "crons": [
+    {
+      "path": "/api/verrijking/run",
+      "schedule": "0 5 * * *"
+    }
+  ],
+  "regions": [
+    "fra1"
+  ]
 }

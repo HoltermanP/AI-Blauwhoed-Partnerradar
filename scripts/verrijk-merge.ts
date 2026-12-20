@@ -6,6 +6,7 @@
 // Gebruik: tsx scripts/verrijk-merge.ts <research.json> [--dry]
 import { readFileSync } from "node:fs";
 import { neon } from "@neondatabase/serverless";
+import { laadStand, schrijfStand } from "./opslag";
 import { verwerkVoorstellen, automatischToepasbaar, pasAutomatischToe } from "../src/lib/domain/voorstellen";
 import { BASISVELD_LABEL } from "../src/lib/domain/types";
 import type { Bron, Certificaat, CertificaatType, Database, EnrichmentVoorstel, Partner } from "../src/lib/domain/types";
@@ -29,7 +30,7 @@ if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL ontbreekt.");
 async function main() {
 const research = JSON.parse(readFileSync(bestand, "utf8")) as ResearchPartner[];
 const sql = neon(process.env.DATABASE_URL!);
-const db = ((await sql`select state from partnerdb_state where id = 1`) as Array<{ state: Database }>)[0]?.state;
+const db = await laadStand(sql);
 if (!db) throw new Error("Geen database-stand gevonden.");
 
 const nu = new Date();
@@ -157,7 +158,7 @@ if (!dry) {
     actie: "webresearch verwerkt",
     details: `${stat.partners} partners; ${stat.basisToegepast} basisvelden toegepast, ${stat.basisWachtrij} in wachtrij, ${stat.referentiesNieuw} referenties, ${stat.certificatenNieuw} certificaten, ${stat.factorVoorstellen} factorvoorstellen`,
   });
-  await sql`update partnerdb_state set state = ${JSON.stringify(db)}::jsonb, updated_at = now() where id = 1`;
+  await schrijfStand(sql, db);
 }
 
 console.log(dry ? "=== DRY RUN (niets weggeschreven) ===" : "=== WEGGESCHREVEN NAAR LIVE DB ===");

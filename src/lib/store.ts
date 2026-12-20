@@ -1,6 +1,7 @@
 // Opslag: in-memory database met optionele Neon-snapshot (JSONB). Elke mutatie loopt via `muteer` en schrijft een auditregel (US-46).
 // Het genormaliseerde Postgres-schema (PostGIS + pgvector) staat in db/schema.sql voor de productiefase.
 import { neon } from "@neondatabase/serverless";
+import { after } from "next/server";
 import { maakLegeDatabase, maakSeedDatabase } from "./domain/seed";
 import { geocodeer } from "./domain/geocode";
 import { geocode as lokaalGeocode } from "./domain/geo";
@@ -14,32 +15,89 @@ import type { AuditEntry, Database, Gebruiker } from "./domain/types";
 type Globaal = typeof globalThis & { __partnerDb?: Database; __partnerDbGeladen?: Promise<void> };
 const g = globalThis as Globaal;
 
+// Opslag in segmenten: de kern (partners, projecten, instellingen, ...) staat in rij 1; de grote, snel groeiende lijsten
+// staan in eigen rijen. Zo blijft een opslag klein (alleen wat veranderd is wordt weggeschreven) en laden de rijen parallel.
+const TABEL = /^[a-z_]+$/.test(process.env.PARTNERDB_TABEL ?? "") ? process.env.PARTNERDB_TABEL! : "partnerdb_state";
+const SEGMENTEN: Record<number, Array<keyof Database>> = {
+  2: ["matchRuns"],
+  3: ["verrijkingsvoorstellen"],
+  4: ["audit", "aiBewerkingen"]
+};
+const SEGMENT_IDS = Object.keys(SEGMENTEN).map(Number);
+type Opgeslagen = { __partnerOpgeslagen?: Map<number, string>; __partnerSchrijfketen?: Promise<void> };
+const og = globalThis as typeof globalThis & Opgeslagen;
+
 async function laadUitNeon(): Promise<Database | null> {
   if (!process.env.DATABASE_URL) return null;
   try {
     const sql = neon(process.env.DATABASE_URL);
-    await sql`create table if not exists partnerdb_state (id int primary key default 1, state jsonb not null, updated_at timestamptz not null default now())`;
-    const rows = (await sql`select state from partnerdb_state where id = 1`) as Array<{ state: Database }>;
-    return rows[0]?.state ?? null;
+    await sql(`create table if not exists ${TABEL} (id int primary key default 1, state jsonb not null, updated_at timestamptz not null default now())`);
+    const ids = [1, ...SEGMENT_IDS];
+    const delen = await Promise.all(ids.map(async (id) => ((await sql(`select state from ${TABEL} where id = $1`, [id])) as Array<{ state: Record<string, unknown> }>)[0]?.state));
+    if (!delen[0]) return null;
+    const db = { ...delen[0] } as Record<string, unknown>;
+    // Een segmentrij gaat vóór een eventuele oude kopie in de kernrij (stand van vóór de splitsing).
+    delen.slice(1).forEach((deel) => deel && Object.assign(db, deel));
+    og.__partnerOpgeslagen = new Map(ids.map((id, i) => [id, delen[i] ? JSON.stringify(delen[i]) : ""]));
+    return db as unknown as Database;
   } catch (e) {
     console.warn("Neon laden mislukt, val terug op seed:", e);
     return null;
   }
 }
 
+function splitsDatabase(db: Database): Map<number, string> {
+  const alle = db as unknown as Record<string, unknown>;
+  const kern = { ...alle };
+  const uit = new Map<number, string>();
+  for (const id of SEGMENT_IDS) {
+    const deel: Record<string, unknown> = {};
+    for (const sleutel of SEGMENTEN[id]) {
+      deel[sleutel] = alle[sleutel];
+      delete kern[sleutel];
+    }
+    uit.set(id, JSON.stringify(deel));
+  }
+  uit.set(1, JSON.stringify(kern));
+  return uit;
+}
+
 async function schrijfNaarNeon(db: Database) {
   if (!process.env.DATABASE_URL) return;
-  try {
-    const sql = neon(process.env.DATABASE_URL);
-    await sql`insert into partnerdb_state (id, state, updated_at) values (1, ${JSON.stringify(db)}::jsonb, now()) on conflict (id) do update set state = excluded.state, updated_at = now()`;
-  } catch (e) {
-    console.warn("Neon opslaan mislukt:", e);
-  }
+  // Schrijven gaat één voor één (in volgorde), zodat een oudere stand nooit over een nieuwere heen komt.
+  const vorige = og.__partnerSchrijfketen ?? Promise.resolve();
+  const nu = vorige.then(async () => {
+    try {
+      const sql = neon(process.env.DATABASE_URL!);
+      const opgeslagen = (og.__partnerOpgeslagen ??= new Map());
+      const delen = splitsDatabase(db);
+      const schrijf = async (id: number) => {
+        const json = delen.get(id)!;
+        if (opgeslagen.get(id) === json) return;
+        await sql(`insert into ${TABEL} (id, state, updated_at) values ($1, $2::jsonb, now()) on conflict (id) do update set state = excluded.state, updated_at = now()`, [id, json]);
+        opgeslagen.set(id, json);
+      };
+      // Eerst de segmenten, dan de kern: bij een onderbroken schrijfactie blijft de oude kern (met complete kopie) leesbaar.
+      await Promise.all(SEGMENT_IDS.map(schrijf));
+      await schrijf(1);
+    } catch (e) {
+      console.warn("Neon opslaan mislukt:", e);
+    }
+  });
+  og.__partnerSchrijfketen = nu;
+  await nu;
 }
 
 let opslaanTimer: ReturnType<typeof setTimeout> | null = null;
 function planOpslaan(db: Database) {
   if (!process.env.DATABASE_URL) return;
+  // In een serverless-functie blijft de instantie met after() leven tot het wegschrijven klaar is; buiten een verzoek (scripts, achtergrondtaken) gebruiken we een timer.
+  try {
+    after(() => schrijfNaarNeon(db));
+    return;
+  } catch {
+    /* geen verzoekcontext */
+  }
   if (opslaanTimer) clearTimeout(opslaanTimer);
   opslaanTimer = setTimeout(() => void schrijfNaarNeon(db), 500);
 }
@@ -53,6 +111,8 @@ export async function getDb(): Promise<Database> {
       if (uitNeon) {
         g.__partnerDb = uitNeon;
         await migreerOpgeslagen(uitNeon);
+        // Stand van vóór de splitsing: eenmalig in segmenten wegschrijven.
+        if (SEGMENT_IDS.some((id) => !og.__partnerOpgeslagen?.get(id))) await schrijfNaarNeon(uitNeon);
       }
       else if (process.env.DEMO_DATA === "1") g.__partnerDb = maakSeedDatabase();
       else g.__partnerDb = await maakStartDatabase();
