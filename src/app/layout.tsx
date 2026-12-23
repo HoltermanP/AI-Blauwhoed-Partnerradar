@@ -13,6 +13,25 @@ import UitlogKnop from "@/components/UitlogKnop";
 import { headers } from "next/headers";
 import { bepaalOmgeving, databaseAanduiding, OMGEVING_LABEL } from "@/lib/domain/omgeving";
 
+// De Nederlandse vertaling van Clerk heeft foute wachtwoordmeldingen (vaste "8 tekens" en altijd "speciaal teken").
+// Deze teksten volgen de echte regels van de Clerk-instance, net als de Engelse standaard.
+const CLERK_NL = {
+  ...nlNL,
+  unstable__errors: {
+    ...nlNL.unstable__errors,
+    form_password_length_too_short: "Het wachtwoord is te kort.",
+    passwordComplexity: {
+      sentencePrefix: "Je wachtwoord moet bestaan uit",
+      minimumLength: "{{length}} of meer tekens",
+      maximumLength: "minder dan {{length}} tekens",
+      requireLowercase: "een kleine letter",
+      requireUppercase: "een hoofdletter",
+      requireNumbers: "een cijfer",
+      requireSpecialCharacter: "een speciaal teken"
+    }
+  }
+};
+
 export function generateMetadata(): Metadata {
   const omgeving = bepaalOmgeving();
   const productie = omgeving === "productie";
@@ -97,7 +116,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   );
   // Zonder Clerk-sleutels (lokaal/demo) werkt de app zonder provider.
   return authGeconfigureerd() && !demo ? (
-    <ClerkProvider localization={nlNL} signInUrl="/inloggen" signUpUrl="/registreren" signInFallbackRedirectUrl="/" signUpFallbackRedirectUrl="/">
+    <ClerkProvider localization={CLERK_NL} signInUrl="/inloggen" signUpUrl="/registreren" signInFallbackRedirectUrl="/" signUpFallbackRedirectUrl="/">
       {pagina}
     </ClerkProvider>
   ) : (
