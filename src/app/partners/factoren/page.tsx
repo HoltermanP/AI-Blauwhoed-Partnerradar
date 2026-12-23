@@ -37,7 +37,7 @@ export default async function TabelMarktpartijenPagina({ searchParams }: { searc
           </>
         }
       />
-      <nav className="weergaveKeuze" aria-label="Welke marktpartijen">
+      <nav className="marktpartijKeuze" aria-label="Welke marktpartijen">
         {weergaven.map((w) => (
           <Link key={w.id} href={url(w.id)} className={w.id === weergave ? "gekozen" : undefined} aria-current={w.id === weergave ? "page" : undefined}>
             {w.label} <span className="aantal">{w.aantal}</span>

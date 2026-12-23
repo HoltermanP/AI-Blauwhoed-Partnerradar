@@ -1827,7 +1827,9 @@ table.dbTabel thead th:first-child { position: sticky; left: 0; z-index: 1; }
 .navTeller { margin-left: auto; font-style: normal; font-size: 11px; font-weight: 700; line-height: 18px; min-width: 20px; padding: 0 6px; text-align: center; border-radius: 9px; background: var(--blue); color: white; }
 .zijbalkVoet { margin-top: auto; padding: 12px 14px 16px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
 .zijbalkVoet .rolWisselaar { display: flex; align-items: center; gap: 8px; width: 100%; }
-.zijbalkVoet .rolWisselaar select { flex: 1; min-width: 0; max-width: none; font-size: 12.5px; }
+/* Grid-items krimpen niet vanzelf onder hun inhoud: zonder min-width 0 rekt de keuzelijst de zijbalk op. */
+.zijbalkVoet > * { min-width: 0; }
+.zijbalkVoet .rolWisselaar select { flex: 1; min-width: 0; max-width: none; width: 100%; box-sizing: border-box; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .zijbalkVoet .gebruikerMenu { display: flex; align-items: center; justify-content: space-between; gap: 8px; white-space: normal; }
 .zijbalkVoet .gebruikerMenu span { display: grid; min-width: 0; }
 .zijbalkVoet .gebruikerMenu b { font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; }
@@ -2024,10 +2026,12 @@ table.rasterTabel button.kolomKnop.actief { border-color: var(--blue); backgroun
 .kolomMenuLijst { max-height: 240px; overflow: auto; margin: 6px 0; border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; }
 .kolomMenuLijst label { display: flex; align-items: center; gap: 6px; padding: 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 400; cursor: pointer; }
 .kolomMenuKnoppen { display: flex; justify-content: flex-end; gap: 6px; }
-/* Tabel marktpartijen: keuze welke marktpartijen (alle, per partnertype, wel/niet in het houtbouwoverzicht). */
-.weergaveKeuze { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 12px 0; }
-.weergaveKeuze a { padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; background: white; color: var(--ink, #222); text-decoration: none; font-size: 13px; }
-.weergaveKeuze a:hover { border-color: var(--blue); color: var(--blue); }
-.weergaveKeuze a.gekozen { background: var(--blue); border-color: var(--blue); color: white; font-weight: 700; }
-.weergaveKeuze a .aantal { opacity: 0.75; margin-left: 4px; }
-.weergaveKeuze a.gearchiveerdKeuze { margin-left: auto; border-style: dashed; }
+/* Tabel marktpartijen: keuze welke marktpartijen (alle, per partnertype, wel/niet in het houtbouwoverzicht).
+   Selectors met :not(...) zodat de algemene linkkleur (a:not(.knop):not(.chip):not(.badge)) niet wint. */
+.marktpartijKeuze { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 12px 0; }
+.marktpartijKeuze a:not(.knop):not(.chip):not(.badge) { padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; background: white; color: var(--ink); text-decoration: none; font-size: 13px; font-weight: 600; }
+.marktpartijKeuze a:not(.knop):not(.chip):not(.badge):hover { border-color: var(--blue); color: var(--blue-deep); }
+.marktpartijKeuze a.gekozen:not(.knop):not(.chip):not(.badge) { background: var(--blue-soft); border-color: var(--blue); color: var(--blue-deep); font-weight: 700; }
+.marktpartijKeuze a .aantal { color: var(--muted); font-weight: 600; margin-left: 4px; }
+.marktpartijKeuze a.gekozen .aantal { color: var(--blue-deep); }
+.marktpartijKeuze a.gearchiveerdKeuze:not(.knop):not(.chip):not(.badge) { margin-left: auto; border-style: dashed; color: var(--muted); }
