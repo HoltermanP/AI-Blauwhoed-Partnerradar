@@ -4,7 +4,7 @@
 import { heeftRecht, huidigeGebruiker } from "@/lib/auth";
 import { aiAan } from "@/lib/aiplatform";
 import { getDb } from "@/lib/store";
-import { Knop } from "@/components/ui";
+import { Knop, Leeg } from "@/components/ui";
 import StartZoeker from "@/components/chat/StartZoeker";
 import MarktpartijenOverzicht from "@/components/start/MarktpartijenOverzicht";
 import ProjectenLijst from "@/components/start/ProjectenLijst";
@@ -17,6 +17,7 @@ export default async function Start({ searchParams }: { searchParams: Promise<SP
   const sp = await searchParams;
   const [db, gebruiker] = await Promise.all([getDb(), huidigeGebruiker()]);
   const magBewerken = heeftRecht(gebruiker.rol, "bewerken");
+  const weergaveProjecten = een(sp.weergave) === "projectmatching" || !!een(sp.project);
   const project = een(sp.project) ? db.projecten.find((p) => p.id === een(sp.project)) : undefined;
 
   return (
@@ -31,17 +32,22 @@ export default async function Start({ searchParams }: { searchParams: Promise<SP
           magBewerken ? (
             <>
               <Knop href="/partners/nieuw" variant="secundair">Nieuwe marktpartij</Knop>
-              <Knop href="/projecten/nieuw" variant="secundair">Nieuw project</Knop>
+              {weergaveProjecten ? <Knop href="/projecten/nieuw" variant="secundair">Nieuw project</Knop> : null}
             </>
           ) : null
         }
       />
-      <div className="werkblad">
-        <ProjectenLijst db={db} sp={sp} gekozenId={project?.id} magBewerken={magBewerken} />
-        <div className="werkbladHoofd">
-          {project ? <ProjectMatch db={db} project={project} sp={sp} runId={een(sp.run)} magBewerken={magBewerken} /> : <MarktpartijenOverzicht db={db} sp={sp} magBewerken={magBewerken} />}
+      {/* Standaard direct de marktpartijen; de projectenlijst met matching staat onder Projectmatching. */}
+      {weergaveProjecten ? (
+        <div className="werkblad">
+          <ProjectenLijst db={db} sp={sp} gekozenId={project?.id} magBewerken={magBewerken} />
+          <div className="werkbladHoofd">
+            {project ? <ProjectMatch db={db} project={project} sp={sp} runId={een(sp.run)} magBewerken={magBewerken} /> : <Leeg titel="Kies een project" tekst="Kies links een project om de geschikte marktpartijen te zien en achteraf te evalueren." />}
+          </div>
         </div>
-      </div>
+      ) : (
+        <MarktpartijenOverzicht db={db} sp={sp} magBewerken={magBewerken} />
+      )}
     </>
   );
 }

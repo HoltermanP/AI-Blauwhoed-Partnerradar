@@ -11,6 +11,7 @@ import { ClerkProvider } from "@clerk/nextjs";
 import { nlNL } from "@clerk/localizations";
 import UitlogKnop from "@/components/UitlogKnop";
 import { headers } from "next/headers";
+import { Suspense } from "react";
 import { bepaalOmgeving, databaseAanduiding, OMGEVING_LABEL } from "@/lib/domain/omgeving";
 
 // De Nederlandse vertaling van Clerk heeft foute wachtwoordmeldingen (vaste "8 tekens" en altijd "speciaal teken").
@@ -75,6 +76,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       <body>
         <div className={gebruiker ? "appShell" : "appShell zonderMenu"}>
           {gebruiker ? (
+            <Suspense fallback={null}>
             <Zijbalk
               beheerder={gebruiker.rol === "beheerder"}
               tellers={tellers}
@@ -92,6 +94,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
                 )
               }
             />
+            </Suspense>
           ) : null}
           <div className="appInhoud">
             {omgeving !== "productie" ? (

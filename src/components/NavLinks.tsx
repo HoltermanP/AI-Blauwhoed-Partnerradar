@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { CloudDownload, Database, Menu, Search, Settings, ShieldCheck, X, type LucideIcon } from "lucide-react";
+import { CloudDownload, Database, Menu, Network, Search, Settings, ShieldCheck, Target, X, type LucideIcon } from "lucide-react";
 
 /**
  * Hoofdnavigatie als zijbalk: onderdelen met icoon; het actieve onderdeel klapt open met zijn subpagina's.
@@ -14,25 +14,37 @@ import { CloudDownload, Database, Menu, Search, Settings, ShieldCheck, X, type L
 type Sub = { href: string; label: string; ook?: string[]; beheerder?: boolean; teller?: string };
 type Groep = { label: string; icoon: LucideIcon; subs: Sub[]; beheerder?: boolean };
 
+/** Pseudo-pad voor de hoofdpagina in de weergave Projectmatching (een gekozen project of ?weergave=projectmatching). */
+const PROJECTMATCHING = "/#projectmatching";
+
 const GROEPEN: Groep[] = [
   {
-    label: "Marktpartijen & projecten",
+    label: "Marktpartijen",
     icoon: Search,
     subs: [
-      // De dossiers (/partners/<id>, /projecten/<id>) horen bij de hoofdpagina; de oude lijstadressen verwijzen ernaar door.
-      { href: "/", label: "Zoeken en matchen", ook: ["/partners", "/projecten", "/zoeken", "/chat"] },
+      // De dossiers (/partners/<id>) horen bij de hoofdpagina; de oude lijstadressen verwijzen ernaar door.
+      { href: "/", label: "Marktpartijen", ook: ["/partners", "/zoeken", "/chat"] },
       { href: "/partners/factoren", label: "Tabel houtbouwoverzicht" },
-      { href: "/kaart", label: "Kaart" },
-      { href: "/evaluaties", label: "Evaluaties" },
-      { href: "/verbanden", label: "Verbanden" }
+      { href: "/kaart", label: "Kaart" }
     ]
   },
+  {
+    label: "Projectmatching",
+    icoon: Target,
+    subs: [
+      // Op de hoofdpagina met ?weergave=projectmatching (of een gekozen project); zie `padSleutel`.
+      { href: "/?weergave=projectmatching", label: "Projectmatching", ook: [PROJECTMATCHING, "/projecten"] },
+      { href: "/evaluaties", label: "Evaluaties" }
+    ]
+  },
+  { label: "Verbanden", icoon: Network, subs: [{ href: "/verbanden", label: "Verbanden" }] },
   {
     label: "Ophalen",
     icoon: CloudDownload,
     subs: [
       { href: "/verrijking", label: "Verrijken", teller: "voorstellen" },
-      { href: "/discovery", label: "Nieuwe marktpartijen", teller: "kandidaten" }
+      { href: "/discovery", label: "Nieuwe marktpartijen zoeken", teller: "kandidaten" },
+      { href: "/importeren", label: "Importeren" }
     ]
   },
   {
@@ -51,8 +63,8 @@ const GROEPEN: Groep[] = [
     subs: [
       { href: "/beheer", label: "Instellingen" },
       { href: "/beheer/ophalen", label: "Instellingen ophalen" },
-      { href: "/factoren", label: "Factoren", ook: ["/beheer/factoren"] },
-      { href: "/beheer/blauwdruk-data", label: "Blauwdruk-Data", ook: ["/beheer/goudstandaard"] },
+      { href: "/factoren", label: "Kenmerken", ook: ["/beheer/factoren"] },
+      { href: "/beheer/blauwdruk-data", label: "Kernprofiel", ook: ["/beheer/goudstandaard"] },
       { href: "/beheer/gewichten", label: "Gewichten" },
       { href: "/beheer/gebruikers", label: "Gebruikers" },
       { href: "/beheer/verbruik", label: "AI-verbruik" },
@@ -77,7 +89,9 @@ function actief(pad: string, groepen: Groep[]) {
 export type Tellers = Partial<Record<"voorstellen" | "kandidaten" | "vrijgave", number>>;
 
 export default function Zijbalk({ beheerder = false, tellers = {}, gebruiker, omgeving }: { beheerder?: boolean; tellers?: Tellers; gebruiker: ReactNode; omgeving?: ReactNode }) {
-  const pad = usePathname();
+  const werkelijkPad = usePathname();
+  const sp = useSearchParams();
+  const pad = werkelijkPad === "/" && (sp.get("project") || sp.get("weergave") === "projectmatching") ? PROJECTMATCHING : werkelijkPad;
   // Het uitschuifmenu (telefoon) is open voor het pad waarop het geopend is: na navigeren is het vanzelf weer dicht.
   const [openOp, setOpenOp] = useState<string | null>(null);
   const open = openOp === pad;

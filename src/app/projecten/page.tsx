@@ -2,5 +2,5 @@
 import { redirect } from "next/navigation";
 
 export default function ProjectenPagina() {
-  redirect("/#projecten");
+  redirect("/?weergave=projectmatching");
 }
