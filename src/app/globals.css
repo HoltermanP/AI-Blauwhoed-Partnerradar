@@ -2003,3 +2003,31 @@ table.rasterTabel .rasterKolommen th { height: 32px; box-sizing: border-box; }
 table.rasterTabel .rasterFilters th { top: 64px; padding: 4px 6px; background: white; }
 table.rasterTabel .rasterFilters th:first-child { left: 0; z-index: 3; }
 table.rasterTabel .rasterFilters input { width: 100%; min-width: 70px; font-size: 12px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 4px; }
+
+/* Tabel houtbouwoverzicht: filterregel en kolommenu (sorteren + selectiefilter, zoals de autofilter in Excel). */
+table.rasterTabel .rasterKolommen th { height: 34px; box-sizing: border-box; }
+table.rasterTabel .rasterFilters th { top: 66px; padding: 4px 6px; }
+table.rasterTabel .rasterFilters th:first-child { left: 0; z-index: 3; }
+table.rasterTabel .rasterFilters input { width: 100%; min-width: 80px; min-height: 26px; padding: 2px 6px; font-size: 12px; font-weight: 400; }
+.kolomKop { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.kolomKop > span { overflow: hidden; text-overflow: ellipsis; }
+table.rasterTabel button.kolomKnop { flex: none; min-height: 22px; padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; background: white; color: #555; font-size: 12px; font-weight: 400; line-height: 20px; }
+table.rasterTabel button.kolomKnop:hover { border-color: var(--blue); color: var(--blue); }
+table.rasterTabel button.kolomKnop.actief { border-color: var(--blue); background: var(--blue-soft, #eef3fa); color: var(--blue); font-weight: 700; }
+.kolomMenu { position: fixed; z-index: 50; width: 290px; background: white; border: 1px solid #c9d1db; border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16); padding: 6px; font-size: 13px; }
+.kolomMenuTitel { font-weight: 700; padding: 4px 8px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kolomMenu button.kolomMenuRegel { display: block; width: 100%; text-align: left; background: transparent; border: 0; border-radius: 4px; color: var(--ink, #222); font-weight: 400; padding: 6px 8px; min-height: 0; }
+.kolomMenu button.kolomMenuRegel:hover { background: var(--blue-soft, #eef3fa); }
+.kolomMenu button.kolomMenuRegel.gekozen { font-weight: 700; color: var(--blue); }
+.kolomMenu hr { border: 0; border-top: 1px solid var(--line); margin: 6px 0; }
+.kolomMenu input.kolomMenuZoek { width: 100%; min-height: 30px; padding: 4px 8px; font-size: 13px; box-sizing: border-box; }
+.kolomMenuLijst { max-height: 240px; overflow: auto; margin: 6px 0; border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; }
+.kolomMenuLijst label { display: flex; align-items: center; gap: 6px; padding: 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 400; cursor: pointer; }
+.kolomMenuKnoppen { display: flex; justify-content: flex-end; gap: 6px; }
+/* Tabel marktpartijen: keuze welke marktpartijen (alle, per partnertype, wel/niet in het houtbouwoverzicht). */
+.weergaveKeuze { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 12px 0; }
+.weergaveKeuze a { padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; background: white; color: var(--ink, #222); text-decoration: none; font-size: 13px; }
+.weergaveKeuze a:hover { border-color: var(--blue); color: var(--blue); }
+.weergaveKeuze a.gekozen { background: var(--blue); border-color: var(--blue); color: white; font-weight: 700; }
+.weergaveKeuze a .aantal { opacity: 0.75; margin-left: 4px; }
+.weergaveKeuze a.gearchiveerdKeuze { margin-left: auto; border-style: dashed; }

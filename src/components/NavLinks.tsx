@@ -24,7 +24,7 @@ const GROEPEN: Groep[] = [
     subs: [
       // De dossiers (/partners/<id>) horen bij de hoofdpagina; de oude lijstadressen verwijzen ernaar door.
       { href: "/", label: "Marktpartijen", ook: ["/partners", "/zoeken", "/chat"] },
-      { href: "/partners/factoren", label: "Tabel houtbouwoverzicht" },
+      { href: "/partners/factoren", label: "Tabel marktpartijen" },
       { href: "/kaart", label: "Kaart" }
     ]
   },

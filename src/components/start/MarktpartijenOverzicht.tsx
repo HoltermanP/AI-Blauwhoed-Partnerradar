@@ -134,7 +134,7 @@ export default function MarktpartijenOverzicht({ db, sp, magBewerken }: { db: Da
         }
         acties={
           <div className="paginaActies">
-            <Knop href="/partners/factoren" variant="tekst" klein>Tabel houtbouwoverzicht</Knop>
+            <Knop href="/partners/factoren" variant="tekst" klein>Tabel marktpartijen</Knop>
             <Knop href="/kaart" variant="tekst" klein>Kaart</Knop>
             {magBewerken ? <Knop href="/partners/nieuw" klein>Nieuwe marktpartij</Knop> : null}
           </div>
@@ -353,7 +353,7 @@ export default function MarktpartijenOverzicht({ db, sp, magBewerken }: { db: Da
         <details className="uitklap importExport">
           <summary>Exporteren</summary>
           <div className="paginaActies">
-            <Knop href="/api/export/partners?formaat=factoren" variant="secundair" klein>Export houtbouwoverzicht (Excel)</Knop>
+            <Knop href="/api/export/partners?formaat=factoren" variant="secundair" klein>Export tabel marktpartijen (Excel)</Knop>
             <Knop href="/api/export/partners?formaat=xlsx" variant="secundair" klein>Export (Excel)</Knop>
             <Knop href="/api/export/partners" variant="secundair" klein>Export (CSV)</Knop>
             <Knop href="/api/export/partners?formaat=pdf" variant="secundair" klein>Export (PDF)</Knop>

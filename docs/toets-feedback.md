@@ -1,14 +1,16 @@
 # Toets partnerdatabase aan de feedback
 
-Status: **analyse afgerond, bak A uitgevoerd (incl. A11)**, niet gecommit en niet gedeployed. De AI-test is vervallen. Peildatum 23-12-2026, commit `5c0a23a` (eerste versie op `eb04084`, daarna bijgewerkt). De uitvoering staat in hoofdstuk 0; hoofdstukken 1 t/m 5 beschrijven de stand vóór de uitvoering.
+Status: **analyse afgerond, bak A uitgevoerd (incl. A11), live sinds 23-12-2026 08:50** (commit `245f4f2`, backup 24 vooraf, migratie v19 gedraaid). De AI-test is vervallen. Peildatum 23-12-2026, commit `5c0a23a` (eerste versie op `eb04084`, daarna bijgewerkt). De uitvoering staat in hoofdstuk 0; hoofdstukken 1 t/m 5 beschrijven de stand vóór de uitvoering.
 
 **Hoe ik gekeken heb.** Ik heb de code en de Excel gelezen. De draaiende app en Vercel heb ik niet geopend. De productiedatabase is in een eerdere sessie alleen lezend bekeken (bijlage E); in deze ronde niet opnieuw. Waar ik "gezien" schrijf, staat bestand en regel erbij. Waar ik iets niet gecontroleerd heb, staat dat er.
 
-**Let op: code en live verschillen.** Commit `5c0a23a` (23-12 08:40) heeft al een deel van de feedback verwerkt: startpagina op Marktpartijen, aparte menugroepen Projectmatching en Verbanden, een pagina Importeren, en de menulabels Kenmerken en Kernprofiel. Die commit is **nog niet gedeployed**: de laatste deploy is `eb04084` van 23-12 06:51 (`.deploys.json`). Wat de opdrachtgever nu op productie ziet, is dus de stand van vóór deze punten.
+**Let op: code en live verschillen.** Commit `5c0a23a` (23-12 08:40) heeft al een deel van de feedback verwerkt: startpagina op Marktpartijen, aparte menugroepen Projectmatching en Verbanden, een pagina Importeren, en de menulabels Kenmerken en Kernprofiel. **Correctie:** die commit stond wél live. Vercel deployt automatisch bij elke push naar `master` (GitHub-deployment 23-12 07:41); `.deploys.json` houdt alleen deploys via `npm run deploy` bij.
 
 ---
 
-## 0. Stand van de uitvoering (23-12-2026, niet gecommit, niet gedeployed)
+## 0. Stand van de uitvoering (23-12-2026, live sinds 08:50, commit `245f4f2`)
+
+**Uitkomst migratie v19 op productie (auditlog):** 59 kenmerken toegevoegd, 34 bijgewerkt; 103 marktpartijen gekoppeld aan v0.4; 698 waarden toegevoegd; 96 vervangen (vorige waarde in `correctie`); 103 door een mens vastgestelde waarden wijken af van v0.4 en zijn niet vervangen (vooral prefabricage, conceptbouw en biobased); 7 eerdere Excel-waarden staan niet meer in v0.4 (bewaard). Backup vooraf: 24 (versie 18). Besluit Patrick 23-12: tabblad Historie blijft verborgen; nieuwe partijen uit een import hoeven niet eerst als concept.
 
 Besluit van Patrick op 23-12: **de AI-test uit stap 2 gaat niet door**; gebruikers controleren de gegevens handmatig. Bak A is daarna uitgevoerd. A11 volgde na het tweede besluit: **v0.4 is de basis** (B1). De rest van bak B wacht op de opdrachtgever.
 

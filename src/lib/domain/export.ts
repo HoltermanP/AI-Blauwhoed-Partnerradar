@@ -4,9 +4,9 @@ import { BASISVELD_LABEL } from "./types";
 import { totaalscore } from "./tevredenheid";
 import { basisveldVerificatie, VERIFICATIE_LABEL, verificatieVan } from "./verificatie";
 import { onderbouwKandidaat } from "./onderbouwing";
-import { STATUS_LABEL } from "../format";
+import { ROL_LABEL, STATUS_LABEL } from "../format";
 import { EXCEL_GROEPEN, EXCEL_KOLOMMEN, excelCel, excelRijen } from "./excelkolommen";
-import type { Database, MatchRun } from "./types";
+import { ROLLEN, type Database, type MatchRun, type Partner } from "./types";
 
 function cel(v: unknown): string {
   const s = v === null || v === undefined ? "" : String(v);
@@ -155,18 +155,49 @@ export function matchRijen(run: MatchRun, db: Database) {
 }
 
 /**
- * Tabel in de vorm van het houtbouwoverzicht van Blauwhoed: dezelfde kolommen in dezelfde volgorde en groepen als de Excel
- * (indeling v0.4, zie excelkolommen.ts), één rij per concept. De cellen komen uit de bewaarde importrijen van de marktpartij;
- * een streepje of lege cel blijft leeg. Marktpartijen zonder rij uit het overzicht doen alleen mee met `metOverige` en krijgen
- * dan één rij met alleen naam, plaats en website. Gebruikt voor de tabel in de app en de Excel-export.
+ * Weergaven van de tabel marktpartijen (feedback dec 2026): standaard alle marktpartijen, met een filter op partnertype
+ * (bv. houtbouwers) en op wel/niet in het houtbouwoverzicht van Blauwhoed. Alleen bestaande gegevens: de partnertypes
+ * (`rollen`) en de bewaarde Excel-rijen.
  */
-export function houtbouwTabel(db: Database, metGearchiveerd = false, metOverige = false) {
+export type TabelWeergave = "alle" | "excel" | "niet_excel" | Partner["rollen"][number];
+
+export function geldigeWeergave(w: string | null | undefined): TabelWeergave {
+  return w === "excel" || w === "niet_excel" || (ROLLEN as string[]).includes(w ?? "") ? (w as TabelWeergave) : "alle";
+}
+
+function inWeergave(p: Partner, weergave: TabelWeergave) {
+  if (weergave === "alle") return true;
+  if (weergave === "excel") return excelRijen(p.brongegevens).length > 0;
+  if (weergave === "niet_excel") return excelRijen(p.brongegevens).length === 0;
+  return p.rollen.includes(weergave);
+}
+
+/** De keuzes boven de tabel, met het aantal marktpartijen per keuze (partnertypes zonder marktpartijen vallen weg). */
+export function tabelWeergaven(db: Database, metGearchiveerd = false): Array<{ id: TabelWeergave; label: string; aantal: number }> {
+  const ps = exportPartners(db, metGearchiveerd);
+  const tel = (w: TabelWeergave) => ps.filter((p) => inWeergave(p, w)).length;
+  return [
+    { id: "alle" as TabelWeergave, label: "Alle marktpartijen", aantal: ps.length },
+    ...ROLLEN.map((r) => ({ id: r as TabelWeergave, label: r === "architect" ? "Architecten" : `${ROL_LABEL[r]}s`, aantal: tel(r) })).filter((w) => w.aantal > 0),
+    { id: "excel" as TabelWeergave, label: "In het houtbouwoverzicht", aantal: tel("excel") },
+    { id: "niet_excel" as TabelWeergave, label: "Niet in het houtbouwoverzicht", aantal: tel("niet_excel") }
+  ];
+}
+
+/**
+ * Tabel marktpartijen in de vorm van het houtbouwoverzicht van Blauwhoed: dezelfde kolommen in dezelfde volgorde en groepen
+ * als de Excel (indeling v0.4, zie excelkolommen.ts), één rij per concept. De cellen komen uit de bewaarde importrijen van de
+ * marktpartij; een streepje of lege cel blijft leeg. Marktpartijen zonder rij uit het overzicht krijgen één rij met alleen
+ * naam, plaats en website (er worden geen andere gegevens in de Excel-kolommen gezet). Gebruikt voor de tabel en de Excel-export.
+ */
+export function houtbouwTabel(db: Database, metGearchiveerd = false, weergave: TabelWeergave = "alle") {
   const kolommen = EXCEL_KOLOMMEN;
   const rijen: Array<{ partnerId: string; cellen: Record<string, string> }> = [];
   exportPartners(db, metGearchiveerd).forEach((p) => {
+    if (!inWeergave(p, weergave)) return;
     const bronrijen = excelRijen(p.brongegevens);
     if (!bronrijen.length) {
-      if (metOverige) rijen.push({ partnerId: p.id, cellen: { Organisatie: p.naam, Plaats: p.vestigingsplaats, "Bron 1 - Website": p.website ?? "" } });
+      rijen.push({ partnerId: p.id, cellen: { Organisatie: p.naam, Plaats: p.vestigingsplaats, "Bron 1 - Website": p.website ?? "" } });
       return;
     }
     bronrijen.forEach((r) => {
