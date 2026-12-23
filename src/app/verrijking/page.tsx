@@ -1,6 +1,5 @@
 // Epic 6: verrijking en AI-extractie (US-29 t/m US-31, US-48).
 import Link from "next/link";
-import AandraagPaneel from "@/components/discovery/AandraagPaneel";
 import VerrijkingStart from "@/components/verrijking/VerrijkingStart";
 import VoorstellenLijst from "@/components/verrijking/VoorstellenLijst";
 import { Badge, Kaart, Knop, Leeg, PaginaKop } from "@/components/ui";
@@ -10,8 +9,8 @@ import { datumTijd } from "@/lib/format";
 import { getDb } from "@/lib/store";
 import { budgetStatus, schatVerrijkingsronde } from "@/lib/domain/kosten";
 import { schemaVan, selecteerPartners } from "@/lib/domain/schema";
-import type { SchattingPerOmvang } from "@/components/verrijking/VerrijkingStart";
 import { aiAan } from "@/lib/aiplatform";
+import type { SchattingPerOmvang } from "@/components/verrijking/VerrijkingStart";
 
 // Server actions op deze pagina (verrijking via internet) mogen tot 60 s duren (Vercel).
 export const maxDuration = 300;
@@ -46,7 +45,7 @@ export default async function VerrijkingPagina({ searchParams }: { searchParams:
       <PaginaKop
         eyebrow="Ophalen"
         titel="Verrijken"
-        intro="Twee dingen: de marktpartijen die al in het bestand staan aanvullen met openbare bedrijfsinformatie, en nieuwe partijen laten aandragen. Alles komt binnen als voorstel; een mens beoordeelt het en waarden uit het houtbouwoverzicht worden nooit automatisch overschreven."
+        intro="De marktpartijen die al in het bestand staan aanvullen met openbare bedrijfsinformatie: bij het aanmaken, op verzoek en periodiek volgens een schema. Alles komt binnen als voorstel; een mens beoordeelt het en waarden uit het houtbouwoverzicht worden nooit automatisch overschreven."
         acties={
           <Knop href="/beheer/ophalen" variant="secundair">
             Instellingen
@@ -54,18 +53,14 @@ export default async function VerrijkingPagina({ searchParams }: { searchParams:
         }
       />
 
-      <Kaart titel="1. Bestaande marktpartijen aanvullen">
+      <Kaart titel="Bestaande marktpartijen aanvullen">
+        <p className="muted klein-tekst">
+          Nieuwe partijen vinden (zelf gericht zoeken of door AI laten aandragen op basis van een zoekprofiel) gaat via{" "}
+          <Link href="/discovery">Nieuwe marktpartijen zoeken</Link>.
+        </p>
         <VerrijkingStart partners={partners} magBewerken={magBewerken} externeBronnen={i.externeBronnenToegestaan} schattingen={schattingen} budgetOverschreden={budget.overschreden} openRonde={openRonde ? `${openRonde.partnerIdsVerwerkt.length} van ${openRonde.totaal} verwerkt` : null} />
       </Kaart>
 
-      <Kaart titel="2. Nieuwe marktpartijen laten aandragen" acties={<Link href="/discovery">Gericht zoeken</Link>}>
-        <p className="muted klein-tekst">
-          AI zoekt op basis van een bewaard zoekprofiel naar partijen die nog niet in het bestand staan. Elke gevonden partij wordt een
-          concept en komt pas na vrijgave door een beheerder in het bestand. Zelf gericht zoeken op rol, trefwoorden en regio kan via{" "}
-          <Link href="/discovery">Nieuwe marktpartijen zoeken</Link>.
-        </p>
-        <AandraagPaneel profielen={(db.zoekprofielen ?? []).map((z) => ({ id: z.id, naam: z.naam, trefwoorden: z.trefwoorden }))} magAandragen={heeftRecht(gebruiker.rol, "beheer")} aiActief={aiActief} />
-      </Kaart>
 
       <Kaart titel={rondeParam ? "Verschillen van de gekozen ronde" : "Voorstellen"} acties={rondeParam ? <Link href="/verrijking">Alle voorstellen</Link> : null}>
         <nav className="tabs" aria-label="Status">

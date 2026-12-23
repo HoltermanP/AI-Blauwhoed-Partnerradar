@@ -192,12 +192,13 @@ export function tabelWeergaven(db: Database, metGearchiveerd = false): Array<{ i
  */
 export function houtbouwTabel(db: Database, metGearchiveerd = false, weergave: TabelWeergave = "alle") {
   const kolommen = EXCEL_KOLOMMEN;
-  const rijen: Array<{ partnerId: string; cellen: Record<string, string> }> = [];
+  // website: van het profiel, voor een klikbare link als de Excel-cel alleen tekst heeft (bv. de titel van een hyperlink).
+  const rijen: Array<{ partnerId: string; website?: string; cellen: Record<string, string> }> = [];
   exportPartners(db, metGearchiveerd).forEach((p) => {
     if (!inWeergave(p, weergave)) return;
     const bronrijen = excelRijen(p.brongegevens);
     if (!bronrijen.length) {
-      rijen.push({ partnerId: p.id, cellen: { Organisatie: p.naam, Plaats: p.vestigingsplaats, "Bron 1 - Website": p.website ?? "" } });
+      rijen.push({ partnerId: p.id, website: p.website || undefined, cellen: { Organisatie: p.naam, Plaats: p.vestigingsplaats, "Bron 1 - Website": p.website ?? "" } });
       return;
     }
     bronrijen.forEach((r) => {
@@ -205,7 +206,7 @@ export function houtbouwTabel(db: Database, metGearchiveerd = false, weergave: T
       kolommen.forEach((k) => {
         if (r.cellen[k] !== undefined && !excelCel(k, r.cellen[k]).leeg) cellen[k] = r.cellen[k];
       });
-      rijen.push({ partnerId: p.id, cellen: { ...cellen, Organisatie: r.cellen.Organisatie?.trim() || p.naam } });
+      rijen.push({ partnerId: p.id, website: p.website || undefined, cellen: { ...cellen, Organisatie: r.cellen.Organisatie?.trim() || p.naam } });
     });
   });
   rijen.sort((a, b) => (a.cellen.Organisatie ?? "").localeCompare(b.cellen.Organisatie ?? "", "nl") || (a.cellen.Conceptnaam ?? "").localeCompare(b.cellen.Conceptnaam ?? "", "nl"));

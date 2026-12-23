@@ -11,7 +11,17 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { excelCel } from "@/lib/domain/excelkolommen";
 
-type Rij = { partnerId: string; cellen: Record<string, string> };
+type Rij = { partnerId: string; website?: string; cellen: Record<string, string> };
+
+const WEBSITEKOLOM = "Bron 1 - Website";
+/** Link voor een cel: een webadres in de cel zelf, of in de websitekolom de website van het profiel als de cel alleen tekst is. */
+function linkVan(kolom: string, v: string, website?: string) {
+  const t = v.trim();
+  if (/^https?:\/\/\S+$/i.test(t)) return t;
+  if (/^www\.\S+\.\S+$/i.test(t)) return `https://${t}`;
+  if (kolom === WEBSITEKOLOM && t && website) return /^https?:\/\//i.test(website) ? website : `https://${website}`;
+  return null;
+}
 type Sortering = { kolom: string; richting: "op" | "af" } | null;
 type Menu = { kolom: string; x: number; y: number } | null;
 
@@ -67,7 +77,7 @@ export default function HoutbouwTabel({ kolommen, groepen, rijen }: { kolommen: 
   const tekstFilters = useMemo(() => Object.entries(filters).filter(([, v]) => v.trim()), [filters]);
   const selectieFilters = useMemo(() => Object.entries(selectie).map(([k, s]) => [k, new Set(s)] as const), [selectie]);
   // Getoonde waarden: zoals in de Excel bedoeld (afgerond, percentages als %); filteren en sorteren gebeurt op wat je ziet.
-  const getoond = useMemo(() => rijen.map((r) => ({ partnerId: r.partnerId, cellen: Object.fromEntries(kolommen.map((k) => [k, excelCel(k, r.cellen[k]).tekst])) })), [rijen, kolommen]);
+  const getoond = useMemo(() => rijen.map((r) => ({ partnerId: r.partnerId, website: r.website, cellen: Object.fromEntries(kolommen.map((k) => [k, excelCel(k, r.cellen[k]).tekst])) })), [rijen, kolommen]);
 
   const passeert = (r: { cellen: Record<string, string> }, behalve?: string) =>
     tekstFilters.every(([k, f]) => k === behalve || voldoet(r.cellen[k] ?? "", f)) && selectieFilters.every(([k, s]) => k === behalve || s.has(sleutel(r.cellen[k] ?? "")));
@@ -165,7 +175,16 @@ export default function HoutbouwTabel({ kolommen, groepen, rijen }: { kolommen: 
                     </th>
                   ) : (
                     <td key={k} title={v.length > 40 ? v : undefined}>
-                      {v}
+                      {(() => {
+                        const href = linkVan(k, v, r.website);
+                        return href ? (
+                          <a href={href} target="_blank" rel="noopener noreferrer" title={href}>
+                            {v}
+                          </a>
+                        ) : (
+                          v
+                        );
+                      })()}
                     </td>
                   );
                 })}
