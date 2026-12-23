@@ -32,7 +32,7 @@ export default function DiscoveryStart({ projecten, profielen, magStarten }: { p
   };
 
   const [regio, setRegio] = useState("");
-  // US-11: zoekmodus 'upcoming' voor opkomende partijen (opvallend project, prijs of nominatie).
+  // US-11: zoekmodus 'upcoming' voor opkomende partijen (jong, groeiend, vernieuwend of recent erkend).
   const [modus, setModus] = useState<"regulier" | "upcoming">("regulier");
   const [profielNaam, setProfielNaam] = useState("");
   const toggleRol = (rol: Rol) => setRollen((r) => (r.includes(rol) ? r.filter((x) => x !== rol) : [...r, rol]));
@@ -113,8 +113,8 @@ export default function DiscoveryStart({ projecten, profielen, magStarten }: { p
           <label>
             <input type="radio" name="modus" checked={modus === "regulier"} onChange={() => setModus("regulier")} /> Gevestigde partijen
           </label>
-          <label title="Zoekt breed op internet naar kleine en jonge bedrijven die opvielen door een prijs, nominatie, vakmedia, nieuws of socials (via Claude), plus de prijzenbronnen onder Verrijking → Bronnen. Per kandidaat staan de aanleiding en de bron erbij; kandidaten krijgen het label upcoming">
-            <input type="radio" name="modus" checked={modus === "upcoming"} onChange={() => setModus("upcoming")} /> Upcoming: nieuw talent (prijzen, nominaties, opvallende projecten)
+          <label title="Zoekt breed op internet (via Claude) naar kleine en jonge bedrijven die opkomen: recent opgericht, hard groeiend (personeel, vestigingen, investeringen, grotere projecten), vernieuwend, of opgevallen door een prijs, nominatie, vakmedia, nieuws of socials, plus de prijzenbronnen onder Verrijking → Bronnen. Per kandidaat staan de aanleiding en de bron erbij; kandidaten krijgen het label upcoming">
+            <input type="radio" name="modus" checked={modus === "upcoming"} onChange={() => setModus("upcoming")} /> Upcoming: nieuw talent (jong, groeiend, vernieuwend of bekroond)
           </label>
         </div>
       </div>

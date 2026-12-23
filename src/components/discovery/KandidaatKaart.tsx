@@ -84,7 +84,7 @@ export default function KandidaatKaart({ kandidaat, projectNaam, dubbelNaam, rec
       </p>
       {typeof k.ruweData.aanleiding === "string" ? (
         <p className="klein-tekst">
-          <Badge kleur="mint" titel="Waarom deze partij opviel: prijs, nominatie, nieuws of socials">upcoming</Badge> {k.ruweData.aanleiding}
+          <Badge kleur="mint" titel="Waarom deze partij opkomend is: oprichtingsjaar, groei, vernieuwing, prijs, nieuws of socials">upcoming</Badge> {k.ruweData.aanleiding}
           {typeof k.ruweData.aanleidingBron === "string" ? (
             <>
               {" "}

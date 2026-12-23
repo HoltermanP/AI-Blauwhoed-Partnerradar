@@ -1037,7 +1037,7 @@ export async function startDiscovery(projectId: string | null, rollen: Rol[], tr
     const db = await getDb();
     const project = projectId ? db.projecten.find((p) => p.id === projectId) : undefined;
     const upcoming = modus === "upcoming";
-    // US-11: in de modus 'upcoming' zoekt discovery naar opkomende partijen: opvallende projecten, prijzen en nominaties.
+    // US-11: in de modus 'upcoming' zoekt discovery naar opkomende partijen: jong, groeiend, vernieuwend of recent erkend (prijs, nominatie, nieuws).
     // Zoektermen: eigen trefwoorden, anders projecttype en vaktermen uit het project (niet de hele omschrijving: dat levert woningportalen op).
     const woorden = [trefwoorden.trim() || (project ? zoektermenVoorProject(project) : ""), upcoming ? "genomineerd" : ""].join(" ").split(/\s+/).filter(Boolean);
     const connectors: BronConnector[] = [];
@@ -1072,9 +1072,9 @@ export async function startDiscovery(projectId: string | null, rollen: Rol[], tr
     const getoetst = await alsAIBewerking("discovery", g.naam, `discovery ${rollen.join(",")} ${trefwoorden}`.trim(), async () => {
       // Terugval: blokkeren de zoekmachines het verkeer van de server of geven ze onzin terug (Bing doet dat bij serververkeer),
       // dan zoekt Claude (web search) de bedrijfswebsites op. Maatstaf is het aantal bruikbare websites na de regeltoets.
-      // Upcoming: Claude zoekt breed (prijzen, nominaties, vakmedia, nieuws, socials) naar kleine en jonge bedrijven, met aanleiding en bron.
+      // Upcoming: Claude zoekt breed (oprichtingsjaar, groei, vernieuwing, prijzen, vakmedia, nieuws, socials) naar kleine en jonge bedrijven, met aanleiding en bron.
       if (upcoming && db.instellingen.externeBronnenToegestaan && aiBeschikbaar()) {
-        zetAanroepDoel("opkomende partijen zoeken (prijzen, nieuws, socials)");
+        zetAanroepDoel("opkomende partijen zoeken (oprichting, groei, prijzen, nieuws)");
         const vondsten = (await aiZoekUpcoming({ rollen: rollen.map((r) => ROL_LABEL[r].toLowerCase()), trefwoorden: woorden.filter((w) => w !== "genomineerd").join(" "), regio: regio || undefined })) ?? [];
         const bekend = new Set(gevonden.map((k) => k.website ?? k.bronUrl));
         const gelezen = await Promise.all(
@@ -1082,12 +1082,12 @@ export async function startDiscovery(projectId: string | null, rollen: Rol[], tr
             .filter((v) => !bekend.has(v.website))
             .map(async (v) => {
               const rol = rollen.find((r) => v.rol.includes(r) || v.rol.includes(ROL_LABEL[r].toLowerCase())) ?? rollen[0];
-              const k = await kandidaatVanWebsite(v.website, rol, "Upcoming via Claude (prijzen, nieuws, socials)", v.aanleiding, regio || undefined, rollen);
+              const k = await kandidaatVanWebsite(v.website, rol, "Upcoming via Claude (oprichting, groei, prijzen, nieuws)", v.aanleiding, regio || undefined, rollen);
               // Website niet te lezen (vaak een verkeerd geraden domein): niet stil laten vallen, maar op het artikel laten toetsen
               // en zonder website aandragen; de beoordelaar zoekt de site dan zelf op.
               if (!k) {
                 if (!v.bronUrl) return null;
-                return { naam: v.naam, rollen: [rol], bron: "Upcoming via Claude (prijzen, nieuws, socials)", bronUrl: v.bronUrl, vestigingsplaats: regio || undefined, ruweData: { profiel: v.aanleiding, referenties: [], zoekterm: v.aanleiding, websiteTekst: v.aanleiding, aanleiding: v.aanleiding, aanleidingBron: v.bronUrl, websiteNietBevestigd: v.website, upcoming: true } };
+                return { naam: v.naam, rollen: [rol], bron: "Upcoming via Claude (oprichting, groei, prijzen, nieuws)", bronUrl: v.bronUrl, vestigingsplaats: regio || undefined, ruweData: { profiel: v.aanleiding, referenties: [], zoekterm: v.aanleiding, websiteTekst: v.aanleiding, aanleiding: v.aanleiding, aanleidingBron: v.bronUrl, websiteNietBevestigd: v.website, upcoming: true } };
               }
               // De aanleiding telt mee in de regeltoets: een kleine site zegt weinig, het nieuwsbericht of de prijs vaak meer.
               const tekst = `${k.naam} ${v.naam} ${v.aanleiding} ${String(k.ruweData.websiteTekst ?? "")}`;
@@ -1099,7 +1099,7 @@ export async function startDiscovery(projectId: string | null, rollen: Rol[], tr
             })
         );
         gelezen.forEach((k) => k && gevonden.push(k));
-        if (vondsten.length) bronnamen.push("Prijzen, nieuws en socials via Claude");
+        if (vondsten.length) bronnamen.push("Oprichting, groei, prijzen en nieuws via Claude");
       }
       if (!upcoming && filterRelevant(gevonden).relevant.length < 3 && db.instellingen.externeBronnenToegestaan && aiBeschikbaar()) {
         const extra = woorden.filter((w) => w.length > 2 && !/^\d+$/.test(w)).slice(0, 3).join(" ");

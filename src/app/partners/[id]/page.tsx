@@ -80,7 +80,7 @@ export default async function PartnerDossier({ params, searchParams }: { params:
         titel={p.naam}
         intro={
           <span className="partnerKopMeta">
-            <StatusBadge status={p.status} /> {p.tags.includes("upcoming") ? <Badge kleur="mint" titel="Opkomende partij (bijv. na een prijs of nominatie)">upcoming</Badge> : null} {p.rollen.map((r) => <Badge key={r} kleur="grijs">{ROL_LABEL[r]}</Badge>)} <span>{p.vestigingsplaats} · werkgebied {p.werkgebiedKm} km</span>
+            <StatusBadge status={p.status} /> {p.tags.includes("upcoming") ? <Badge kleur="mint" titel="Opkomende partij (bijv. jong, sterk groeiend, vernieuwend of bekroond)">upcoming</Badge> : null} {p.rollen.map((r) => <Badge key={r} kleur="grijs">{ROL_LABEL[r]}</Badge>)} <span>{p.vestigingsplaats} · werkgebied {p.werkgebiedKm} km</span>
             {p.website ? (
               <a href={p.website} target="_blank" rel="noreferrer">
                 {p.website.replace(/^https?:\/\//, "")}

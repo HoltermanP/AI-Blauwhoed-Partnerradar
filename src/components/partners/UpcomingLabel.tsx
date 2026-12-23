@@ -1,5 +1,5 @@
 "use client";
-// US-11: label 'upcoming' voor opkomende partijen (bijv. na een prijs of nominatie), los van de status.
+// US-11: label 'upcoming' voor opkomende partijen (bijv. jong, sterk groeiend, vernieuwend of bekroond), los van de status.
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { zetUpcomingLabel } from "@/lib/actions";
