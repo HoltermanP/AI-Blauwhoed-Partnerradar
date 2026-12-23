@@ -18,7 +18,7 @@ export default function EvaluatiesTab({ db, projectId, engagementId, magEvaluere
       <p className="muted klein-tekst">Beoordeel elke betrokken organisatie (nooit een persoon) tussentijds of na oplevering op kwaliteit, planning, budget, samenwerking en duurzaamheidsprestatie, met uw ervaring in eigen woorden. Na acceptatie door een beheerder voeden evaluaties de afgeleide kenmerken, de matching en de AI-chat.</p>
       {naOplevering && ontbrekend.length ? (
         <Melding soort="waarschuwing">
-          Project is {p.fase}; {ontbrekend.length} van {engagements.length} engagement(s) zijn nog niet geëvalueerd.
+          Project is {p.fase}; {ontbrekend.length} van {engagements.length} projectdeelname(s) zijn nog niet geëvalueerd.
         </Melding>
       ) : null}
       {!naOplevering && engagements.length ? <Melding soort="info">Project is nog in fase &apos;{p.fase}&apos;. Beoordelen is bedoeld na oplevering, maar tussentijds vastleggen kan.</Melding> : null}

@@ -236,6 +236,6 @@ export function laadAanvulling(db: Database, locaties: Map<string, Geo | null>, 
     });
   });
 
-  db.audit.unshift({ id: nieuwId("audit"), op: iso, door: "systeem", gebruikersrol: "beheerder", entiteit: "database", entiteitId: "aanvulling", actie: "aanvullende dataset geladen", details: `${u.partnersNieuw} nieuwe marktpartijen, ${u.partnersAangevuld} aangevuld, ${u.websitesAangevuld} websites, ${u.projectenNieuw} projecten, ${u.engagementsNieuw} betrokkenheden uit ${bronnaam} (peildatum ${AANVULLING.peildatum}; vandaag ${vandaag})` });
+  db.audit.unshift({ id: nieuwId("audit"), op: iso, door: "systeem", gebruikersrol: "beheerder", entiteit: "database", entiteitId: "aanvulling", actie: "aanvullende dataset geladen", details: `${u.partnersNieuw} nieuwe marktpartijen, ${u.partnersAangevuld} aangevuld, ${u.websitesAangevuld} websites, ${u.projectenNieuw} projecten, ${u.engagementsNieuw} projectdeelnames uit ${bronnaam} (peildatum ${AANVULLING.peildatum}; vandaag ${vandaag})` });
   return u;
 }

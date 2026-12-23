@@ -33,7 +33,7 @@ export function DemoReset({ magBeheren }: { magBeheren: boolean }) {
       const r = await laadAanvullendeData();
       if (!r.ok) return setFout(r.fout);
       const u = r.data!;
-      setKlaar(`Aanvulling geladen: ${u.partnersNieuw} nieuwe marktpartijen, ${u.partnersAangevuld} aangevuld, ${u.websitesAangevuld} websites/plaatsen bij bestaande marktpartijen, ${u.projectenNieuw} projecten en ${u.engagementsNieuw} betrokkenheden.`);
+      setKlaar(`Aanvulling geladen: ${u.partnersNieuw} nieuwe marktpartijen, ${u.partnersAangevuld} aangevuld, ${u.websitesAangevuld} websites/plaatsen bij bestaande marktpartijen, ${u.projectenNieuw} projecten en ${u.engagementsNieuw} projectdeelnames.`);
       router.refresh();
     });
   };

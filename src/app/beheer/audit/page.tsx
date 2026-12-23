@@ -8,6 +8,10 @@ const PER_PAGINA = 50;
 const PARTNER_ENTITEITEN = ["partner", "partner_factor", "certificaat", "contactpersoon", "kwalificatie", "financieel", "beschikbaarheid", "status"];
 const PROJECT_ENTITEITEN = ["project", "project_eisen", "matchrun", "match_run", "team", "teamvoorstel", "evaluatie", "engagement", "feedback", "match_feedback"];
 
+/** Weergavenaam van een entiteit in de auditlog; de opgeslagen code (bv. "engagement") blijft ongewijzigd. */
+const ENTITEIT_TOON: Record<string, string> = { engagement: "projectdeelname", partner: "marktpartij", factor: "kenmerk" };
+const toon = (e: string) => ENTITEIT_TOON[e] ?? e;
+
 function entiteitLink(entiteit: string, id: string, partnerIds: Set<string>, projectIds: Set<string>) {
   const e = entiteit.toLowerCase();
   if (partnerIds.has(id) || (PARTNER_ENTITEITEN.includes(e) && partnerIds.has(id))) return `/partners/${id}`;
@@ -58,7 +62,7 @@ export default async function AuditPagina({ searchParams }: { searchParams: Prom
             <select name="entiteit" defaultValue={entiteit}>
               <option value="">Alle</option>
               {entiteiten.map((e) => (
-                <option key={e} value={e}>{e}</option>
+                <option key={e} value={e}>{toon(e)}</option>
               ))}
             </select>
           </label>
@@ -106,7 +110,7 @@ export default async function AuditPagina({ searchParams }: { searchParams: Prom
                     <tr key={a.id}>
                       <td style={{ whiteSpace: "nowrap" }}>{datumTijd(a.op)}</td>
                       <td>{a.door} <Badge>{a.gebruikersrol}</Badge></td>
-                      <td><Link href={url(1).includes("?") ? `${url(1)}&entiteit=${a.entiteit}` : `/beheer/audit?entiteit=${a.entiteit}`}>{a.entiteit}</Link></td>
+                      <td><Link href={url(1).includes("?") ? `${url(1)}&entiteit=${a.entiteit}` : `/beheer/audit?entiteit=${a.entiteit}`}>{toon(a.entiteit)}</Link></td>
                       <td className="klein-tekst">{href ? <Link href={href}>{naam ?? a.entiteitId}</Link> : a.entiteitId}{naam ? <div className="muted">{a.entiteitId}</div> : null}</td>
                       <td>{a.actie}</td>
                       <td className="klein-tekst muted">{a.details ?? ""}</td>

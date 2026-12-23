@@ -15,7 +15,7 @@ const BEKEND: Record<string, { label: string; groep: string }> = {
   partners: { label: "Marktpartijen", groep: "Kerngegevens" },
   projecten: { label: "Projecten", groep: "Kerngegevens" },
   factoren: { label: "Factoren", groep: "Kerngegevens" },
-  engagements: { label: "Engagements", groep: "Kerngegevens" },
+  engagements: { label: "Projectdeelnames", groep: "Kerngegevens" },
   evaluaties: { label: "Evaluaties", groep: "Kerngegevens" },
   samenwerkingen: { label: "Samenwerkingen", groep: "Kerngegevens" },
   kandidaten: { label: "Discovery-kandidaten", groep: "Werkprocessen" },

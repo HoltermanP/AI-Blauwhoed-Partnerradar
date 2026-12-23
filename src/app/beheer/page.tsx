@@ -104,7 +104,7 @@ export default async function BeheerPagina() {
             <dl className="definities">
               <div><dt>Marktpartijen</dt><dd>{db.partners.length}</dd></div>
               <div><dt>Projecten</dt><dd>{db.projecten.length}</dd></div>
-              <div><dt>Engagements</dt><dd>{db.engagements.length}</dd></div>
+              <div><dt>Projectdeelnames</dt><dd>{db.engagements.length}</dd></div>
               <div><dt>Evaluaties</dt><dd>{db.evaluaties.length}</dd></div>
               <div><dt>Matchruns</dt><dd>{db.matchRuns.length}</dd></div>
               <div><dt>Importwachtrij</dt><dd>{db.importWachtrij.length}</dd></div>
