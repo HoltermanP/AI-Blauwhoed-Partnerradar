@@ -24,7 +24,7 @@ const STATUSSEN: PartnerStatus[] = ["bekend", "preferred", "prospect", "afgeweze
 
 /** Berekende kolommen achteraan de tabel (groep Marktradar), uit het profiel en de projecthistorie. */
 const BEREKEND = "Marktradar";
-export default function MarktpartijenOverzicht({ db, sp }: { db: Database; sp: SP; magBewerken?: boolean }) {
+export default function MarktpartijenOverzicht({ db, sp, magBewerken = false }: { db: Database; sp: SP; magBewerken?: boolean }) {
   const s = (k: string) => een(sp[k]);
   const nu = new Date();
 
@@ -193,7 +193,7 @@ export default function MarktpartijenOverzicht({ db, sp }: { db: Database; sp: S
             <p className="muted klein-tekst tabelHint">
               {rijen.length} marktpartijen in {tabel.rijen.length} rijen (één rij per concept uit het houtbouwoverzicht), in de kolommen en groepen van het houtbouwoverzicht van Blauwhoed, gevolgd door de kenmerken buiten de Excel. Klik op een rij om de inhoud van die marktpartij te bekijken.
             </p>
-            <HoutbouwTabel key={tabelSleutel} kolommen={tabel.kolommen} rijen={tabel.rijen} />
+            <HoutbouwTabel key={tabelSleutel} kolommen={tabel.kolommen} rijen={tabel.rijen} magBewerken={magBewerken} />
           </>
         )}
         <details className="uitklap importExport">

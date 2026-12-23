@@ -13,7 +13,9 @@
 // - afgewezen   = door een mens afgewezen (blijft bewaard voor de historie, telt nergens mee en wordt niet getoond).
 import { EXCEL_GROEPEN, excelCel, excelRijen } from "./excelkolommen";
 import { BASISVELD_VAN_LABEL } from "./webverrijking";
-import type { Database, EnrichmentVoorstel, Factor, FactorWaarde, KolomModus, Partner, PartnerFactor, Rol } from "./types";
+import { basisveldWaarde } from "./herkomst";
+import { BASISVELD_LABEL } from "./types";
+import type { BasisVeld, Database, EnrichmentVoorstel, Factor, FactorWaarde, KolomModus, Partner, PartnerFactor, Rol } from "./types";
 
 /** Standaard essentiële velden: wie het is en waar. Organisatie is altijd essentieel (de eerste kolom met de link). */
 export const ESSENTIEEL_STANDAARD = ["Organisatie", "Conceptnaam", "Plaats", "Bron 1 - Website"];
@@ -133,8 +135,16 @@ function kenmerkTekst(f: Factor, waarden: PartnerFactor[]): string {
     .join(", ");
 }
 
+/** Wat achter een conceptcel zit en vanuit de tabel beoordeeld kan worden (accorderen, afwijzen of concept laten). */
+export type ConceptDoel =
+  | { soort: "factor"; factorId: string; optieId?: string; waarde: string }
+  | { soort: "basisveld"; veld: BasisVeld; waarde: string }
+  | { soort: "voorstel"; id: string; waarde: string };
+
 export type ConceptCel = {
   waarde: string;
+  /** De onderliggende conceptwaarden (bij een kenmerk met opties kunnen het er meer zijn). */
+  doelen: ConceptDoel[];
   /** Definitieve waarde die het voorstel zou vervangen (bij een wijzigingsvoorstel). */
   huidig?: string;
   bron: string;
@@ -189,7 +199,7 @@ export function marktpartijTabel(db: Database, partners: Partner[], extra?: { ko
     const basis: Record<string, string> = { Organisatie: p.naam, Plaats: p.vestigingsplaats };
     const basisConcept: Record<string, ConceptCel> = {};
     if (p.website) {
-      if (basisveldStatus(p, "website") === "concept") basisConcept["Bron 1 - Website"] = { waarde: p.website, bron: p.veldHerkomst?.website?.bron ?? "web", bronUrl: p.veldHerkomst?.website?.bronDetail, op: p.veldHerkomst?.website?.vastgesteldOp ?? "", soort: "waarde" };
+      if (basisveldStatus(p, "website") === "concept") basisConcept["Bron 1 - Website"] = { waarde: p.website, doelen: [{ soort: "basisveld", veld: "website", waarde: p.website }], bron: p.veldHerkomst?.website?.bron ?? "web", bronUrl: p.veldHerkomst?.website?.bronDetail, op: p.veldHerkomst?.website?.vastgesteldOp ?? "", soort: "waarde" };
       else basis["Bron 1 - Website"] = p.website;
     }
     const excel = excelRijen(p.brongegevens);
@@ -207,7 +217,7 @@ export function marktpartijTabel(db: Database, partners: Partner[], extra?: { ko
         const con = f && concept.get(k.sleutel);
         if (f && con?.length && !conceptCellen[k.sleutel]) {
           const eerste = con[0];
-          conceptCellen[k.sleutel] = { waarde: kenmerkTekst(f, con), huidig: cellen[k.sleutel] || undefined, bron: eerste.bron, bronUrl: eerste.bewijs?.ref || undefined, op: eerste.peildatum, soort: cellen[k.sleutel] ? "wijziging" : "waarde" };
+          conceptCellen[k.sleutel] = { waarde: kenmerkTekst(f, con), doelen: con.map((pf) => ({ soort: "factor" as const, factorId: pf.factorId, optieId: pf.optieId, waarde: kenmerkTekst(f, [pf]) })), huidig: cellen[k.sleutel] || undefined, bron: eerste.bron, bronUrl: eerste.bewijs?.ref || undefined, op: eerste.peildatum, soort: cellen[k.sleutel] ? "wijziging" : "waarde" };
         }
       });
       // Open wijzigingsvoorstellen (US-06): de definitieve waarde blijft staan tot een mens het voorstel accepteert.
@@ -217,7 +227,8 @@ export function marktpartijTabel(db: Database, partners: Partner[], extra?: { ko
         const f = v.factorId ? factorOp.get(v.factorId) : undefined;
         const waarde = f ? celTekstVanWaarde(f, v.voorgesteld) : String(v.voorgesteld ?? "");
         if (!waarde || waarde === cellen[kolom]) return;
-        conceptCellen[kolom] = { waarde: v.optieId && f ? `${f.opties?.find((o) => o.id === v.optieId)?.label ?? v.optieId} (${waarde})` : waarde, huidig: cellen[kolom] || undefined, bron: v.bronNaam ?? v.bron, bronUrl: v.bronUrl, op: v.gevondenOp.slice(0, 10), soort: cellen[kolom] ? "wijziging" : "waarde" };
+        const tekst = v.optieId && f ? `${f.opties?.find((o) => o.id === v.optieId)?.label ?? v.optieId} (${waarde})` : waarde;
+        conceptCellen[kolom] = { waarde: tekst, doelen: [{ soort: "voorstel", id: v.id, waarde: tekst }], huidig: cellen[kolom] || undefined, bron: v.bronNaam ?? v.bron, bronUrl: v.bronUrl, op: v.gevondenOp.slice(0, 10), soort: cellen[kolom] ? "wijziging" : "waarde" };
       });
       if (excel.length && !cellen.Organisatie) cellen.Organisatie = p.naam;
       Object.assign(cellen, extra?.cellen.get(p.id) ?? {});
@@ -250,4 +261,33 @@ export function ontbrekendeEssentieleVelden(db: Database, rol: Rol, partners: Pa
     if (ontbreekt.length) uit.set(p.id, ontbreekt);
   });
   return uit;
+}
+
+export type AutomatischConcept = { partnerId: string; partnerNaam: string; veld: string; doel: ConceptDoel; bron: string; bronUrl?: string; op: string; onderbouwing?: string; automatisch: boolean };
+
+/**
+ * Alle conceptwaarden in de profielen (nog niet door een mens beoordeeld): kenmerkwaarden en basisvelden, automatisch
+ * ingevuld door de verrijking of overgenomen uit een import. Dezelfde waarden die de tabel marktpartijen als concept toont. Nieuwste eerst. Concepten van nog niet vrijgegeven marktpartijen staan in de
+ * vrijgavewachtrij en tellen hier niet mee.
+ */
+export function automatischeConcepten(db: Database): AutomatischConcept[] {
+  const factorOp = new Map(db.factoren.map((f) => [f.id, f]));
+  const uit: AutomatischConcept[] = [];
+  db.partners.forEach((p) => {
+    if (p.status === "concept" || p.status === "gearchiveerd") return;
+    p.factoren.forEach((pf) => {
+      const f = factorOp.get(pf.factorId);
+      if (!f || waardeStatus(pf) !== "concept") return;
+      const optie = pf.optieId ? f.opties?.find((o) => o.id === pf.optieId)?.label ?? pf.optieId : "";
+      const waarde = celTekstVanWaarde(f, pf.waarde);
+      uit.push({ partnerId: p.id, partnerNaam: p.naam, veld: optie ? `${f.naam}: ${optie}` : f.naam, doel: { soort: "factor", factorId: pf.factorId, optieId: pf.optieId, waarde }, bron: pf.bewijs?.label || pf.bron, bronUrl: pf.bewijs?.ref || undefined, op: pf.peildatum, onderbouwing: pf.onderbouwing, automatisch: Boolean(pf.automatisch) });
+    });
+    (Object.keys(p.veldHerkomst ?? {}) as BasisVeld[]).forEach((veld) => {
+      const h = p.veldHerkomst![veld]!;
+      const w = basisveldWaarde(p, veld);
+      if (!w || basisveldStatus(p, veld) !== "concept") return;
+      uit.push({ partnerId: p.id, partnerNaam: p.naam, veld: BASISVELD_LABEL[veld], doel: { soort: "basisveld", veld, waarde: w }, bron: h.bron, bronUrl: h.bronDetail, op: h.vastgesteldOp, automatisch: Boolean(h.automatisch) });
+    });
+  });
+  return uit.sort((a, b) => b.op.localeCompare(a.op) || a.partnerNaam.localeCompare(b.partnerNaam, "nl"));
 }

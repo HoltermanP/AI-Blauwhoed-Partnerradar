@@ -8,11 +8,13 @@
 //   als een kolom waarop gefilterd wordt. 0 en "Nee" zijn waarden, geen lege cel. Verbergen verwijdert niets.
 // - US-06: conceptwaarden (automatisch opgehaald, nog niet beoordeeld) zijn gemarkeerd en kunnen worden verborgen; een
 //   wijzigingsvoorstel staat als ↻ naast de definitieve waarde, die blijft staan tot een mens het voorstel accepteert.
-// Alles gebeurt in de browser; er gaat niets naar de server.
+//   Een klik op een conceptwaarde of ↻ opent een venster om de waarde te accorderen, af te wijzen of concept te laten.
+// Filteren en sorteren gebeurt in de browser; alleen een besluit over een conceptwaarde gaat naar de server.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
-import type { ConceptCel, DataKolom, TabelRij } from "@/lib/domain/datavelden";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { beoordeelConceptwaarde } from "@/lib/actions";
+import type { ConceptCel, ConceptDoel, DataKolom, TabelRij } from "@/lib/domain/datavelden";
 import { zichtbareKolommen as kiesKolommen } from "@/lib/domain/kolomzichtbaarheid";
 
 const WEBSITEKOLOM = "Bron 1 - Website";
@@ -27,6 +29,7 @@ function linkVan(kolom: string, v: string, website?: string) {
 }
 type Sortering = { kolom: string; richting: "op" | "af" } | null;
 type Menu = { kolom: string; x: number; y: number } | null;
+type ConceptKeuze = { partnerId: string; naam: string; kolom: string; cel: ConceptCel; x: number; y: number } | null;
 
 /** Eerste getal in Nederlandse notatie (1.087 = duizendtal, 0,8 = decimaal), zoals de cel getoond wordt. */
 const getalUit = (v: string) => {
@@ -82,7 +85,7 @@ function conceptTitel(c: ConceptCel) {
     : `Concept: automatisch gevonden en nog niet door een beheerder beoordeeld (${herkomst}). De waarde telt pas als definitief na acceptatie, op het profiel of onder Ophalen › Verrijken.`;
 }
 
-export default function HoutbouwTabel({ kolommen, rijen }: { kolommen: DataKolom[]; rijen: TabelRij[] }) {
+export default function HoutbouwTabel({ kolommen, rijen, magBewerken = false }: { kolommen: DataKolom[]; rijen: TabelRij[]; magBewerken?: boolean }) {
   const router = useRouter();
   // Hele rij klikbaar: naar de gegevens van de marktpartij. Links en knoppen in de rij (website, ↻) houden hun eigen werking;
   // Ctrl/Cmd-klik of middelste knop opent in een nieuw tabblad. Tekst selecteren blijft mogelijk (geen klik bij een selectie).
@@ -97,6 +100,18 @@ export default function HoutbouwTabel({ kolommen, rijen }: { kolommen: DataKolom
   const [selectie, setSelectie] = useState<Record<string, string[]>>({});
   const [sortering, setSortering] = useState<Sortering>(null);
   const [menu, setMenu] = useState<Menu>(null);
+  const [conceptKeuze, setConceptKeuze] = useState<ConceptKeuze>(null);
+  // Een scroll vlak na het openen (cel die in beeld schuift) sluit het venster niet.
+  const geopendOp = useRef(0);
+  // Klik op een conceptwaarde (niet op een link erin): venster om te accorderen, af te wijzen of concept te laten.
+  const openConcept = (e: React.MouseEvent<HTMLElement>, partnerId: string, naam: string, kolom: string, cel: ConceptCel) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setMenu(null);
+    const r = e.currentTarget.getBoundingClientRect();
+    geopendOp.current = e.timeStamp;
+    setConceptKeuze({ partnerId, naam, kolom, cel, x: Math.max(8, Math.min(r.left, window.innerWidth - 340)), y: Math.min(r.bottom + 4, window.innerHeight - 260) });
+  };
   const [toonConcept, setToonConcept] = useState(true);
   const [toonLeeg, setToonLeeg] = useState(false);
 
@@ -171,7 +186,7 @@ export default function HoutbouwTabel({ kolommen, rijen }: { kolommen: DataKolom
         </label>
         {toonConcept && aantalConcept ? (
           <span className="muted klein-tekst">
-            <span className="conceptWaarde">concept</span> = automatisch gevonden (AI-verrijking of import), nog niet door een beheerder beoordeeld; telt pas na acceptatie · <span className="conceptWijziging" aria-hidden="true">↻</span> = wijzigingsvoorstel naast de definitieve waarde
+            <span className="conceptWaarde">concept</span> = automatisch gevonden (AI-verrijking of import), nog niet door een beheerder beoordeeld; telt pas na acceptatie · <span className="conceptWijziging" aria-hidden="true">↻</span> = wijzigingsvoorstel naast de definitieve waarde{magBewerken ? " · klik op een concept om het te accorderen of af te wijzen" : ""}
           </span>
         ) : null}
       </div>
@@ -194,7 +209,10 @@ export default function HoutbouwTabel({ kolommen, rijen }: { kolommen: DataKolom
           </button>
         ) : null}
       </p>
-      <div className="rasterWrap" onScroll={() => setMenu(null)}>
+      <div className="rasterWrap" onScroll={(e) => {
+          setMenu(null);
+          if (e.timeStamp - geopendOp.current > 400) setConceptKeuze(null);
+        }}>
         <table className="rasterTabel">
           <thead>
             <tr className="rasterGroepen">
@@ -259,16 +277,27 @@ export default function HoutbouwTabel({ kolommen, rijen }: { kolommen: DataKolom
                   return (
                     <td key={k.sleutel} title={v.length > 40 ? v : undefined}>
                       {c?.soort === "waarde" ? (
-                        <span className="conceptWaarde" title={conceptTitel(c)}>
-                          {inhoud}
+                        <span
+                          className={`conceptWaarde${magBewerken ? " conceptKlik" : ""}`}
+                          title={magBewerken ? `${conceptTitel(c)} Klik om te accorderen of af te wijzen.` : conceptTitel(c)}
+                          {...(magBewerken ? { role: "button", tabIndex: 0, onClick: (e: React.MouseEvent<HTMLElement>) => openConcept(e, r.partnerId, r.cellen[NAAMKOLOM] || r.partnerId, labelVan(k.sleutel), c), onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => { if (e.key === "Enter" || e.key === " ") openConcept(e as unknown as React.MouseEvent<HTMLElement>, r.partnerId, r.cellen[NAAMKOLOM] || r.partnerId, labelVan(k.sleutel), c); } } : {})}
+                        >
+                          {/* Beoordelen gaat voor: de link (bijv. de website) staat in het venster. */}
+                          {magBewerken ? v : inhoud}
                         </span>
                       ) : (
                         inhoud
                       )}
                       {c?.soort === "wijziging" ? (
-                        <Link href={`/partners/${r.partnerId}?tab=gegevens`} className="conceptWijziging" title={conceptTitel(c)} aria-label={conceptTitel(c)}>
-                          ↻
-                        </Link>
+                        magBewerken ? (
+                          <button type="button" className="conceptWijziging conceptKlik" title={`${conceptTitel(c)} Klik om te accorderen of af te wijzen.`} aria-label={conceptTitel(c)} onClick={(e) => openConcept(e, r.partnerId, r.cellen[NAAMKOLOM] || r.partnerId, labelVan(k.sleutel), c)}>
+                            ↻
+                          </button>
+                        ) : (
+                          <Link href={`/partners/${r.partnerId}?tab=gegevens`} className="conceptWijziging" title={conceptTitel(c)} aria-label={conceptTitel(c)}>
+                            ↻
+                          </Link>
+                        )
                       ) : null}
                     </td>
                   );
@@ -278,6 +307,7 @@ export default function HoutbouwTabel({ kolommen, rijen }: { kolommen: DataKolom
           </tbody>
         </table>
       </div>
+      {conceptKeuze ? <ConceptMenu key={`${conceptKeuze.partnerId}|${conceptKeuze.kolom}`} keuze={conceptKeuze} onSluit={() => setConceptKeuze(null)} /> : null}
       {menu ? (
         <KolomMenu
           key={menu.kolom}
@@ -418,6 +448,103 @@ function KolomMenu({
           Annuleren
         </button>
       </div>
+    </div>
+  );
+}
+
+/** Venster bij een conceptwaarde: per waarde accorderen of afwijzen; "Concept laten" sluit zonder iets te veranderen. */
+function ConceptMenu({ keuze, onSluit }: { keuze: NonNullable<ConceptKeuze>; onSluit: () => void }) {
+  const router = useRouter();
+  const ref = useRef<HTMLDivElement>(null);
+  const [bezig, start] = useTransition();
+  const [open, setOpen] = useState<ConceptDoel[]>(keuze.cel.doelen);
+  const [fout, setFout] = useState<string | null>(null);
+  const c = keuze.cel;
+
+  useEffect(() => {
+    const buiten = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && onSluit();
+    const toets = (e: KeyboardEvent) => e.key === "Escape" && onSluit();
+    document.addEventListener("mousedown", buiten);
+    document.addEventListener("keydown", toets);
+    window.addEventListener("resize", onSluit);
+    return () => {
+      document.removeEventListener("mousedown", buiten);
+      document.removeEventListener("keydown", toets);
+      window.removeEventListener("resize", onSluit);
+    };
+  }, [onSluit]);
+
+  const besluit = (doelen: ConceptDoel[], accepteer: boolean) => {
+    setFout(null);
+    start(async () => {
+      const fouten: string[] = [];
+      const klaar: ConceptDoel[] = [];
+      for (const d of doelen) {
+        const r = await beoordeelConceptwaarde(keuze.partnerId, d, accepteer);
+        if (r.ok) klaar.push(d);
+        else fouten.push(r.fout ?? "Onbekende fout");
+      }
+      const rest = open.filter((d) => !klaar.includes(d));
+      setOpen(rest);
+      if (fouten.length) setFout(Array.from(new Set(fouten)).join(" "));
+      router.refresh();
+      if (!rest.length && !fouten.length) onSluit();
+    });
+  };
+
+  return (
+    <div ref={ref} className="kolomMenu conceptMenu" style={{ left: keuze.x, top: keuze.y }} role="dialog" aria-label={`Conceptwaarde ${keuze.kolom} van ${keuze.naam}`}>
+      <div className="kolomMenuTitel" title={`${keuze.kolom} · ${keuze.naam}`}>
+        {keuze.kolom} <span className="muted">· {keuze.naam}</span>
+      </div>
+      <p className="muted klein-tekst conceptMenuHerkomst">
+        {c.soort === "wijziging" ? <>Wijzigingsvoorstel; de definitieve waarde {c.huidig ? <b>„{c.huidig}”</b> : null} blijft staan tot u accordeert. </> : "Automatisch gevonden, nog niet beoordeeld. "}
+        Bron: {c.bronUrl ? <a href={c.bronUrl} target="_blank" rel="noreferrer">{c.bron}</a> : c.bron}
+        {c.op ? ` · gevonden ${c.op}` : ""}
+      </p>
+      {fout ? <p className="tekst-rood klein-tekst">{fout}</p> : null}
+      <ul className="conceptMenuLijst">
+        {open.map((d, i) => (
+          <li key={i}>
+            <span className="conceptWaarde" title={d.waarde}>
+              {/^(https?:\/\/\S+|(www\.)?[\w-]+(\.[\w-]+)*\.[a-z]{2,}(\/\S*)?)$/i.test(d.waarde.trim()) ? (
+                <a href={/^https?:\/\//i.test(d.waarde.trim()) ? d.waarde.trim() : `https://${d.waarde.trim()}`} target="_blank" rel="noopener noreferrer">
+                  {d.waarde}
+                </a>
+              ) : (
+                d.waarde || "(leeg)"
+              )}
+            </span>
+            <span className="conceptMenuKnoppen">
+              <button type="button" className="knop klein" disabled={bezig} onClick={() => besluit([d], true)}>
+                Accorderen
+              </button>
+              <button type="button" className="knop knop-secundair klein" disabled={bezig} onClick={() => besluit([d], false)}>
+                Afwijzen
+              </button>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {!open.length ? <p className="muted klein-tekst">Alles is beoordeeld.</p> : null}
+      <div className="kolomMenuKnoppen">
+        {open.length > 1 ? (
+          <>
+            <button type="button" className="knop klein" disabled={bezig} onClick={() => besluit(open, true)}>
+              Alles accorderen
+            </button>
+            <button type="button" className="knop knop-secundair klein" disabled={bezig} onClick={() => besluit(open, false)}>
+              Alles afwijzen
+            </button>
+          </>
+        ) : null}
+        <button type="button" className="knop knop-tekst klein" disabled={bezig} onClick={onSluit}>
+          {bezig ? "Bezig…" : "Concept laten"}
+        </button>
+      </div>
+      <Link href={`/partners/${keuze.partnerId}?tab=gegevens`} className="klein-tekst">
+        Profiel van {keuze.naam} openen →
+      </Link>
     </div>
   );
 }

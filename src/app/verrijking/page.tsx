@@ -1,7 +1,7 @@
 // Ophalen › Verrijken (US-02, implementatieopdracht 23-12-2026): op één pagina bestaande marktpartijen verrijken (Epic 6,
 // US-29 t/m US-31, US-48) en nieuwe marktpartijen zoeken (Epic 5, US-23 t/m US-28: zelf gericht zoeken of AI laten
-// aandragen). Beide starten afzonderlijk. Daaronder de resultaten: waardevoorstellen (concept), voorgestelde nieuwe velden
-// (US-05), kandidaten (nieuwe marktpartijen) en eerdere rondes. Het oude adres /discovery verwijst hierheen.
+// aandragen). Beide starten afzonderlijk. Daaronder de resultaten: waardevoorstellen (concept), conceptwaarden die al in
+// een profiel staan, voorgestelde nieuwe velden (US-05), kandidaten (nieuwe marktpartijen) en eerdere rondes. Het oude adres /discovery verwijst hierheen.
 import Link from "next/link";
 import VerrijkingStart from "@/components/verrijking/VerrijkingStart";
 import AandraagPaneel from "@/components/discovery/AandraagPaneel";
@@ -11,6 +11,8 @@ import WachtrijActies from "@/components/discovery/WachtrijActies";
 import VeldvoorstellenLijst from "@/components/verrijking/VeldvoorstellenLijst";
 import { veldvoorstelWeergave } from "@/components/verrijking/veldvoorstelWeergave";
 import VoorstellenLijst from "@/components/verrijking/VoorstellenLijst";
+import ConceptwaardenLijst from "@/components/verrijking/ConceptwaardenLijst";
+import { automatischeConcepten } from "@/lib/domain/datavelden";
 import { Badge, Kaart, Knop, Leeg, PaginaKop } from "@/components/ui";
 import { heeftRecht, huidigeGebruiker } from "@/lib/auth";
 import type { DiscoveryStatus, EnrichmentVoorstel, VeldVoorstel } from "@/lib/domain/types";
@@ -42,14 +44,14 @@ const VELDSTATUSSEN: Array<{ id: VeldVoorstel["status"]; label: string }> = [
   { id: "geaccepteerd", label: "Geaccepteerd" },
   { id: "afgewezen", label: "Afgewezen" }
 ];
-type Resultaat = "voorstellen" | "velden" | "kandidaten" | "rondes";
+type Resultaat = "voorstellen" | "automatisch" | "velden" | "kandidaten" | "rondes";
 
 export default async function VerrijkingPagina({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const { status: statusParam, ronde: rondeParam, resultaat: resultaatParam, kstatus: kstatusParam, vstatus: vstatusParam } = await searchParams;
   const status: VStatus = STATUSSEN.some((s) => s.id === statusParam) ? (statusParam as VStatus) : "open";
   const kstatus: DiscoveryStatus = KSTATUSSEN.some((s) => s.id === kstatusParam) ? (kstatusParam as DiscoveryStatus) : "nieuw";
   const vstatus: VeldVoorstel["status"] = VELDSTATUSSEN.some((s) => s.id === vstatusParam) ? (vstatusParam as VeldVoorstel["status"]) : "open";
-  const resultaat: Resultaat = (["voorstellen", "velden", "kandidaten", "rondes"] as const).find((r) => r === resultaatParam) ?? "voorstellen";
+  const resultaat: Resultaat = (["voorstellen", "automatisch", "velden", "kandidaten", "rondes"] as const).find((r) => r === resultaatParam) ?? "voorstellen";
   const [db, gebruiker] = await Promise.all([getDb(), huidigeGebruiker()]);
   const magBewerken = heeftRecht(gebruiker.rol, "bewerken");
   const rechten = { goedkeuren: heeftRecht(gebruiker.rol, "discovery_goedkeuren"), promoveren: heeftRecht(gebruiker.rol, "prospect_promoveren") };
@@ -57,8 +59,10 @@ export default async function VerrijkingPagina({ searchParams }: { searchParams:
   const kandidaten = db.kandidaten.filter((k) => k.status === kstatus).sort((a, b) => b.opgehaaldOp.localeCompare(a.opgehaaldOp));
   const projectNaam = (id?: string) => db.projecten.find((p) => p.id === id)?.naam;
   const veldvoorstellen = db.veldvoorstellen ?? [];
+  const concepten = automatischeConcepten(db);
   const tel = {
     voorstellen: db.verrijkingsvoorstellen.filter((v) => v.status === "open").length,
+    automatisch: concepten.length,
     velden: veldvoorstellen.filter((v) => v.status === "open").length,
     kandidaten: db.kandidaten.filter((k) => k.status === "nieuw").length,
     rondes: db.verrijkingsrondes.length
@@ -111,6 +115,7 @@ export default async function VerrijkingPagina({ searchParams }: { searchParams:
       <nav className="tabs" aria-label="Resultaten" id="resultaten">
         {([
           ["voorstellen", "Waardevoorstellen (concept)"],
+          ["automatisch", "Conceptwaarden in profielen"],
           ["velden", "Nieuwe velden"],
           ["kandidaten", "Nieuwe marktpartijen (kandidaten)"],
           ["rondes", "Eerdere rondes"]
@@ -121,6 +126,13 @@ export default async function VerrijkingPagina({ searchParams }: { searchParams:
           </Link>
         ))}
       </nav>
+
+      {resultaat === "automatisch" ? (
+        <Kaart titel="Conceptwaarden in profielen">
+          <p className="muted klein-tekst">Waarden die al in een profiel staan maar nog niet door een mens zijn beoordeeld: automatisch ingevuld door de verrijking (omdat het veld leeg was of alleen een niet-geverifieerde waarde had) of overgenomen uit een import. Ze staan als concept in de tabel marktpartijen en tellen minder zwaar mee in de matching. Accorderen maakt een waarde definitief; afwijzen haalt haar weg en zorgt dat ze niet opnieuw wordt ingevuld. Niets doen laat de waarde als concept staan. U kunt hetzelfde doen door in de tabel marktpartijen op een conceptwaarde te klikken.</p>
+          {concepten.length ? <ConceptwaardenLijst concepten={concepten} magBewerken={magBewerken} /> : <Leeg titel="Geen conceptwaarden in profielen" tekst="Na een verrijkingsronde of import verschijnen hier de waarden die direct in een profiel zijn gezet." />}
+        </Kaart>
+      ) : null}
 
       {resultaat === "velden" ? (
         <Kaart titel="Voorgestelde nieuwe velden">
@@ -169,6 +181,15 @@ export default async function VerrijkingPagina({ searchParams }: { searchParams:
             </Link>
           ))}
         </nav>
+        {status === "open" && concepten.length ? (
+          <p className="muted klein-tekst">
+            Waarden die direct in een profiel konden worden gezet, staan niet hier maar onder{" "}
+            <Link href={resultaatUrl("automatisch")} scroll={false}>
+              Conceptwaarden in profielen
+            </Link>{" "}
+            ({concepten.length}).
+          </p>
+        ) : null}
         {voorstellen.length ? (
           <>
             <details className="uitklap">

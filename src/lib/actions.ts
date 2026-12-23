@@ -21,7 +21,7 @@ import { EXCEL_KOLOMMEN, EXCEL_VERVALLEN } from "./domain/excelkolommen";
 import { diagnoseTekst, externeBedrijfsLinks, filterRelevant, kandidaatVanWebsite, laatsteZoekDiagnose, webzoekConnector, zoekUrls } from "./domain/webzoek";
 import { ROL_LABEL } from "./format";
 import { BASISVELD_VAN_LABEL, BASISVELDEN, haalDetailTekst, leesSbi, verrijkVanuitInternet, vindDetailLink } from "./domain/webverrijking";
-import { isIndicatief, basisveldenMomentopname, effectieveStatus, geenBronSleutel, herkomstExport, isGoudstandaard, markeerGeenBron, registreerHandmatigeBasisvelden, vulOntbrekendeHerkomst, wisGeenBron, wisHerkomst, zetBasisveldHerkomst } from "./domain/herkomst";
+import { basisveldWaarde, isIndicatief, basisveldenMomentopname, effectieveStatus, geenBronSleutel, herkomstExport, isGoudstandaard, markeerGeenBron, registreerHandmatigeBasisvelden, vulOntbrekendeHerkomst, wisGeenBron, wisHerkomst, zetBasisveldHerkomst } from "./domain/herkomst";
 import { verificatieVan, verifieer, waardePastBijFactor } from "./domain/verificatie";
 import { onderbouwMatchrun } from "./acties/analyse";
 import { automatischToepasbaar, huidigeHerkomst, optieVanVoorstel, pasAutomatischToe, veldenZonderBron, vergelijkVoorAutomatisch, verwerkVoorstellen } from "./domain/voorstellen";
@@ -47,7 +47,7 @@ import { afgeleideTotaalscore, controleerTotaal, persoonsgegevensInTekst } from 
 import { controleerVerwijderen, pseudoniem, verwijderPartnerDefinitief } from "./domain/verwijderen";
 import { stelTeamSamen } from "./domain/team";
 import { accepteerVeldvoorstel, importVeldsignalen, registreerVeldsignalen, wijsVeldvoorstelAf, type VeldAanpassing, type VeldSignaal } from "./domain/veldvoorstellen";
-import { ALTIJD_ESSENTIEEL, dataKolommen, essentieleVelden, KOLOMMODI, KOLOMMODUS_LABEL, kolomModus } from "./domain/datavelden";
+import { ALTIJD_ESSENTIEEL, dataKolommen, essentieleVelden, KOLOMMODI, KOLOMMODUS_LABEL, kolomModus, type ConceptDoel } from "./domain/datavelden";
 import type {
   BasisVeld,
   Bron,
@@ -266,6 +266,87 @@ export async function verifieerFactorwaarde(partnerId: string, factorId: string,
     });
     revalidatePath(`/partners/${partnerId}`);
   });
+}
+
+/**
+ * Een conceptwaarde vanuit de tabel marktpartijen accorderen of afwijzen. Concept laten vraagt geen actie.
+ * - kenmerkwaarde: accorderen = verifiëren (telt volledig mee); afwijzen = status 'afgewezen' (telt niet mee, wordt niet
+ *   meer getoond en niet opnieuw voorgesteld);
+ * - basisveld (automatisch ingevuld): accorderen = bevestigen; afwijzen = veld leegmaken, de afgewezen waarde blijft in de herkomst;
+ * - open verrijkingsvoorstel: zoals in de wachtrij onder Ophalen › Verrijken.
+ */
+export async function beoordeelConceptwaarde(partnerId: string, doel: ConceptDoel, accepteer: boolean) {
+  return veilig(() => beoordeelConceptwaardeIntern(partnerId, doel, accepteer));
+}
+
+/** Meerdere conceptwaarden tegelijk accorderen of afwijzen (tabblad 'Conceptwaarden in profielen'). Wat niet kan, wordt gemeld en overgeslagen. */
+export async function beoordeelConceptwaarden(items: Array<{ partnerId: string; doel: ConceptDoel }>, accepteer: boolean) {
+  return veilig(async () => {
+    await vereisRecht("bewerken");
+    if (!items.length) throw new Error("Selecteer eerst een of meer waarden.");
+    if (items.length > 200) throw new Error("Handel maximaal 200 waarden tegelijk af.");
+    let gelukt = 0;
+    const fouten: string[] = [];
+    for (const x of items) {
+      try {
+        await beoordeelConceptwaardeIntern(x.partnerId, x.doel, accepteer);
+        gelukt++;
+      } catch (e) {
+        fouten.push(e instanceof Error ? e.message : String(e));
+      }
+    }
+    return { gelukt, overgeslagen: fouten.length, redenen: Array.from(new Set(fouten)).slice(0, 3) };
+  });
+}
+
+async function beoordeelConceptwaardeIntern(partnerId: string, doel: ConceptDoel, accepteer: boolean) {
+  {
+    if (doel.soort === "voorstel") {
+      await beoordeelVoorstelIntern(doel.id, accepteer);
+    } else {
+      const g = await vereisRecht("bewerken");
+      const wat = doel.soort === "factor" ? `${doel.factorId}${doel.optieId ? `/${doel.optieId}` : ""}` : doel.veld;
+      await muteer(g, { entiteit: doel.soort === "factor" ? "partner_factor" : "partner", entiteitId: partnerId, actie: accepteer ? "conceptwaarde geaccordeerd (tabel)" : "conceptwaarde afgewezen (tabel)", details: `${wat} = ${doel.waarde}` }, (db) => {
+        const p = db.partners.find((x) => x.id === partnerId);
+        if (!p) throw new Error("Marktpartij niet gevonden.");
+        const nu = new Date();
+        // Het automatisch toegepaste voorstel volgt het besluit, zodat een afgewezen waarde niet opnieuw wordt voorgesteld.
+        const zelfdeVoorstel = (v: EnrichmentVoorstel) => v.partnerId === partnerId && v.automatischToegepast && (doel.soort === "factor" ? v.factorId === doel.factorId && (optieVanVoorstel(v, db.factoren) ?? "") === (doel.optieId ?? "") : !v.factorId && BASISVELD_VAN_LABEL[v.veld] === doel.veld);
+        if (doel.soort === "factor") {
+          const pf = p.factoren.find((x) => x.factorId === doel.factorId && (x.optieId ?? "") === (doel.optieId ?? ""));
+          if (!pf) throw new Error("Deze conceptwaarde bestaat niet meer; ververs de pagina.");
+          if (accepteer) pf.peildatum = verifieer(pf, g, nu);
+          else {
+            pf.status = "afgewezen";
+            pf.afwijzing = { door: g.naam, rol: g.rol, op: nu.toISOString().slice(0, 10), reden: "Conceptwaarde afgewezen" };
+            db.verrijkingsvoorstellen.filter((v) => zelfdeVoorstel(v) && JSON.stringify(v.voorgesteld) === JSON.stringify(pf.waarde)).forEach((v) => Object.assign(v, { status: "afgewezen", beoordeeldDoor: g.naam, beoordeeldOp: nu.toISOString() }));
+          }
+        } else {
+          const veld = doel.veld;
+          const h = p.veldHerkomst?.[veld];
+          const w = basisveldWaarde(p, veld);
+          if (!w) throw new Error("Deze conceptwaarde bestaat niet meer; ververs de pagina.");
+          const vandaag = nu.toISOString().slice(0, 10);
+          if (accepteer) zetBasisveldHerkomst(p, veld, { bron: h?.bron ?? "opgave", bronDetail: h?.bronDetail, vastgesteldOp: h?.vastgesteldOp ?? vandaag, betrouwbaarheid: h?.betrouwbaarheid, status: "gevalideerd", gevalideerdDoor: g.naam, gevalideerdDoorRol: g.rol, gevalideerdOp: vandaag });
+          else {
+            // Zoals wijsWaardeAf: veld leegmaken, de afgewezen waarde bewaren in de herkomst (wordt niet opnieuw ingevuld).
+            if (veld === "vestigingsplaats") throw new Error("De vestigingsplaats bepaalt de locatie in de matching; wijzig hem via Bewerken op het profiel.");
+            db.verrijkingsvoorstellen.filter((v) => zelfdeVoorstel(v) && v.status !== "afgewezen").forEach((v) => Object.assign(v, { status: "afgewezen", beoordeeldDoor: g.naam, beoordeeldOp: nu.toISOString() }));
+            if (veld === "omschrijving") p.omschrijving = "";
+            else if (veld === "sbiActiviteiten") p.sbiActiviteiten = [];
+            else if (veld === "rechtsvorm") p.rechtsvorm = "Onbekend";
+            else (p as unknown as Record<string, string | undefined>)[veld] = veld === "kvk" ? "" : undefined;
+            p.veldHerkomst = p.veldHerkomst ?? {};
+            p.veldHerkomst[veld] = { ...(h ?? { bron: "opgave", vastgesteldOp: vandaag, betrouwbaarheid: 0 }), status: "afgewezen", afwijzing: { door: g.naam, rol: g.rol, op: vandaag, reden: "Conceptwaarde afgewezen", waarde: w } };
+          }
+        }
+        p.bijgewerktOp = nu.toISOString();
+      });
+    }
+    revalidatePath("/");
+    revalidatePath(`/partners/${partnerId}`);
+    revalidatePath("/verrijking");
+  }
 }
 
 export async function verwijderPartnerFactor(partnerId: string, factorId: string, optieId?: string) {
