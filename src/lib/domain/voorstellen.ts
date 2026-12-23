@@ -4,6 +4,7 @@
 // - velden zonder betrouwbare bron worden gemarkeerd in plaats van gevuld (US-53).
 import { basisveldWaarde, bronRang, effectieveStatus, vergelijkHerkomst, geenBronSleutel, markeerAlternatieven, wisGeenBron, zetBasisveldHerkomst } from "./herkomst";
 import { veldGevuld } from "./goudstandaard";
+import { waardeStatus } from "./datavelden";
 import { waardePastBijFactor } from "./verificatie";
 import { niveauVanVoorstel } from "./herkomstniveau";
 import { BASISVELD_VAN_LABEL, leesSbi } from "./webverrijking";
@@ -86,6 +87,9 @@ export function automatischToepasbaar(p: Partner, v: EnrichmentVoorstel, factore
     if (huidig.bron === "opgave") return false;
     // US-04: een afgewezen waarde komt niet automatisch terug; een andere waarde mag het veld wel (opnieuw als voorstel) vullen.
     if (huidig.status === "afgewezen") return JSON.stringify(huidig.waarde) !== JSON.stringify(v.voorgesteld);
+    // US-06: een definitieve waarde (door een mens vastgelegd of geaccepteerd) wordt nooit automatisch overschreven, ook
+    // niet als ze door ouderdom 'verouderd' is; een afwijkende waarde blijft een wijzigingsvoorstel.
+    if (waardeStatus(huidig) === "definitief") return false;
     const st = effectieveStatus(huidig, factor, nu);
     if (st === "gevalideerd") return false;
     // Alleen vervangen door een minstens zo goede bron (lagere rang = beter).

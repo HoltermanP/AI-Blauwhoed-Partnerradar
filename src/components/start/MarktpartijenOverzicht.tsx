@@ -2,39 +2,29 @@
 // regio en kenmerk. De zoekterm komt uit het zoekveld bovenaan de pagina; met een zoekterm staan de best passende
 // marktpartijen bovenaan (letterlijke treffers en inhoudelijke gelijkenis).
 import Link from "next/link";
-import Form from "next/form";
 import { leidFactorenAf, effectieveFactoren } from "@/lib/domain/derive";
-import { afstandKm, geocode, PLAATSEN } from "@/lib/domain/geo";
+import { afstandKm, geocode } from "@/lib/domain/geo";
 import { ROLLEN, type Database, type Factor, type PartnerStatus, type Rol } from "@/lib/domain/types";
 import { getal, hoofdletter, ROL_LABEL, STATUS_LABEL } from "@/lib/format";
-import { Badge, Kaart, Knop, Leeg, Melding, ScoreBalk, StatusBadge } from "@/components/ui";
-import KenmerkFilters from "@/components/partners/KenmerkFilters";
+import { Kaart, Knop, Leeg, Melding } from "@/components/ui";
+import HoutbouwTabel from "@/components/partners/HoutbouwTabel";
+import { marktpartijTabel, type DataKolom } from "@/lib/domain/datavelden";
+import { tabelWeergaven, type TabelWeergave } from "@/lib/domain/export";
+import { excelRijen } from "@/lib/domain/excelkolommen";
 import { parseKenmerken, voldoetKenmerk, type KenmerkEis } from "@/components/partners/kenmerken";
 import { leidEisenAf } from "@/lib/domain/projectfactoren";
 import { goudstandaardVolledigheid } from "@/lib/domain/goudstandaard";
 import { heeftWaardeStatus } from "@/lib/domain/datakwaliteit";
 import { semantischZoeken } from "@/lib/domain/matching";
 import { zichtbaar } from "@/lib/domain/zichtbaarheid";
-import { een, startUrl, Verborgen, PARTNER_DOORKLIK, PARTNER_FILTERS, PROJECT_FILTERS, type SP } from "./url";
+import { een, startUrl, PARTNER_DOORKLIK, PARTNER_FILTERS, type SP } from "./url";
 
 // US-54: concepten zijn uitgesloten van filteren; ze staan in de vrijgavewachtrij (/vrijgave).
 const STATUSSEN: PartnerStatus[] = ["bekend", "preferred", "prospect", "afgewezen", "geblokkeerd", "gearchiveerd"];
 
-/** Aantal marktpartijen dat per keer in de tabel wordt getoond. */
-const PAGINA = 50;
-
-// B5: kolomkeuze via de querystring (checkboxes in het filterformulier).
-const KOLOMMEN: Array<{ id: string; label: string }> = [
-  { id: "status", label: "Status" },
-  { id: "rollen", label: "Rollen" },
-  { id: "plaats", label: "Plaats" },
-  { id: "medewerkers", label: "Medewerkers" },
-  { id: "evaluatie", label: "Evaluatie" },
-  { id: "projecten", label: "Projecten" },
-  { id: "website", label: "Website" }
-];
-
-export default function MarktpartijenOverzicht({ db, sp, magBewerken }: { db: Database; sp: SP; magBewerken: boolean }) {
+/** Berekende kolommen achteraan de tabel (groep Marktradar), uit het profiel en de projecthistorie. */
+const BEREKEND = "Marktradar";
+export default function MarktpartijenOverzicht({ db, sp }: { db: Database; sp: SP; magBewerken?: boolean }) {
   const s = (k: string) => een(sp[k]);
   const nu = new Date();
 
@@ -55,10 +45,7 @@ export default function MarktpartijenOverzicht({ db, sp, magBewerken }: { db: Da
   kenmerken = kenmerken.filter((k) => db.factoren.some((f) => f.id === k.factorId));
   const kenmerkFactorenActief = kenmerken.map((k) => db.factoren.find((f) => f.id === k.factorId)!);
   const kmode: "alle" | "een" = s("kmode") === "een" ? "een" : "alle";
-  const lagerIsBeter = (fac: Factor) => "lagerIsBeter" in fac.schaal && !!(fac.schaal as { lagerIsBeter?: boolean }).lagerIsBeter;
   const voldoetAan = (f: { waarde: unknown; optieId?: string }, k: KenmerkEis, fac: Factor) => voldoetKenmerk(f, k, fac.schaal);
-  // Vergelijking in de samenvatting: alleen bij getallen een ≥ of ≤.
-  const kenmerkVergelijking = (fac: Factor) => (["niveau", "getal", "percentage"].includes(fac.schaal.soort) ? (lagerIsBeter(fac) ? "≤ " : "≥ ") : fac.schaal.soort === "keuze" || fac.schaal.soort === "tekst" ? "bevat " : "");
   // Overige filters op de marktpartij zelf.
   const tags = Array.from(new Set(db.partners.filter(zichtbaar).flatMap((p) => p.tags))).sort((a, b) => a.localeCompare(b, "nl"));
   const tag = tags.includes(s("tag") ?? "") ? s("tag") : undefined;
@@ -68,6 +55,9 @@ export default function MarktpartijenOverzicht({ db, sp, magBewerken }: { db: Da
   const emin = getalParam("emin");
   const pmin = getalParam("pmin");
   const site = s("site") === "ja" || s("site") === "nee" ? s("site") : undefined;
+  // Uit de voormalige pagina Tabel marktpartijen: wel/niet in het houtbouwoverzicht en gearchiveerde meetonen.
+  const ho = s("ho") === "ja" || s("ho") === "nee" ? s("ho") : undefined;
+  const metGearchiveerd = s("gearchiveerd") === "1";
 
   // Met een zoekterm: letterlijke treffers plus de inhoudelijk best passende marktpartijen, op relevantie gesorteerd.
   const relevantie = zoekterm ? new Map(semantischZoeken(db, zoekterm, 40, nu).map((r) => [r.partner.id, r])) : null;
@@ -89,7 +79,8 @@ export default function MarktpartijenOverzicht({ db, sp, magBewerken }: { db: Da
       if (rol && !p.rollen.includes(rol)) return false;
       if (status && p.status !== status) return false;
       if (p.status === "concept") return false; // concepten: alleen in de vrijgavewachtrij
-      if (!status && p.status === "gearchiveerd") return false; // alleen via het statusfilter
+      if (!status && !metGearchiveerd && p.status === "gearchiveerd") return false; // alleen via het statusfilter of 'Gearchiveerde tonen'
+      if (ho && (excelRijen(p.brongegevens).length > 0) !== (ho === "ja")) return false;
       if (centrum && afstand !== null && straal && afstand > straal) return false;
       if (kenmerken.length && !voldoet) return false;
       if (tag && !p.tags.includes(tag)) return false;
@@ -107,39 +98,54 @@ export default function MarktpartijenOverzicht({ db, sp, magBewerken }: { db: Da
     })
     .sort((a, b) => (q ? Number(b.inNaam) - Number(a.inNaam) || (b.treffer?.score ?? 0) - (a.treffer?.score ?? 0) : 0) || a.p.naam.localeCompare(b.p.naam));
 
-  const telling = kenmerken.map((k, i) => db.partners.filter((p) => zichtbaar(p) && effectieveFactoren(p, db, nu).some((f) => f.factorId === k.factorId && voldoetAan(f, k, kenmerkFactorenActief[i]))).length);
-  const kenmerkFactoren = db.factoren.filter((f) => f.actief);
   const doorklik = !!(s("gs") || waardeStatus || s("geenbron"));
-  const extra = [tag, mmin, mmax, emin, pmin, site].filter((x) => x !== undefined).length;
+  const extra = [tag, mmin, mmax, emin, pmin, site, ho].filter((x) => x !== undefined).length;
   const gefilterd = !!(rol || status || plaats || kenmerken.length || doorklik || extra);
   const aantalFilters = [rol, status, plaats].filter(Boolean).length + kenmerken.length + extra + (doorklik ? 1 : 0);
-  const kolRuw = sp.kolommen;
-  const kolLijst = Array.isArray(kolRuw) ? kolRuw : kolRuw ? kolRuw.split(",") : null;
-  const kolomKeuze = new Set(kolLijst ?? KOLOMMEN.map((k) => k.id).filter((id) => id !== "website" && id !== "medewerkers"));
-  const kol = (id: string) => kolomKeuze.has(id);
-  const totaal = db.partners.filter((p) => p.status !== "concept").length;
   const concepten = db.partners.filter((p) => p.status === "concept").length;
-  // Alleen de eerste rijen renderen houdt de pagina snel; "toon meer" vergroot de lijst.
-  const toon = Math.min(Math.max(Number(s("toon")) || PAGINA, PAGINA), 1000);
-  const zichtbareRijen = rijen.slice(0, toon);
-  const zonderFilters = startUrl(sp, { ...Object.fromEntries([...PARTNER_FILTERS, ...PARTNER_DOORKLIK, "eisenvan", "factor", "min", "verwijderd"].map((k) => [k, undefined])), kolommen: kolLijst?.join(",") });
+  const zonderFilters = startUrl(sp, Object.fromEntries([...PARTNER_FILTERS, ...PARTNER_DOORKLIK, "eisenvan", "factor", "min", "verwijderd"].map((k) => [k, undefined])));
+
+  // US-01: de tabel marktpartijen (voorheen een eigen pagina) toont de gefilterde marktpartijen in de volgorde hierboven
+  // (met een zoekterm: best passend eerst). Berekende kolommen staan achteraan in de groep Marktradar.
+  const berekend: DataKolom[] = [
+    { sleutel: "mr:status", label: "Status", groep: BEREKEND, soort: "berekend", essentieel: false },
+    { sleutel: "mr:rollen", label: "Partnertype", groep: BEREKEND, soort: "berekend", essentieel: false },
+    { sleutel: "mr:medewerkers", label: "Medewerkers", groep: BEREKEND, soort: "berekend", essentieel: false },
+    { sleutel: "mr:evaluatie", label: "Evaluatiescore", groep: BEREKEND, soort: "berekend", essentieel: false },
+    { sleutel: "mr:projecten", label: "Projecten", groep: BEREKEND, soort: "berekend", essentieel: false },
+    ...(centrum ? [{ sleutel: "mr:afstand", label: `Afstand tot ${hoofdletter(plaats)} (km)`, groep: BEREKEND, soort: "berekend" as const, essentieel: true }] : []),
+    ...(relevantie ? [{ sleutel: "mr:relevantie", label: "Relevantie zoekterm", groep: BEREKEND, soort: "berekend" as const, essentieel: true }] : [])
+  ];
+  const berekendeCellen = new Map(
+    rijen.map(({ p, afgeleid, afstand, treffer }) => [
+      p.id,
+      Object.fromEntries(
+        Object.entries({
+          "mr:status": STATUS_LABEL[p.status],
+          "mr:rollen": p.rollen.map((r) => ROL_LABEL[r]).join(", "),
+          "mr:medewerkers": p.medewerkers ? getal(p.medewerkers) : "",
+          "mr:evaluatie": afgeleid.statistieken.evaluatiescore !== null ? getal(afgeleid.statistieken.evaluatiescore, 1) : "",
+          "mr:projecten": afgeleid.statistieken.aantalProjecten ? String(afgeleid.statistieken.aantalProjecten) : "",
+          "mr:afstand": centrum && afstand !== null ? String(afstand) : "",
+          "mr:relevantie": relevantie ? (treffer ? String(treffer.score) : "letterlijk") : ""
+        }).filter(([, v]) => v)
+      )
+    ])
+  );
+  // Weergave per partnertype (Beheer › Datavelden): met een rolfilter die van dat type, anders van alle getoonde types samen.
+  const tabelRollen = rol ? [rol] : Array.from(new Set(rijen.flatMap((r) => r.p.rollen)));
+  const tabel = marktpartijTabel(db, rijen.map((r) => r.p), { kolommen: berekend, cellen: berekendeCellen, rollen: tabelRollen });
+  const weergaven = tabelWeergaven(db, metGearchiveerd);
+  const weergave: TabelWeergave | "aangepast" = ho === "ja" && !rol ? "excel" : ho === "nee" && !rol ? "niet_excel" : rol && !ho ? rol : !rol && !ho ? "alle" : "aangepast";
+  const weergaveUrl = (w: TabelWeergave) => startUrl(sp, w === "alle" ? { rol: undefined, ho: undefined } : w === "excel" ? { rol: undefined, ho: "ja" } : w === "niet_excel" ? { rol: undefined, ho: "nee" } : { rol: w, ho: undefined });
+  const exportQ = new URLSearchParams({ formaat: "factoren", ...(weergave !== "alle" && weergave !== "aangepast" ? { weergave } : {}), ...(metGearchiveerd ? { gearchiveerd: "1" } : {}) });
+  // De tabel begint opnieuw (filters in de kolommen leeg) zodra de selectie hierboven verandert.
+  const tabelSleutel = [zoekterm, ...PARTNER_FILTERS.map((k) => s(k) ?? ""), ...PARTNER_DOORKLIK.map((k) => s(k) ?? "")].join("|");
 
   return (
     <div className="partnerPagina">
-      <Kaart
-        titel={
-          <>
-            Marktpartijen <span className="aantal">{rijen.length} van {totaal}</span>
-          </>
-        }
-        acties={
-          <div className="paginaActies">
-            <Knop href="/partners/factoren" variant="tekst" klein>Tabel marktpartijen</Knop>
-            <Knop href="/kaart" variant="tekst" klein>Kaart</Knop>
-            {magBewerken ? <Knop href="/partners/nieuw" klein>Nieuwe marktpartij</Knop> : null}
-          </div>
-        }
-      >
+
+      <Kaart>
         {zoekterm ? (
           <p className="zoektermRegel">
             Zoekterm <b>„{zoekterm}”</b>: de best passende marktpartijen staan bovenaan. <Link href={startUrl(sp, { q: undefined, vraag: undefined })} scroll={false}>Wis zoekterm</Link>
@@ -162,198 +168,38 @@ export default function MarktpartijenOverzicht({ db, sp, magBewerken }: { db: Da
             Actief datakwaliteitsfilter: {[s("gs") === "onvolledig" ? "verplichte Kernprofielvelden onvolledig" : "", waardeStatus ? `heeft waarden met status ${waardeStatus}` : "", s("geenbron") === "1" ? "velden zonder betrouwbare bron" : ""].filter(Boolean).join(", ")}.
           </Melding>
         ) : null}
-        {/* De sleutel zet de velden terug als de filters via een link veranderen (bijv. Wis filters). */}
-        <Form key={[rol, status, plaats, s("straal"), kmode, tag, mmin, mmax, emin, pmin, site, kolLijst?.join(",")].join("|")} action="/" scroll={false} className="formulier partnerFilters">
-          <Verborgen sp={sp} velden={["q", "web", ...PARTNER_DOORKLIK, ...PROJECT_FILTERS]} />
-          <div className="rij">
-            <label>
-              Rol
-              <select name="rol" defaultValue={rol ?? ""}>
-                <option value="">Alle rollen</option>
-                {ROLLEN.map((r) => (
-                  <option key={r} value={r}>
-                    {ROL_LABEL[r]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Status
-              <select name="status" defaultValue={status ?? ""}>
-                <option value="">Alle statussen</option>
-                {STATUSSEN.map((x) => (
-                  <option key={x} value={x}>
-                    {STATUS_LABEL[x]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Regio: plaats
-              <select name="plaats" defaultValue={plaats.toLowerCase()}>
-                <option value="">Heel Nederland</option>
-                {Object.keys(PLAATSEN).map((pl) => (
-                  <option key={pl} value={pl}>
-                    {hoofdletter(pl)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Straal (km)
-              <input type="number" name="straal" min={1} max={500} defaultValue={s("straal") ?? "50"} />
-            </label>
-          </div>
-          <details open={extra > 0}>
-            <summary className="muted klein-tekst" style={{ cursor: "pointer" }}>Meer filters (tag, omvang, evaluatie, projecten, website){extra ? ` — ${extra} actief` : ""}</summary>
-            <div className="rij" style={{ marginTop: 6 }}>
-              <label>
-                Tag
-                <select name="tag" defaultValue={tag ?? ""}>
-                  <option value="">Alle tags</option>
-                  {tags.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Medewerkers vanaf
-                <input type="number" name="mmin" min={0} defaultValue={mmin ?? ""} />
-              </label>
-              <label>
-                Medewerkers tot
-                <input type="number" name="mmax" min={0} defaultValue={mmax ?? ""} />
-              </label>
-              <label>
-                Evaluatiescore vanaf
-                <input type="number" name="emin" min={0} step="any" defaultValue={emin ?? ""} />
-              </label>
-              <label>
-                Projecten vanaf
-                <input type="number" name="pmin" min={0} defaultValue={pmin ?? ""} />
-              </label>
-              <label>
-                Website
-                <select name="site" defaultValue={site ?? ""}>
-                  <option value="">Maakt niet uit</option>
-                  <option value="ja">Heeft website</option>
-                  <option value="nee">Geen website</option>
-                </select>
-              </label>
-            </div>
-          </details>
-          <details open={kenmerken.length > 0}>
-            <summary className="muted klein-tekst" style={{ cursor: "pointer" }}>Kenmerken (meerdere tegelijk){kenmerken.length ? ` — ${kenmerken.length} actief` : ""}</summary>
-            <div className="veld" style={{ marginTop: 6 }}>
-              <KenmerkFilters key={kenmerken.map((k) => `${k.factorId}:${k.optieId}:${k.min}`).join(";")} factoren={kenmerkFactoren} initieel={kenmerken} />
-              <label style={{ maxWidth: 320 }}>
-                Combinatie
-                <select name="kmode" defaultValue={kmode}>
-                  <option value="alle">Alle kenmerken moeten kloppen (EN)</option>
-                  <option value="een">Minstens één kenmerk (OF)</option>
-                </select>
-              </label>
-              {kenmerken.length ? (
-                <p className="muted klein-tekst" style={{ margin: 0, textTransform: "none", fontWeight: 400 }}>
-                  Per kenmerk voldoen: {kenmerken.map((k, i) => `${kenmerkFactorenActief[i].naam}${k.optieId ? ` (${k.optieId})` : ""}${k.min ? ` ${kenmerkVergelijking(kenmerkFactorenActief[i])}${k.min}` : ""}: ${telling[i]}`).join(" · ")}
-                </p>
-              ) : null}
-            </div>
-          </details>
-          <details>
-            <summary className="muted klein-tekst" style={{ cursor: "pointer" }}>Kolommen kiezen ({kolomKeuze.size} van {KOLOMMEN.length})</summary>
-            <div className="vinkjes" style={{ marginTop: 6 }}>
-              {KOLOMMEN.map((k) => (
-                <label key={k.id}>
-                  <input type="checkbox" name="kolommen" value={k.id} defaultChecked={kol(k.id)} /> {k.label}
-                </label>
-              ))}
-            </div>
-          </details>
-          <div className="formulierActies">
-            <button type="submit" className="knop klein">
-              Filteren
-            </button>
-            {gefilterd ? (
-              <Link href={zonderFilters} scroll={false} className="knop knop-tekst klein">
-                Wis filters ({aantalFilters})
-              </Link>
-            ) : null}
-            {plaats && !centrum ? <span className="muted klein-tekst">Plaats onbekend in de geocoder; regiofilter genegeerd.</span> : null}
-          </div>
-        </Form>
-      </Kaart>
-
-      <Kaart>
+        {/* Filters die via een link binnenkomen (dashboard, project, oude bladwijzer) werken nog; ze zijn hier te zien en te wissen. */}
+        {gefilterd ? (
+          <Melding soort="info">
+            {aantalFilters} filter{aantalFilters > 1 ? "s" : ""} actief via de link ({[rol ? `rol ${ROL_LABEL[rol]}` : "", status ? `status ${STATUS_LABEL[status]}` : "", plaats ? `regio ${hoofdletter(plaats)}${straal ? ` ${straal} km` : ""}` : "", kenmerken.length ? `${kenmerken.length} kenmerk(en)` : "", tag ? `tag ${tag}` : "", ho ? (ho === "ja" ? "in houtbouwoverzicht" : "niet in houtbouwoverzicht") : ""].filter(Boolean).join(", ") || "zie adresbalk"}).{" "}
+            <Link href={zonderFilters} scroll={false}>Wis filters</Link>
+            {plaats && !centrum ? " · Plaats onbekend in de geocoder; regiofilter genegeerd." : ""}
+          </Melding>
+        ) : null}
+        <nav className="marktpartijKeuze" aria-label="Welke marktpartijen">
+          {weergaven.map((w) => (
+            <Link key={w.id} href={weergaveUrl(w.id)} scroll={false} className={w.id === weergave ? "gekozen" : undefined} aria-current={w.id === weergave ? "page" : undefined}>
+              {w.label} <span className="aantal">{w.aantal}</span>
+            </Link>
+          ))}
+          <Link href={startUrl(sp, { gearchiveerd: metGearchiveerd ? undefined : "1" })} scroll={false} className="gearchiveerdKeuze">
+            {metGearchiveerd ? "Gearchiveerde verbergen" : "Gearchiveerde tonen"}
+          </Link>
+        </nav>
         {rijen.length === 0 ? (
           <Leeg titel="Geen marktpartijen gevonden" tekst={zoekterm || gefilterd ? "Pas de zoekterm of de filters aan." : "Voeg een marktpartij toe."} />
         ) : (
-          <div className="tabelWrap">
-            <p className="muted klein-tekst tabelHint">Klik op een naam (of ergens in de rij) voor het volledige profiel met alle gegevens uit het houtbouwoverzicht.</p>
-            <table className="tabel partnerTabel klikRijen">
-              <thead>
-                <tr>
-                  <th className="kolPartner">Marktpartij</th>
-                  {relevantie ? <th className="kolGetal">Relevantie</th> : null}
-                  {centrum ? <th className="num kolGetal">Afstand</th> : null}
-                  {kol("medewerkers") ? <th className="num kolGetal">Medewerkers</th> : null}
-                  {kol("evaluatie") ? <th className="num kolGetal">Evaluatie</th> : null}
-                  {kol("projecten") ? <th className="num kolGetal">Projecten</th> : null}
-                  {kol("website") ? <th className="kolWebsite">Website</th> : null}
-                </tr>
-              </thead>
-              <tbody>
-                {zichtbareRijen.map(({ p, afgeleid, afstand, treffer }) => {
-                  // Rollen, plaats en KVK (als die kolommen gekozen zijn) als subregel onder de naam; status als badge erachter.
-                  const subregel = [kol("rollen") ? p.rollen.map((r) => ROL_LABEL[r]).join(", ") : "", kol("plaats") ? p.vestigingsplaats : "", p.kvk ? `KVK ${p.kvk}` : ""].filter(Boolean);
-                  return (
-                    <tr key={p.id}>
-                      <td className="kolPartner">
-                        <div className="partnerNaamRegel">
-                          <Link href={`/partners/${p.id}`} className="rijLink">{p.naam}</Link>
-                          {kol("status") ? <StatusBadge status={p.status} /> : null}
-                          {treffer?.structureel ? <Badge kleur="blauw" titel="Heeft het gevraagde kenmerk aantoonbaar">kenmerk</Badge> : null}
-                        </div>
-                        <small className="partnerSubregel">
-                          {subregel.join(" · ")}
-                          {subregel.length ? " · " : ""}
-                          <Link href={`/partners/${p.id}?tab=gegevens`}>alle gegevens</Link>
-                        </small>
-                      </td>
-                      {relevantie ? (
-                        <td className="kolRelevantie" data-label="Relevantie" title={treffer?.treffers.length ? `Treffers: ${treffer.treffers.join(", ")}` : "Letterlijke treffer"}>
-                          {treffer ? <ScoreBalk score={treffer.score} label="Relevantie" klein /> : <span className="muted klein-tekst">letterlijk</span>}
-                        </td>
-                      ) : null}
-                      {centrum ? <td className="num" data-label="Afstand">{afstand !== null ? `${afstand} km` : <span className="leegWaarde">–</span>}</td> : null}
-                      {kol("medewerkers") ? <td className="num" data-label="Medewerkers">{p.medewerkers ? getal(p.medewerkers) : <span className="leegWaarde">–</span>}</td> : null}
-                      {kol("evaluatie") ? <td className="num" data-label="Evaluatie">{afgeleid.statistieken.evaluatiescore !== null ? getal(afgeleid.statistieken.evaluatiescore, 1) : <span className="leegWaarde">–</span>}</td> : null}
-                      {kol("projecten") ? <td className="num" data-label="Projecten">{afgeleid.statistieken.aantalProjecten || <span className="leegWaarde">–</span>}</td> : null}
-                      {kol("website") ? <td className="kolWebsite" data-label="Website">{p.website ? <a href={p.website} target="_blank" rel="noreferrer">{p.website.replace(/^https?:\/\/(www\.)?/, "")}</a> : <span className="leegWaarde">–</span>}</td> : null}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <>
+            <p className="muted klein-tekst tabelHint">
+              {rijen.length} marktpartijen in {tabel.rijen.length} rijen (één rij per concept uit het houtbouwoverzicht), in de kolommen en groepen van het houtbouwoverzicht van Blauwhoed, gevolgd door de kenmerken buiten de Excel. Klik op een rij om de inhoud van die marktpartij te bekijken.
+            </p>
+            <HoutbouwTabel key={tabelSleutel} kolommen={tabel.kolommen} rijen={tabel.rijen} />
+          </>
         )}
-        {rijen.length > zichtbareRijen.length ? (
-          <p className="toonMeer">
-            <span className="muted klein-tekst">{zichtbareRijen.length} van {rijen.length} getoond. </span>
-            <Link href={startUrl(sp, { toon: String(toon + PAGINA) })} scroll={false} className="knop knop-secundair klein">
-              Toon {Math.min(PAGINA, rijen.length - zichtbareRijen.length)} meer
-            </Link>{" "}
-            <Link href={startUrl(sp, { toon: String(Math.min(rijen.length, 1000)) })} scroll={false} className="knop knop-tekst klein">
-              Toon alles
-            </Link>
-          </p>
-        ) : null}
         <details className="uitklap importExport">
           <summary>Exporteren</summary>
           <div className="paginaActies">
-            <Knop href="/api/export/partners?formaat=factoren" variant="secundair" klein>Export tabel marktpartijen (Excel)</Knop>
+            <Knop href={`/api/export/partners?${exportQ}`} variant="secundair" klein>Export tabel marktpartijen (Excel)</Knop>
             <Knop href="/api/export/partners?formaat=xlsx" variant="secundair" klein>Export (Excel)</Knop>
             <Knop href="/api/export/partners" variant="secundair" klein>Export (CSV)</Knop>
             <Knop href="/api/export/partners?formaat=pdf" variant="secundair" klein>Export (PDF)</Knop>

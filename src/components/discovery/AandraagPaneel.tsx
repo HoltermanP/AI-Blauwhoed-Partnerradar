@@ -75,7 +75,7 @@ export default function AandraagPaneel({ profielen, magAandragen, aiActief }: { 
           {!magAandragen ? <span className="muted klein-tekst">Alleen de beheerder start een aandraagronde.</span> : null}
         </div>
       ) : (
-        <p className="muted">Sla eerst een zoekprofiel op bij 1. Zelf gericht zoeken om marktpartijen te laten aandragen.</p>
+        <p className="muted">Sla eerst een zoekprofiel op bij 2. Nieuwe marktpartijen zoeken om marktpartijen te laten aandragen.</p>
       )}
     </div>
   );

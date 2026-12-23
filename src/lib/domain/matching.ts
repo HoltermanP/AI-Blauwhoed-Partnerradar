@@ -6,6 +6,7 @@ import { zichtbaar } from "./zichtbaarheid";
 import { isGeverifieerd, VERIFICATIE_LABEL, VERIFICATIE_WEGING, verificatieVan } from "./verificatie";
 import { bepaalHerkomstniveau, herkomstWeging, HERKOMSTNIVEAU_LABEL } from "./herkomstniveau";
 import { onderbouwKandidaat } from "./onderbouwing";
+import { ontbrekendeEssentieleVelden } from "./datavelden";
 import { evaluatieTelt, totaalscore } from "./tevredenheid";
 import type {
   CriteriumScore,
@@ -329,6 +330,9 @@ export function matchRol(eis: ProjectRequirement, ctx: MatchContext): RolResulta
   const kandidaten: Kandidaat[] = [];
   const prospects: Kandidaat[] = [];
   const uitsluitingen: Uitsluiting[] = [];
+  // Beheer › Datavelden: velden die voor dit partnertype essentieel zijn voor matching. Ontbreekt er een, dan krijgt de
+  // kandidaat een waarschuwing; de score verandert niet (de gewogen criteria komen uit de projecteisen).
+  const ontbrekend = ontbrekendeEssentieleVelden(db, eis.rol, db.partners.filter((p) => p.rollen.includes(eis.rol) && zichtbaar(p)));
 
   db.partners.forEach((partner) => {
     if (!partner.rollen.includes(eis.rol)) return; // stil: rol-mismatch is geen 'afgevallen goede partij'
@@ -350,6 +354,8 @@ export function matchRol(eis: ProjectRequirement, ctx: MatchContext): RolResulta
     const semBronnen = profielBronnen(partner);
     if ((eis.semantischGewicht > 0 || eis.vrijeOmschrijving) && sem.score > 0 && semBronnen.length) sem.treffers.push(`profiel gevoed door: ${semBronnen.join(", ")}`);
     const waarschuwingen: string[] = [...filterWaarschuwingen];
+    const essentieelOntbreekt = ontbrekend.get(partner.id);
+    if (essentieelOntbreekt?.length) waarschuwingen.push(`Essentiële gegevens ontbreken: ${essentieelOntbreekt.join(", ")}.`);
     if (gewogen.dekkingsgraad < DEKKING_WAARSCHUWING) waarschuwingen.push(`Dekkingsgraad ${gewogen.dekkingsgraad}%: score rust op weinig bekende data.`);
     if (demping && Math.abs(gewogenEff - gewogen.score) >= 5) waarschuwingen.push(`Gecorrigeerd voor lage dekking: gewogen ${gewogen.score} → ${gewogenEff} (ontbrekende criteria tellen als neutraal).`);
     if (gewogen.criteria.some((c) => c.fit !== null) && gewogen.verificatiegraad < VERIFICATIE_WAARSCHUWING) waarschuwingen.push(`Verificatiegraad ${gewogen.verificatiegraad}%: de score rust grotendeels op gegevens die nog niet door een gebruiker of beheerder zijn geverifieerd.`);

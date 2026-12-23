@@ -105,7 +105,7 @@ export async function draagPartnersAan(zoekprofielId: string) {
       })
     );
     revalidatePath("/vrijgave");
-    revalidatePath("/discovery");
+    revalidatePath("/verrijking");
     const resultaat: AandraagUitkomst = { zoekvragen: uitkomst.vragen.map((v) => v.vraag), bronnen, gevonden: uitkomst.gevonden, ontdubbeld: uitkomst.dubbel, uitgefilterd: uitkomst.weg, concepten, viaAI: uitkomst.viaAI };
     return { ok: true as const, data: resultaat };
   } catch (e) {

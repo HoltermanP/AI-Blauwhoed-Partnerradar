@@ -4,7 +4,8 @@
 //   kindtabel met de kolom 'ouder' (id van het bovenliggende record);
 // - een genest object (bijv. locatie, planning) wordt één niveau uitgevouwen tot kolommen 'locatie.lat' enz.;
 // - elke waarde die gelijk is aan een id uit een andere tabel is een koppeling (heen én terug).
-import type { Database } from "./types";
+import type { Database, PartnerFactor } from "./types";
+import { WAARDESTATUS_LABEL, waardeStatus } from "./datavelden";
 
 export type Cel = string | number | boolean | null | string[] | { json: string };
 export type Rij = { _id: string; _label: string; velden: Record<string, Cel>; ruw: unknown };
@@ -14,7 +15,8 @@ export type Tabel = { naam: string; label: string; groep: string; ouder?: string
 const BEKEND: Record<string, { label: string; groep: string }> = {
   partners: { label: "Marktpartijen", groep: "Kerngegevens" },
   projecten: { label: "Projecten", groep: "Kerngegevens" },
-  factoren: { label: "Factoren", groep: "Kerngegevens" },
+  factoren: { label: "Kenmerken (dynamische datavelden)", groep: "Kerngegevens" },
+  veldvoorstellen: { label: "Voorgestelde nieuwe velden", groep: "Werkprocessen" },
   engagements: { label: "Projectdeelnames", groep: "Kerngegevens" },
   evaluaties: { label: "Evaluaties", groep: "Kerngegevens" },
   samenwerkingen: { label: "Samenwerkingen", groep: "Kerngegevens" },
@@ -43,6 +45,13 @@ const VERBORGEN = new Set(["id", "webHash", "ruweData", "veldHerkomst", "brongeg
 
 /** Kolommen waarvan de waarde nooit als koppeling geldt (optie-id's kunnen gelijk zijn aan een factor-id). */
 export const GEEN_KOPPELING = new Set(["optieId", "sleutel", "rol", "status", "type", "bron", "soort"]);
+
+/**
+ * Gevoelige systeemgegevens worden nooit getoond of doorzocht (US-07): velden met deze namen vallen weg, op elk niveau.
+ * Wachtwoorden, tokens en API-sleutels staan niet in de database (alleen in de omgevingsvariabelen van de server); dit is
+ * een vangnet voor als dat ooit verandert.
+ */
+export const GEVOELIG = /wachtwoord|password|passwd|secret|geheim|token|api.?key|api.?sleutel|credential|bearer|cookie|sessie.?id/i;
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const isLijstVanObjecten = (v: unknown): v is Array<Record<string, unknown>> => Array.isArray(v) && v.length > 0 && v.every(isObject);
@@ -73,8 +82,24 @@ function ordenKolommen(sleutels: string[]): string[] {
 }
 
 /** Bouw alle tabellen (collecties en geneste kindtabellen) uit de database. */
+const cache = new WeakMap<Database, { vingerafdruk: string; tabellen: Tabel[] }>();
+
+/**
+ * Bouw alle tabellen (met cache): de verkenner leest de database in het geheugen en zet niets terug. Elke mutatie schrijft
+ * een auditregel, dus de nieuwste auditregel (plus de AI-administratie, die zonder audit groeit) bepaalt of de cache geldig is.
+ */
 export function bouwTabellen(db: Database): Tabel[] {
+  const vingerafdruk = [db.versie, db.audit[0]?.id ?? "", db.audit.length, db.aiBewerkingen.length, db.partners.length, db.verrijkingsvoorstellen.length].join("|");
+  const c = cache.get(db);
+  if (c && c.vingerafdruk === vingerafdruk) return c.tabellen;
+  const tabellen = bouwTabellenVers(db);
+  cache.set(db, { vingerafdruk, tabellen });
+  return tabellen;
+}
+
+function bouwTabellenVers(db: Database): Tabel[] {
   const tabellen: Tabel[] = [];
+  const factorNaam = new Map(db.factoren.map((f) => [f.id, f.naam]));
 
   const voegToe = (naam: string, label: string, groep: string, items: Array<Record<string, unknown>>, ouder?: { tabel: string; ids: string[]; labels: string[] }) => {
     const sleutels: string[] = ouder ? ["ouder"] : [];
@@ -88,6 +113,7 @@ export function bouwTabellen(db: Database): Tabel[] {
       const eigen = labelVan(item, ouder ? `#${i + 1}` : _id);
       if (eigen.kolom) labelKolommen.set(eigen.kolom, (labelKolommen.get(eigen.kolom) ?? 0) + 1);
       for (const [k, v] of Object.entries(item)) {
+        if (GEVOELIG.test(k)) continue;
         if (isLijstVanObjecten(v)) {
           // Geneste lijst van objecten → kindtabel; in de oudertabel alleen het aantal.
           const lijst = kinderen.get(k) ?? [];
@@ -97,12 +123,22 @@ export function bouwTabellen(db: Database): Tabel[] {
         } else if (isObject(v) && Object.values(v).every((x) => !isObject(x) && !isLijstVanObjecten(x))) {
           // Plat object (locatie, planning, schaal) → één niveau uitvouwen.
           for (const [k2, v2] of Object.entries(v)) {
+            if (GEVOELIG.test(k2)) continue;
             velden[`${k}.${k2}`] = naarCel(v2);
             if (!sleutels.includes(`${k}.${k2}`)) sleutels.push(`${k}.${k2}`);
           }
           continue;
         } else velden[k] = naarCel(v);
         if (!sleutels.includes(k)) sleutels.push(k);
+      }
+      // Status in de termen van US-06 (concept / definitief / afgewezen) en de naam van het dynamische veld.
+      if (naam === "partners.factoren") {
+        velden.kenmerk = factorNaam.get(String(item.factorId)) ?? String(item.factorId ?? "");
+        velden.waardestatus = WAARDESTATUS_LABEL[waardeStatus(item as unknown as PartnerFactor)];
+        for (const k of ["kenmerk", "waardestatus"]) if (!sleutels.includes(k)) sleutels.push(k);
+      } else if (naam === "verrijkingsvoorstellen") {
+        velden.waardestatus = item.status === "open" ? "Concept (voorstel)" : item.status === "geaccepteerd" ? "Geaccepteerd (definitief)" : "Afgewezen";
+        if (!sleutels.includes("waardestatus")) sleutels.push("waardestatus");
       }
       return { _id, _label: ouder ? `${ouder.labels[i]} · ${eigen.label}` : eigen.label, velden, ruw: item };
     });
@@ -114,13 +150,13 @@ export function bouwTabellen(db: Database): Tabel[] {
   };
 
   for (const [naam, waarde] of Object.entries(db)) {
-    if (naam === "versie") continue;
+    if (naam === "versie" || GEVOELIG.test(naam)) continue;
     const meta = BEKEND[naam] ?? { label: naam, groep: "Overig" };
     if (Array.isArray(waarde)) {
       voegToe(naam, meta.label, meta.groep, waarde.filter(isObject));
     } else if (isObject(waarde)) {
       // Object-collecties (instellingen, Blauwdruk-Data): één rij per sleutel.
-      const items = Object.entries(waarde).map(([sleutel, v]) => (isObject(v) ? { id: `${naam}:${sleutel}`, sleutel, ...v } : { id: `${naam}:${sleutel}`, sleutel, waarde: v }));
+      const items = Object.entries(waarde).filter(([sleutel]) => !GEVOELIG.test(sleutel)).map(([sleutel, v]) => (isObject(v) ? { id: `${naam}:${sleutel}`, sleutel, ...v } : { id: `${naam}:${sleutel}`, sleutel, waarde: v }));
       voegToe(naam, meta.label, meta.groep, items);
     }
   }
@@ -251,4 +287,100 @@ export function relatieModel(tabellen: Tabel[], index: IdIndex): Relatie[] {
     }
   }
   return relaties;
+}
+
+// ---------- Structuur (US-07) ----------
+
+export type KolomInfo = { kolom: string; type: string; gevuld: number; voorbeeld: string; verwijstNaar?: string };
+
+function typeVan(c: Cel): string {
+  if (c === null) return "";
+  if (typeof c === "number") return "getal";
+  if (typeof c === "boolean") return "ja/nee";
+  if (Array.isArray(c)) return "lijst";
+  if (typeof c === "object") return "json";
+  if (/^\d{4}-\d{2}-\d{2}(T[\d:.]+Z?)?$/.test(c)) return "datum";
+  if (/^\d+ ×$/.test(c)) return "kindtabel";
+  return "tekst";
+}
+
+/** Kolommen van een tabel met afgeleid datatype, vulling, voorbeeld en (als het een verwijzing is) de doeltabel. */
+export function kolomInfo(t: Tabel, relaties: Relatie[]): KolomInfo[] {
+  return ["id", ...t.kolommen.filter((k) => k !== "id")].map((kolom) => {
+    if (kolom === "id") return { kolom, type: t.ouder ? "tekst (samengesteld: ouder#volgnummer)" : "tekst", gevuld: t.rijen.length, voorbeeld: t.rijen[0]?._id ?? "" };
+    const typen = new Set<string>();
+    let gevuld = 0;
+    let voorbeeld = "";
+    for (const r of t.rijen) {
+      const c = r.velden[kolom];
+      if (c === null || c === undefined || c === "") continue;
+      gevuld++;
+      typen.add(typeVan(c));
+      if (!voorbeeld) voorbeeld = celTekst(c).slice(0, 60);
+    }
+    const rel = relaties.find((x) => x.van === t.naam && x.kolom === kolom);
+    return { kolom, type: typen.size === 0 ? "leeg" : typen.size === 1 ? [...typen][0] : `gemengd (${[...typen].join(", ")})`, gevuld, voorbeeld, verwijstNaar: rel?.naar };
+  });
+}
+
+// ---------- Centrale zoekfunctie (US-07) ----------
+
+export type Treffer = {
+  tabel: string;
+  tabelLabel: string;
+  kolom: string;
+  waarde: string;
+  recordId: string;
+  recordLabel: string;
+  partnerId?: string;
+  partnerNaam?: string;
+  status?: string;
+};
+
+/**
+ * Alle records die bij de zoekopdracht passen, over alle tabellen, met per record waar de treffer zit (eerste passende
+ * kolom; bij kenmerkwaarden het dynamische veld), de gekoppelde marktpartij en de status. Zoekt in het geheugen: er wordt
+ * geen SQL opgebouwd, dus SQL-injectie is niet mogelijk, en de operationele database wordt niet extra belast.
+ */
+export function zoekTreffers(tabellen: Tabel[], index: IdIndex, q: string): Treffer[] {
+  const filter = zoekFilter(q);
+  const woorden = (q.match(/"[^"]*"|\S+/g) ?? []).filter((w) => !w.startsWith("-")).map((w) => {
+    const m = w.match(/^([^\s:"]+):(.*)$/);
+    return { kolom: m ? m[1].toLowerCase() : null, tekst: (m ? m[2] : w).replace(/^"|"$/g, "").toLowerCase() };
+  });
+  const partners = tabellen.find((t) => t.naam === "partners");
+  const partnerNaam = new Map(partners?.rijen.map((r) => [r._id, r._label]) ?? []);
+  const uit: Treffer[] = [];
+  for (const t of tabellen) {
+    for (const r of t.rijen) {
+      if (!filter(r, index)) continue;
+      // Kolom en waarde van de eerste treffer: eerst een 'kolom:'-term, anders het eerste woord.
+      const doel = woorden.find((w) => w.kolom) ?? woorden[0];
+      let kolom = "";
+      let waarde = "";
+      if (doel) {
+        if (r._id.toLowerCase().includes(doel.tekst) && !doel.kolom) {
+          kolom = "id";
+          waarde = r._id;
+        } else {
+          for (const [k, v] of Object.entries(r.velden)) {
+            if (doel.kolom && !k.toLowerCase().includes(doel.kolom)) continue;
+            const tekst = typeof v === "string" && !GEEN_KOPPELING.has(k) && index.has(v) ? `${index.get(v)!.label}` : celTekst(v);
+            const i = tekst.toLowerCase().indexOf(doel.tekst);
+            if (i >= 0) {
+              kolom = k;
+              waarde = `${i > 40 ? "…" : ""}${tekst.slice(Math.max(0, i - 40), i + 80)}${tekst.length > i + 80 ? "…" : ""}`;
+              break;
+            }
+          }
+        }
+      }
+      // Bij een kenmerkwaarde is het 'veld' het dynamische kenmerk.
+      if (t.naam === "partners.factoren" && typeof r.velden.kenmerk === "string" && ["waarde", "factorId", "kenmerk", "toelichting"].includes(kolom)) kolom = `kenmerk: ${r.velden.kenmerk}`;
+      const pid = t.naam === "partners" ? r._id : t.ouder === "partners" ? String(r.velden.ouder ?? "") : typeof r.velden.partnerId === "string" ? r.velden.partnerId : undefined;
+      const status = celTekst(r.velden.waardestatus ?? r.velden.status ?? null) || undefined;
+      uit.push({ tabel: t.naam, tabelLabel: t.label, kolom, waarde, recordId: r._id, recordLabel: r._label, partnerId: pid || undefined, partnerNaam: pid ? partnerNaam.get(pid) : undefined, status });
+    }
+  }
+  return uit;
 }

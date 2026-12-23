@@ -17,6 +17,7 @@ import { importeerEngagements } from "./domain/csv";
 import { importeerProjecten, leesProjectRij, type ProjectRij } from "./domain/projectimport";
 import { geocodeer } from "./domain/geocode";
 import { rijNaarPartner, voegPartnersToe, voegRijenSamen, type ImportRij, type ImportUitkomst } from "./domain/partnerimport";
+import { EXCEL_KOLOMMEN, EXCEL_VERVALLEN } from "./domain/excelkolommen";
 import { diagnoseTekst, externeBedrijfsLinks, filterRelevant, kandidaatVanWebsite, laatsteZoekDiagnose, webzoekConnector, zoekUrls } from "./domain/webzoek";
 import { ROL_LABEL } from "./format";
 import { BASISVELD_VAN_LABEL, BASISVELDEN, haalDetailTekst, leesSbi, verrijkVanuitInternet, vindDetailLink } from "./domain/webverrijking";
@@ -45,6 +46,8 @@ import { risicoklasse } from "./domain/signalen";
 import { afgeleideTotaalscore, controleerTotaal, persoonsgegevensInTekst } from "./domain/tevredenheid";
 import { controleerVerwijderen, pseudoniem, verwijderPartnerDefinitief } from "./domain/verwijderen";
 import { stelTeamSamen } from "./domain/team";
+import { accepteerVeldvoorstel, importVeldsignalen, registreerVeldsignalen, wijsVeldvoorstelAf, type VeldAanpassing, type VeldSignaal } from "./domain/veldvoorstellen";
+import { ALTIJD_ESSENTIEEL, dataKolommen, essentieleVelden, KOLOMMODI, KOLOMMODUS_LABEL, kolomModus } from "./domain/datavelden";
 import type {
   BasisVeld,
   Bron,
@@ -58,6 +61,7 @@ import type {
   Financieel,
   Gebruiker,
   Geo,
+  KolomModus,
   KwalificatieItem,
   MatchFeedback,
   Partner,
@@ -72,7 +76,7 @@ import type {
   VerrijkingsBron,
   VerrijkingsSchema
 } from "./domain/types";
-import { BRON_BETROUWBAARHEID, KWALIFICATIE_ITEMS } from "./domain/types";
+import { BRON_BETROUWBAARHEID, KWALIFICATIE_ITEMS, ROLLEN } from "./domain/types";
 import { getDb, muteer, nieuwId, resetNaarSeed } from "./store";
 
 export type ActieResultaat<T = undefined> = { ok: true; data?: T; melding?: string } | { ok: false; fout: string };
@@ -365,7 +369,19 @@ export async function importeerPartners(rijen: ImportRij[], bronnaam: string, br
     // Geocodeer vooraf (PDOK, met cache); onbekende plaats -> midden van Nederland met tag.
     const locaties = new Map<string, Geo | null>();
     for (const p of partners) if (p.plaats && !locaties.has(p.plaats)) locaties.set(p.plaats, (await geocodeer(p.plaats))?.locatie ?? null);
-    const uitkomst = await muteer(g, { entiteit: "partner", entiteitId: "import", actie: "marktpartijen geïmporteerd", details: `${bronnaam}: ${partners.length} organisaties` }, (db) => voegPartnersToe(db, partners, locaties, bronnaam, nieuwId, bron));
+    const uitkomst: ImportUitkomst & { veldvoorstellen?: number } = await muteer(g, { entiteit: "partner", entiteitId: "import", actie: "marktpartijen geïmporteerd", details: `${bronnaam}: ${partners.length} organisaties` }, (db) => {
+      const u = voegPartnersToe(db, partners, locaties, bronnaam, nieuwId, bron);
+      // US-05: kolommen die de import niet kent laten de import niet vastlopen; ze worden voorgesteld als nieuw dataveld
+      // (of als waardevoorstel bij een bestaand, gelijkwaardig veld). Pas na acceptatie door een beheerder telt de waarde mee.
+      const opNaam = new Map(db.partners.map((p) => [normaliseerNaam(p.naam), p.id]));
+      const signalen = importVeldsignalen(db, rijen, bronnaam, [...EXCEL_KOLOMMEN, ...EXCEL_VERVALLEN.tonen, ...EXCEL_VERVALLEN.verbergen], (r) => {
+        const naam = rijNaarPartner(r as ImportRij)?.naam;
+        return naam ? opNaam.get(normaliseerNaam(naam)) : undefined;
+      });
+      const s = registreerVeldsignalen(db, signalen, { herkomst: "import", door: g.naam, maakId: nieuwId });
+      s.waardevoorstellen.forEach((v) => db.verrijkingsvoorstellen.unshift({ ...v, aard: v.huidig === null ? "nieuw" : "gewijzigd" }));
+      return { ...u, veldvoorstellen: s.nieuw };
+    });
     uitkomst.gelezen = rijen.length;
     await slaNuOp();
     revalidatePath("/partners");
@@ -1140,7 +1156,7 @@ export async function startDiscovery(projectId: string | null, rollen: Rol[], tr
       });
       return u;
     });
-    revalidatePath("/discovery");
+    revalidatePath("/verrijking");
     return uitkomst;
   });
 }
@@ -1166,7 +1182,7 @@ export async function beoordeelKandidaat(id: string, beslissing: "geaccepteerd" 
         k.gepromoveerdTot = p.id;
       }
     });
-    revalidatePath("/discovery");
+    revalidatePath("/verrijking");
   });
 }
 
@@ -1190,7 +1206,7 @@ export async function markeerGeenDubbel(id: string) {
       const k = db.kandidaten.find((x) => x.id === id);
       if (k) k.mogelijkeDubbelVan = undefined;
     });
-    revalidatePath("/discovery");
+    revalidatePath("/verrijking");
   });
 }
 
@@ -1204,7 +1220,7 @@ export async function verwijderKandidaat(id: string) {
       if (!k) throw new Error("Kandidaat niet gevonden.");
       db.kandidaten = db.kandidaten.filter((x) => x.id !== id);
     });
-    revalidatePath("/discovery");
+    revalidatePath("/verrijking");
   });
 }
 
@@ -1218,7 +1234,7 @@ export async function verwijderKandidatenMetStatus(status: "nieuw" | "geparkeerd
       db.kandidaten = db.kandidaten.filter((x) => x.status !== status);
       aantal = voor - db.kandidaten.length;
     });
-    revalidatePath("/discovery");
+    revalidatePath("/verrijking");
     return aantal;
   });
 }
@@ -1298,7 +1314,7 @@ export async function slaZoekprofielOp(naam: string, rollen: Rol[], trefwoorden:
       if (bestaand) Object.assign(bestaand, { rollen, trefwoorden, regio, door: g.naam, op: new Date().toISOString() });
       else db.zoekprofielen.push({ id: nieuwId("zp"), naam: naam.trim(), rollen, trefwoorden, regio, door: g.naam, op: new Date().toISOString() });
     });
-    revalidatePath("/discovery");
+    revalidatePath("/verrijking");
   });
 }
 
@@ -1308,7 +1324,7 @@ export async function verwijderZoekprofiel(id: string) {
     await muteer(g, { entiteit: "zoekprofiel", entiteitId: id, actie: "zoekprofiel verwijderd" }, (db) => {
       db.zoekprofielen = db.zoekprofielen.filter((z) => z.id !== id);
     });
-    revalidatePath("/discovery");
+    revalidatePath("/verrijking");
   });
 }
 
@@ -1336,8 +1352,8 @@ async function haalExtraBronnen(db: Database): Promise<ExtraBron[]> {
 }
 
 type DocTekst = { docId: string; tekst?: string; melding?: string };
-type VerzamelUitkomst = { voorstellen: EnrichmentVoorstel[]; paginas: string[]; websiteGevonden: boolean; webHash?: string; overgeslagen: boolean; geenBron: string[]; doorzocht: string[]; documentTeksten?: DocTekst[]; registers?: RegisterUitkomst[] };
-type Geraadpleegd = { partnerId: string; paginas: string[]; webHash?: string; overgeslagen: boolean; geenBron?: string[]; doorzocht?: string[]; documentTeksten?: DocTekst[]; registers?: RegisterUitkomst[] };
+type VerzamelUitkomst = { voorstellen: EnrichmentVoorstel[]; paginas: string[]; websiteGevonden: boolean; webHash?: string; overgeslagen: boolean; geenBron: string[]; doorzocht: string[]; documentTeksten?: DocTekst[]; registers?: RegisterUitkomst[]; veldsignalen?: VeldSignaal[] };
+type Geraadpleegd = { partnerId: string; paginas: string[]; webHash?: string; overgeslagen: boolean; geenBron?: string[]; doorzocht?: string[]; documentTeksten?: DocTekst[]; registers?: RegisterUitkomst[]; veldsignalen?: VeldSignaal[] };
 
 /** Openbare pagina als platte tekst (voor registers); null als de bron niet bereikbaar is. */
 async function haalPlatteTekst(url: string): Promise<string | null> {
@@ -1453,9 +1469,12 @@ async function verzamelVoorstellen(p: Partner, db: Database, tekst?: string, ext
     const docTekst = [d.tekst, d.geextraheerdeTekst].filter(Boolean).join("\n\n");
     if (docTekst) voorstellen.push(...extraheerVoorstellen(p, docTekst, `document: ${d.naam}${d.bestandUrl ? ` (${d.bestandUrl})` : d.url ? ` (${d.url})` : ""}`, new Date(), "document"));
   });
+  // US-05: kenmerken die AI in de bron vindt maar die (nog) geen veld hebben, worden voorgesteld als nieuw dataveld.
+  const veldsignalen: VeldSignaal[] = [];
   if (aiBeschikbaar() && bronTekst && !ongewijzigd) {
     const ai = await aiFactorExtractie(p.naam, bronTekst, db.factoren);
-    (ai ?? []).forEach((a) => {
+    (ai?.nieuweKenmerken ?? []).forEach((k) => veldsignalen.push({ naam: k.naam, omschrijving: k.omschrijving, datatype: k.datatype, eenheid: k.eenheid, waarde: k.waarde, partnerId: p.id, bron: "web", bronUrl, citaat: `[Claude] ${k.citaat}` }));
+    (ai?.voorstellen ?? []).forEach((a) => {
       const f = db.factoren.find((x) => x.id === a.factorId);
       if (!f) return;
       // De uitkomst van het model moet bij de schaal van de factor passen (niveau 0–5, percentage, getal, bereik, keuze); anders
@@ -1490,7 +1509,7 @@ async function verzamelVoorstellen(p: Partner, db: Database, tekst?: string, ext
     ...extraDoorzocht
   ];
   const geenBron = doorzocht.length ? veldenZonderBron(p, voorstellen, gezochteVelden(p, db)) : [];
-  return { voorstellen, paginas, websiteGevonden, webHash, overgeslagen: false, geenBron, doorzocht, documentTeksten, registers };
+  return { voorstellen, paginas, websiteGevonden, webHash, overgeslagen: false, geenBron, doorzocht, documentTeksten, registers, veldsignalen };
 }
 
 /** Schrijf nieuwe voorstellen (zonder dubbelen) naar de wachtrij, registreer raadpleging + inhoudshash, en werk de ronde bij. */
@@ -1498,6 +1517,12 @@ async function bewaarVoorstellen(g: Gebruiker, entiteitId: string, nieuweVoorste
   let toegevoegd = 0;
   let automatischIngevuld = 0;
   await muteer(g, { entiteit: "verrijking", entiteitId, actie: "verrijkingsronde", details: `${nieuweVoorstellen.length} voorstellen (lege en niet-geverifieerde velden automatisch ingevuld als 'niet geverifieerd')` }, (db) => {
+    // US-05: gesignaleerde velden. Bestaat het veld al, dan wordt het een gewoon waardevoorstel; anders een veldvoorstel.
+    const signalen = geraadpleegd.flatMap((x) => x.veldsignalen ?? []);
+    if (signalen.length) {
+      const u = registreerVeldsignalen(db, signalen, { herkomst: "verrijking", door: g.naam, maakId: nieuwId });
+      nieuweVoorstellen = [...nieuweVoorstellen, ...u.waardevoorstellen];
+    }
     const bestaand = new Set(db.verrijkingsvoorstellen.filter((x) => x.status === "open").map((x) => `${x.partnerId}|${x.veld}|${JSON.stringify(x.voorgesteld)}|${x.aard ?? ""}`));
     // US-04/US-06: een door een mens afgewezen waarde wordt niet opnieuw voorgesteld (foute labels blijven niet terugkomen).
     const afgewezen = new Set(db.verrijkingsvoorstellen.filter((x) => x.status === "afgewezen").map((x) => `${x.partnerId}|${x.veld}|${JSON.stringify(x.voorgesteld)}`));
@@ -1638,7 +1663,7 @@ export async function startVerrijking(partnerId?: string, tekst?: string, maxPer
               }, "extractie");
               nieuweVoorstellen.push(...r.voorstellen);
               if (r.websiteGevonden) websitesGevonden++;
-              geraadpleegd.push({ partnerId: p.id, paginas: r.paginas, webHash: r.webHash, overgeslagen: r.overgeslagen, geenBron: r.geenBron, doorzocht: r.doorzocht, documentTeksten: r.documentTeksten, registers: r.registers });
+              geraadpleegd.push({ partnerId: p.id, paginas: r.paginas, webHash: r.webHash, overgeslagen: r.overgeslagen, geenBron: r.geenBron, doorzocht: r.doorzocht, documentTeksten: r.documentTeksten, registers: r.registers, veldsignalen: r.veldsignalen });
             } catch (e) {
               console.warn("Verrijking overgeslagen voor", partner.naam, e instanceof Error ? e.message : e);
             }
@@ -2016,5 +2041,92 @@ export async function zetInstelling(sleutel: "aiProvider" | "externeBronnenToege
       else db.instellingen[sleutel] = Boolean(waarde);
     });
     revalidatePath("/beheer");
+  });
+}
+
+// ---------- Datavelden: essentieel en nieuwe velden (US-04, US-05) ----------
+
+/** US-04: een dataveld wel of niet essentieel maken (altijd zichtbaar in de tabel). Alleen beheerders. */
+export async function zetEssentieel(sleutel: string, aan: boolean) {
+  return veilig(async () => {
+    const g = await vereisRecht("beheer");
+    const db0 = await getDb();
+    const kolom = dataKolommen(db0).find((k) => k.sleutel === sleutel);
+    if (!kolom) throw new Error("Onbekend dataveld.");
+    if (sleutel === ALTIJD_ESSENTIEEL && !aan) throw new Error("De organisatienaam is altijd essentieel: het is de eerste kolom met de link naar het profiel.");
+    await muteer(g, { entiteit: "dataveld", entiteitId: sleutel, actie: aan ? "essentieel gemaakt" : "niet meer essentieel", details: kolom.label }, (db) => {
+      const set = essentieleVelden(db);
+      if (aan) set.add(sleutel);
+      else set.delete(sleutel);
+      db.instellingen.essentieleVelden = Array.from(set);
+    });
+    revalidatePath("/beheer/datavelden");
+    revalidatePath("/");
+  });
+}
+
+/**
+ * Beheer › Datavelden: de weergave van een dataveld voor één partnertype (essentieel voor matching, altijd tonen, of weglaten
+ * indien leeg). Alleen beheerders; de organisatienaam blijft altijd essentieel.
+ */
+export async function zetKolomModus(rol: Rol, sleutel: string, modus: KolomModus) {
+  return veilig(async () => {
+    const g = await vereisRecht("beheer");
+    if (!ROLLEN.includes(rol)) throw new Error("Onbekend partnertype.");
+    if (!KOLOMMODI.includes(modus)) throw new Error("Onbekende weergave.");
+    const db0 = await getDb();
+    const kolom = dataKolommen(db0).find((k) => k.sleutel === sleutel);
+    if (!kolom) throw new Error("Onbekend dataveld.");
+    if (sleutel === ALTIJD_ESSENTIEEL && modus !== "essentieel") throw new Error("De organisatienaam is altijd essentieel: het is de eerste kolom met de link naar het profiel.");
+    const was = kolomModus(db0, rol, sleutel);
+    if (was === modus) return;
+    await muteer(g, { entiteit: "dataveld", entiteitId: sleutel, actie: `weergave ${ROL_LABEL[rol].toLowerCase()}: ${KOLOMMODUS_LABEL[modus].toLowerCase()}`, details: `${kolom.label} (was: ${KOLOMMODUS_LABEL[was].toLowerCase()})` }, (db) => {
+      const perRol = (db.instellingen.kolomModusPerRol ??= {});
+      perRol[rol] = { ...(perRol[rol] ?? {}), [sleutel]: modus };
+    });
+    revalidatePath("/beheer/datavelden");
+    revalidatePath("/");
+  });
+}
+
+const DATATYPES = ["tekst", "getal", "percentage", "jaNee"] as const;
+
+/**
+ * US-05: een voorgesteld nieuw dataveld accepteren (eventueel met aangepaste naam, omschrijving, datatype en partnertypes)
+ * of afwijzen. Accepteren maakt een kenmerk in de catalogus en zet de gevonden waarden als concept klaar (US-06); afwijzen
+ * bewaart het voorstel voor de historie, zodat het niet opnieuw wordt voorgesteld. Alleen beheerders.
+ */
+export async function beoordeelVeldvoorstel(id: string, accepteer: boolean, aanpassing: VeldAanpassing = {}, reden = "") {
+  return veilig(async () => {
+    const g = await vereisRecht("beheer");
+    const schoon: VeldAanpassing = {
+      naam: typeof aanpassing.naam === "string" ? aanpassing.naam.slice(0, 80) : undefined,
+      omschrijving: typeof aanpassing.omschrijving === "string" ? aanpassing.omschrijving.slice(0, 300) : undefined,
+      datatype: DATATYPES.find((d) => d === aanpassing.datatype),
+      eenheid: typeof aanpassing.eenheid === "string" ? aanpassing.eenheid.slice(0, 20) : undefined,
+      rollen: Array.isArray(aanpassing.rollen) ? geldigeRollen(aanpassing.rollen) : undefined
+    };
+    const uit = await muteer(g, { entiteit: "dataveld", entiteitId: id, actie: accepteer ? "nieuw dataveld geaccepteerd" : "nieuw dataveld afgewezen", details: accepteer ? schoon.naam : reden.slice(0, 200) }, (db) => {
+      if (!accepteer) {
+        wijsVeldvoorstelAf(db, id, g.naam, reden.slice(0, 300));
+        return { waarden: 0, ingevuld: 0, nietOmgezet: 0 };
+      }
+      const { waardevoorstellen, nietOmgezet } = accepteerVeldvoorstel(db, id, g.naam, schoon, new Date(), nieuwId);
+      let ingevuld = 0;
+      waardevoorstellen.forEach((v) => {
+        v.herkomstniveau = niveauVanVoorstel(v, { partnerWebsite: db.partners.find((x) => x.id === v.partnerId)?.website, bronnen: db.instellingen.verrijkingsbronnen ?? [] });
+        db.verrijkingsvoorstellen.unshift(v);
+        const p = db.partners.find((x) => x.id === v.partnerId);
+        // Het veld is nieuw en dus leeg: de waarde gaat direct als concept (niet geverifieerd) in het profiel, tenzij
+        // automatisch invullen uit staat; dan blijft ze een open voorstel. In beide gevallen beoordeelt een mens haar.
+        if (p && db.instellingen.automatischInvullen !== false && automatischToepasbaar(p, v, db.factoren)) {
+          pasAutomatischToe(p, v, db.factoren, new Date(), db.instellingen.verrijkingsbronnen ?? []);
+          ingevuld++;
+        }
+      });
+      return { waarden: waardevoorstellen.length, ingevuld, nietOmgezet };
+    });
+    ["/verrijking", "/beheer/datavelden", "/", "/beheer/factoren"].forEach((p) => revalidatePath(p));
+    return uit;
   });
 }

@@ -23,8 +23,8 @@ const GROEPEN: Groep[] = [
     icoon: Search,
     subs: [
       // De dossiers (/partners/<id>) horen bij de hoofdpagina; de oude lijstadressen verwijzen ernaar door.
-      { href: "/", label: "Marktpartijen", ook: ["/partners", "/zoeken", "/chat"] },
-      { href: "/partners/factoren", label: "Tabel marktpartijen" },
+      // US-01: chatbot en tabel marktpartijen op één pagina; het oude tabeladres verwijst hierheen door.
+      { href: "/", label: "Marktpartijen", ook: ["/partners", "/zoeken", "/chat", "/partners/factoren"] },
       { href: "/kaart", label: "Kaart" }
     ]
   },
@@ -42,8 +42,8 @@ const GROEPEN: Groep[] = [
     label: "Ophalen",
     icoon: CloudDownload,
     subs: [
-      { href: "/verrijking", label: "Verrijken", teller: "voorstellen" },
-      { href: "/discovery", label: "Nieuwe marktpartijen zoeken", teller: "kandidaten" },
+      // US-02: verrijken en nieuwe marktpartijen zoeken op één pagina; /discovery verwijst hierheen door.
+      { href: "/verrijking", label: "Verrijken", teller: "voorstellen", ook: ["/discovery"] },
       { href: "/importeren", label: "Importeren" }
     ]
   },
@@ -64,6 +64,8 @@ const GROEPEN: Groep[] = [
       { href: "/beheer", label: "Instellingen" },
       { href: "/beheer/ophalen", label: "Instellingen ophalen" },
       { href: "/factoren", label: "Kenmerken", ook: ["/beheer/factoren"] },
+      // US-04/US-05: alle datavelden met de instelling Essentieel, en voorgestelde nieuwe velden.
+      { href: "/beheer/datavelden", label: "Datavelden", beheerder: true, teller: "velden" },
       { href: "/beheer/blauwdruk-data", label: "Kernprofiel", ook: ["/beheer/goudstandaard"] },
       { href: "/beheer/gewichten", label: "Gewichten" },
       { href: "/beheer/gebruikers", label: "Gebruikers" },
@@ -86,7 +88,7 @@ function actief(pad: string, groepen: Groep[]) {
   return beste;
 }
 
-export type Tellers = Partial<Record<"voorstellen" | "kandidaten" | "vrijgave", number>>;
+export type Tellers = Partial<Record<"voorstellen" | "kandidaten" | "vrijgave" | "velden", number>>;
 
 export default function Zijbalk({ beheerder = false, tellers = {}, gebruiker, omgeving }: { beheerder?: boolean; tellers?: Tellers; gebruiker: ReactNode; omgeving?: ReactNode }) {
   const werkelijkPad = usePathname();

@@ -5,6 +5,7 @@ import { rolVanNaam } from "./verificatie";
 import { standaardAanvullingInstellingen } from "./instellingen";
 import { kostenEur } from "./kosten";
 import { FACTOREN } from "./factors";
+import { ESSENTIEEL_STANDAARD } from "./datavelden";
 import { excelFactoren, productFactoren, rijNaarPartner, voegRijenSamen, type ImportRij } from "./partnerimport";
 import { EXCEL_KENMERK_IDS, overzichtVersie } from "./excelkolommen";
 import houtbouwersV04 from "../../data/houtbouwers-seed.json";
@@ -12,7 +13,7 @@ import { STANDAARD_BRANCHEBRONNEN, STANDAARD_UPCOMING_BRONNEN, hostVan } from ".
 import { GEWICHTSPROFIELEN, NIEUWE_TYPES } from "./gewichten";
 import type { Database, Geo, PartnerFactor, Rol } from "./types";
 
-export const HUIDIGE_VERSIE = 19;
+export const HUIDIGE_VERSIE = 20;
 
 /** Stabiel, naam-gebaseerd ID (bijv. p-giesbers-wijchen). Gelijk op elke instantie en bij elke herstart. */
 export function stabielId(prefix: string, hint: string) {
@@ -229,6 +230,7 @@ export function migreerDatabase(db: Database, locaties: Map<string, Geo | null>,
   if (van < 17) migreerV17(db, nu);
   if (van < 18) migreerV18(db);
   if (van < 19) uitkomst.v19 = migreerV19(db, nu);
+  if (van < 20) migreerV20(db);
 
   db.versie = HUIDIGE_VERSIE;
   db.audit.unshift({ id: `audit-migratie-${HUIDIGE_VERSIE}`, op: nu.toISOString(), door: "systeem", gebruikersrol: "beheerder", entiteit: "database", entiteitId: "migratie", actie: `database gemigreerd van versie ${van} naar ${HUIDIGE_VERSIE}`, details: `${uitkomst.hernoemd} marktpartij-IDs stabiel gemaakt${uitkomst.aanvulling ? `; aanvulling: ${uitkomst.aanvulling.partnersNieuw} partners, ${uitkomst.aanvulling.projectenNieuw} projecten` : ""}` });
@@ -537,4 +539,14 @@ export function migreerV19(db: Database, nu = new Date()) {
       (uit.nietGevonden.length ? `; niet gevonden en niet aangemaakt: ${uit.nietGevonden.join(", ")}` : "")
   });
   return uit;
+}
+
+/**
+ * v20 (implementatieopdracht 23-12-2026, US-04/US-05): lijst voor voorgestelde nieuwe datavelden en de instelling
+ * 'essentiële velden' (standaard: organisatie, conceptnaam, plaats en website). Alleen toevoegen; er verandert of
+ * verdwijnt geen bestaand gegeven.
+ */
+export function migreerV20(db: Database) {
+  db.veldvoorstellen = db.veldvoorstellen ?? [];
+  db.instellingen.essentieleVelden = db.instellingen.essentieleVelden ?? [...ESSENTIEEL_STANDAARD];
 }

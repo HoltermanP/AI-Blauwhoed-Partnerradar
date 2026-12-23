@@ -58,8 +58,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   if (gebruiker) {
     const db = await getDb();
     tellers = {
-      voorstellen: db.verrijkingsvoorstellen.filter((v) => v.status === "open").length,
+      // Verrijken (US-02): open waardevoorstellen, nieuwe kandidaten en voorgestelde nieuwe velden samen.
+      voorstellen: db.verrijkingsvoorstellen.filter((v) => v.status === "open").length + db.kandidaten.filter((k) => k.status === "nieuw").length + (db.veldvoorstellen ?? []).filter((v) => v.status === "open").length,
       kandidaten: db.kandidaten.filter((k) => k.status === "nieuw").length,
+      velden: (db.veldvoorstellen ?? []).filter((v) => v.status === "open").length,
       vrijgave: db.partners.filter((p) => p.status === "concept").length + db.evaluaties.filter((e) => e.status === "ingediend").length
     };
   }

@@ -1,19 +1,22 @@
 "use client";
-// Feedback dec 2026: filteren en sorteren op alle kolommen, zoals de autofilter in Excel.
-// - Kolomkop ▾: sorteren (oplopend/aflopend) en een selectiefilter met vinkjes per waarde, met zoekveld en "(Leeg)".
-//   De lijst toont de waarden die overblijven na de andere filters, net als in Excel.
-// - Filterregel onder de kolomkoppen:
-//     tekst      → cel bevat de tekst (hoofdletters maken niet uit)
-//     >10, <0,8, >=3, <=250 → getalvergelijking (het eerste getal in de cel telt)
-//     leeg / niet leeg      → alleen lege of alleen gevulde cellen
-// Alle filters gelden tegelijk (EN). Alles gebeurt in de browser; er gaat niets naar de server.
+// Tabel marktpartijen (US-01/US-03/US-06, feedback dec 2026).
+// - Kolomkop ▾: sorteren (oplopend/aflopend) en een selectiefilter met vinkjes per waarde, met zoekveld en "(Leeg)",
+//   zoals de autofilter in Excel. De lijst toont de waarden die overblijven na de andere filters.
+// - Filterregel onder de kolomkoppen: tekst (bevat), >10, <0,8, >=3, <=250, leeg / niet leeg. Alle filters gelden tegelijk.
+// - US-03: een kolom zonder enige waarde in de gefilterde rijen (alle rijen, niet alleen wat op het scherm past) verdwijnt
+//   vanzelf en komt terug zodra er weer een waarde is. Essentiële kolommen (Beheer › Datavelden) blijven altijd staan, net
+//   als een kolom waarop gefilterd wordt. 0 en "Nee" zijn waarden, geen lege cel. Verbergen verwijdert niets.
+// - US-06: conceptwaarden (automatisch opgehaald, nog niet beoordeeld) zijn gemarkeerd en kunnen worden verborgen; een
+//   wijzigingsvoorstel staat als ↻ naast de definitieve waarde, die blijft staan tot een mens het voorstel accepteert.
+// Alles gebeurt in de browser; er gaat niets naar de server.
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { excelCel } from "@/lib/domain/excelkolommen";
-
-type Rij = { partnerId: string; website?: string; cellen: Record<string, string> };
+import type { ConceptCel, DataKolom, TabelRij } from "@/lib/domain/datavelden";
+import { zichtbareKolommen as kiesKolommen } from "@/lib/domain/kolomzichtbaarheid";
 
 const WEBSITEKOLOM = "Bron 1 - Website";
+const NAAMKOLOM = "Organisatie";
 /** Link voor een cel: een webadres in de cel zelf, of in de websitekolom de website van het profiel als de cel alleen tekst is. */
 function linkVan(kolom: string, v: string, website?: string) {
   const t = v.trim();
@@ -68,25 +71,80 @@ function voldoet(cel: string, filter: string) {
 
 const sleutel = (v: string) => (leeg(v) ? "" : v);
 
-export default function HoutbouwTabel({ kolommen, groepen, rijen }: { kolommen: string[]; groepen: Array<{ naam: string; aantal: number }>; rijen: Rij[] }) {
+const BEWAAR_CONCEPT = "marktradar.toonConcept";
+
+type Getoonde = { partnerId: string; website?: string; cellen: Record<string, string>; concept: Record<string, ConceptCel> };
+
+function conceptTitel(c: ConceptCel) {
+  const herkomst = [c.bron, c.op ? `gevonden ${c.op}` : "", c.bronUrl].filter(Boolean).join(" · ");
+  return c.soort === "wijziging"
+    ? `Wijzigingsvoorstel: ${c.waarde} (${herkomst}). De definitieve waarde ${c.huidig ? `"${c.huidig}" ` : ""}blijft staan tot een mens het voorstel accepteert.`
+    : `Concept: automatisch gevonden en nog niet door een beheerder beoordeeld (${herkomst}). De waarde telt pas als definitief na acceptatie, op het profiel of onder Ophalen › Verrijken.`;
+}
+
+export default function HoutbouwTabel({ kolommen, rijen }: { kolommen: DataKolom[]; rijen: TabelRij[] }) {
+  const router = useRouter();
+  // Hele rij klikbaar: naar de gegevens van de marktpartij. Links en knoppen in de rij (website, ↻) houden hun eigen werking;
+  // Ctrl/Cmd-klik of middelste knop opent in een nieuw tabblad. Tekst selecteren blijft mogelijk (geen klik bij een selectie).
+  const openRij = (e: React.MouseEvent<HTMLTableRowElement>, partnerId: string) => {
+    if ((e.target as HTMLElement).closest("a, button, input, label")) return;
+    if (window.getSelection()?.toString()) return;
+    const href = `/partners/${partnerId}?tab=gegevens`;
+    if (e.metaKey || e.ctrlKey || e.button === 1) window.open(href, "_blank");
+    else router.push(href);
+  };
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [selectie, setSelectie] = useState<Record<string, string[]>>({});
   const [sortering, setSortering] = useState<Sortering>(null);
   const [menu, setMenu] = useState<Menu>(null);
+  const [toonConcept, setToonConcept] = useState(true);
+  const [toonLeeg, setToonLeeg] = useState(false);
+
+  // De keuze concept tonen/verbergen blijft bewaard in deze browser.
+  useEffect(() => {
+    const bewaard = window.localStorage.getItem(BEWAAR_CONCEPT);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (bewaard !== null) setToonConcept(bewaard === "1");
+  }, []);
+  const zetToonConcept = (aan: boolean) => {
+    setToonConcept(aan);
+    window.localStorage.setItem(BEWAAR_CONCEPT, aan ? "1" : "0");
+  };
 
   const tekstFilters = useMemo(() => Object.entries(filters).filter(([, v]) => v.trim()), [filters]);
   const selectieFilters = useMemo(() => Object.entries(selectie).map(([k, s]) => [k, new Set(s)] as const), [selectie]);
-  // Getoonde waarden: zoals in de Excel bedoeld (afgerond, percentages als %); filteren en sorteren gebeurt op wat je ziet.
-  const getoond = useMemo(() => rijen.map((r) => ({ partnerId: r.partnerId, website: r.website, cellen: Object.fromEntries(kolommen.map((k) => [k, excelCel(k, r.cellen[k]).tekst])) })), [rijen, kolommen]);
+  // De waarde waarop gefilterd en gesorteerd wordt is wat je ziet: de definitieve waarde, of (als concepten getoond worden
+  // en er geen definitieve waarde is) de conceptwaarde.
+  const getoond: Getoonde[] = useMemo(
+    () =>
+      rijen.map((r) => ({
+        partnerId: r.partnerId,
+        website: r.website,
+        concept: toonConcept ? r.concept : {},
+        cellen: Object.fromEntries(kolommen.map((k) => [k.sleutel, r.cellen[k.sleutel] || (toonConcept && r.concept[k.sleutel]?.soort === "waarde" ? r.concept[k.sleutel].waarde : "")]))
+      })),
+    [rijen, kolommen, toonConcept]
+  );
 
   const passeert = (r: { cellen: Record<string, string> }, behalve?: string) =>
     tekstFilters.every(([k, f]) => k === behalve || voldoet(r.cellen[k] ?? "", f)) && selectieFilters.every(([k, s]) => k === behalve || s.has(sleutel(r.cellen[k] ?? "")));
 
-  const zichtbaar = useMemo(() => {
-    const gefilterd = getoond.filter((r) => passeert(r));
-    return sortering ? sorteer(gefilterd, (r) => r.cellen[sortering.kolom] ?? "", sortering.richting) : gefilterd;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [getoond, tekstFilters, selectieFilters, sortering]);
+  const gefilterd = useMemo(() => getoond.filter((r) => passeert(r)), // eslint-disable-next-line react-hooks/exhaustive-deps
+    [getoond, tekstFilters, selectieFilters]);
+  const zichtbaar = useMemo(() => (sortering ? sorteer(gefilterd, (r) => r.cellen[sortering.kolom] ?? "", sortering.richting) : gefilterd), [gefilterd, sortering]);
+
+  // US-03: zichtbare kolommen op basis van de volledige gefilterde set.
+  const actieveFilterKolommen = useMemo(() => new Set([...tekstFilters.map(([k]) => k), ...selectieFilters.map(([k]) => k), ...(sortering ? [sortering.kolom] : [])]), [tekstFilters, selectieFilters, sortering]);
+  const zichtbareKolommen = useMemo(() => kiesKolommen(kolommen, gefilterd, { toonLeeg, actief: actieveFilterKolommen, altijd: [NAAMKOLOM] }), [kolommen, gefilterd, toonLeeg, actieveFilterKolommen]);
+  const verborgen = kolommen.length - zichtbareKolommen.length;
+  const groepen = zichtbareKolommen.reduce<Array<{ naam: string; aantal: number }>>((uit, k) => {
+    const laatste = uit[uit.length - 1];
+    if (laatste && laatste.naam === k.groep) laatste.aantal++;
+    else uit.push({ naam: k.groep, aantal: 1 });
+    return uit;
+  }, []);
+  const aantalConcept = useMemo(() => rijen.reduce((n, r) => n + Object.keys(r.concept).length, 0), [rijen]);
+  const labelVan = (sleutelKolom: string) => kolommen.find((k) => k.sleutel === sleutelKolom)?.label ?? sleutelKolom;
 
   // Waarden voor het open menu: wat overblijft na de filters op de andere kolommen (zoals Excel).
   const menuWaarden = useMemo(() => {
@@ -104,9 +162,22 @@ export default function HoutbouwTabel({ kolommen, groepen, rijen }: { kolommen: 
 
   return (
     <>
+      <div className="tabelOpties">
+        <label className="schakelaar">
+          <input type="checkbox" checked={toonConcept} onChange={(e) => zetToonConcept(e.target.checked)} /> Conceptgegevens tonen{aantalConcept ? ` (${aantalConcept})` : ""}
+        </label>
+        <label className="schakelaar">
+          <input type="checkbox" checked={toonLeeg} onChange={(e) => setToonLeeg(e.target.checked)} /> Lege kolommen tonen
+        </label>
+        {toonConcept && aantalConcept ? (
+          <span className="muted klein-tekst">
+            <span className="conceptWaarde">concept</span> = automatisch gevonden (AI-verrijking of import), nog niet door een beheerder beoordeeld; telt pas na acceptatie · <span className="conceptWijziging" aria-hidden="true">↻</span> = wijzigingsvoorstel naast de definitieve waarde
+          </span>
+        ) : null}
+      </div>
       <p className="muted klein-tekst">
-        {zichtbaar.length} van {rijen.length} rijen. Klik op <b>▾</b> in een kolomkop om te sorteren of waarden aan of uit te vinken, zoals in Excel. In de regel onder de kolomkoppen kun je ook typen: tekst (bevat),{" "}
-        <code>&gt;10</code>, <code>&lt;0,8</code>, <code>&gt;=3</code>, <code>leeg</code> of <code>niet leeg</code>. Alle filters gelden tegelijk.{" "}
+        {zichtbaar.length} van {rijen.length} rijen · {zichtbareKolommen.length} kolommen{verborgen && !toonLeeg ? ` (${verborgen} lege kolommen verborgen)` : ""}. Klik op <b>▾</b> in een kolomkop om te sorteren of waarden aan of uit te vinken, zoals in Excel. In de regel onder de kolomkoppen kun je ook typen: tekst (bevat),{" "}
+        <code>&gt;10</code>, <code>&lt;0,8</code>, <code>&gt;=3</code>, <code>leeg</code> of <code>niet leeg</code>.{" "}
         {aantalFilters || sortering ? (
           <button
             type="button"
@@ -134,22 +205,22 @@ export default function HoutbouwTabel({ kolommen, groepen, rijen }: { kolommen: 
               ))}
             </tr>
             <tr className="rasterKolommen">
-              {kolommen.map((k) => {
-                const gefilterd = Boolean(selectie[k]) || Boolean(filters[k]?.trim());
-                const pijl = sortering?.kolom === k ? (sortering.richting === "op" ? "↑" : "↓") : "";
+              {zichtbareKolommen.map((k) => {
+                const gefilterdOp = Boolean(selectie[k.sleutel]) || Boolean(filters[k.sleutel]?.trim());
+                const pijl = sortering?.kolom === k.sleutel ? (sortering.richting === "op" ? "↑" : "↓") : "";
                 return (
-                  <th key={k}>
+                  <th key={k.sleutel} className={k.essentieel ? "essentieel" : undefined}>
                     <div className="kolomKop">
-                      <span title={k}>{k}</span>
+                      <span title={[k.label, k.omschrijving, k.essentieel ? "Essentieel voor matching: altijd zichtbaar" : k.altijd ? "Altijd zichtbaar" : ""].filter(Boolean).join(" · ")}>{k.label}</span>
                       <button
                         type="button"
-                        className={`kolomKnop${gefilterd || pijl ? " actief" : ""}`}
-                        aria-label={`Sorteren en filteren op ${k}`}
-                        aria-expanded={menu?.kolom === k}
-                        onClick={(e) => openMenu(k, e.currentTarget)}
+                        className={`kolomKnop${gefilterdOp || pijl ? " actief" : ""}`}
+                        aria-label={`Sorteren en filteren op ${k.label}`}
+                        aria-expanded={menu?.kolom === k.sleutel}
+                        onClick={(e) => openMenu(k.sleutel, e.currentTarget)}
                       >
                         {pijl}
-                        {gefilterd ? "⏷" : "▾"}
+                        {gefilterdOp ? "⏷" : "▾"}
                       </button>
                     </div>
                   </th>
@@ -157,34 +228,48 @@ export default function HoutbouwTabel({ kolommen, groepen, rijen }: { kolommen: 
               })}
             </tr>
             <tr className="rasterFilters">
-              {kolommen.map((k) => (
-                <th key={k}>
-                  <input value={filters[k] ?? ""} onChange={(e) => setFilters((f) => ({ ...f, [k]: e.target.value }))} placeholder="filter" aria-label={`Filter op ${k}`} />
+              {zichtbareKolommen.map((k) => (
+                <th key={k.sleutel}>
+                  <input value={filters[k.sleutel] ?? ""} onChange={(e) => setFilters((f) => ({ ...f, [k.sleutel]: e.target.value }))} placeholder="filter" aria-label={`Filter op ${k.label}`} />
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
             {zichtbaar.map((r, i) => (
-              <tr key={`${r.partnerId}-${i}`}>
-                {kolommen.map((k, j) => {
-                  const v = r.cellen[k] ?? "";
-                  return j === 0 ? (
-                    <th key={k} scope="row">
-                      <Link href={`/partners/${r.partnerId}?tab=gegevens`}>{v}</Link>
-                    </th>
+              <tr key={`${r.partnerId}-${i}`} className="klikRij" onClick={(e) => openRij(e, r.partnerId)} onAuxClick={(e) => openRij(e, r.partnerId)}>
+                {zichtbareKolommen.map((k, j) => {
+                  const v = r.cellen[k.sleutel] ?? "";
+                  const c = r.concept[k.sleutel];
+                  if (j === 0)
+                    return (
+                      <th key={k.sleutel} scope="row">
+                        <Link href={`/partners/${r.partnerId}?tab=gegevens`}>{v || r.partnerId}</Link>
+                        <span className="rijHint" aria-hidden="true">Klik om de inhoud te bekijken →</span>
+                      </th>
+                    );
+                  const href = linkVan(k.sleutel, v, r.website);
+                  const inhoud = href ? (
+                    <a href={href} target="_blank" rel="noopener noreferrer" title={href}>
+                      {v}
+                    </a>
                   ) : (
-                    <td key={k} title={v.length > 40 ? v : undefined}>
-                      {(() => {
-                        const href = linkVan(k, v, r.website);
-                        return href ? (
-                          <a href={href} target="_blank" rel="noopener noreferrer" title={href}>
-                            {v}
-                          </a>
-                        ) : (
-                          v
-                        );
-                      })()}
+                    v
+                  );
+                  return (
+                    <td key={k.sleutel} title={v.length > 40 ? v : undefined}>
+                      {c?.soort === "waarde" ? (
+                        <span className="conceptWaarde" title={conceptTitel(c)}>
+                          {inhoud}
+                        </span>
+                      ) : (
+                        inhoud
+                      )}
+                      {c?.soort === "wijziging" ? (
+                        <Link href={`/partners/${r.partnerId}?tab=gegevens`} className="conceptWijziging" title={conceptTitel(c)} aria-label={conceptTitel(c)}>
+                          ↻
+                        </Link>
+                      ) : null}
                     </td>
                   );
                 })}
@@ -196,7 +281,7 @@ export default function HoutbouwTabel({ kolommen, groepen, rijen }: { kolommen: 
       {menu ? (
         <KolomMenu
           key={menu.kolom}
-          kolom={menu.kolom}
+          kolom={labelVan(menu.kolom)}
           x={menu.x}
           y={menu.y}
           waarden={menuWaarden}

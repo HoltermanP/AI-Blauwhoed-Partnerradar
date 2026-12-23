@@ -534,6 +534,7 @@ export function maakSeedDatabase(): Database {
     teams: [],
     gewichtsprofielen: structuredClone(GEWICHTSPROFIELEN),
     verrijkingsvoorstellen: [],
+    veldvoorstellen: [],
     verrijkingsrondes: [],
     aiBewerkingen: [],
     audit: [{ id: "a0", op: iso(NU), door: "systeem", gebruikersrol: "beheerder", entiteit: "database", entiteitId: "seed", actie: "seed geladen", details: "Demodata geladen" }],

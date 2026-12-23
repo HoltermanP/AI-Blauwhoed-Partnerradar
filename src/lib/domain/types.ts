@@ -9,6 +9,9 @@
 export type PartnerStatus = "bekend" | "prospect" | "afgewezen" | "preferred" | "geblokkeerd" | "gearchiveerd" | "concept";
 
 /** Partnertypes. Houtbouwer en constructeur zijn eigen types met een eigen Kernprofiel (demo oktober 2026, US-01). */
+/** Weergave van een dataveld voor een partnertype. */
+export type KolomModus = "essentieel" | "altijd" | "leeg_verbergen";
+
 export type Rol = "architect" | "aannemer" | "houtbouwer" | "installateur" | "adviseur" | "constructeur" | "leverancier" | "ontwikkelpartner";
 
 export const ROLLEN: Rol[] = ["architect", "aannemer", "houtbouwer", "installateur", "adviseur", "constructeur", "leverancier", "ontwikkelpartner"];
@@ -930,8 +933,41 @@ export type GoudstandaardProfiel = {
 /** US-22: een door een beheerder bevestigde samenwerking tussen twee marktpartijen (anders blijft het een signaal). */
 export type Samenwerking = { id: string; a: string; b: string; bevestigdDoor: string; bevestigdOp: string; toelichting?: string };
 
+/**
+ * US-05: voorstel voor een nieuw dataveld (kenmerk) dat tijdens verrijken, zoeken of importeren is gesignaleerd en nog niet
+ * in de catalogus staat. Pas na acceptatie door een beheerder wordt het een kenmerk (Factor); de gevonden waarden komen dan
+ * als concept (US-06) bij de marktpartijen. Een afgewezen voorstel blijft bewaard (historie) en wordt niet opnieuw voorgesteld.
+ */
+export type VeldDatatype = "tekst" | "getal" | "percentage" | "jaNee";
+
+export type VeldVoorstel = {
+  id: string;
+  /** Genormaliseerde naam; voorkomt dubbele voorstellen. */
+  sleutel: string;
+  naam: string;
+  omschrijving: string;
+  datatype: VeldDatatype;
+  eenheid?: string;
+  /** Typen marktpartij waarvoor het veld relevant is (uit de marktpartijen waarbij het is gevonden). */
+  rollen: Rol[];
+  /** Waar het veld is gesignaleerd. */
+  herkomst: "verrijking" | "import" | "zoeken";
+  /** Gevonden waarden per marktpartij, met bron. Ze worden pas na acceptatie van het veld (als concept) toegepast. */
+  waarden: Array<{ partnerId: string; waarde: string; bron: Bron; bronUrl?: string; citaat?: string; op: string }>;
+  status: "open" | "geaccepteerd" | "afgewezen";
+  voorgesteldOp: string;
+  voorgesteldDoor: string;
+  beoordeeldDoor?: string;
+  beoordeeldOp?: string;
+  reden?: string;
+  /** Na acceptatie: het aangemaakte kenmerk. */
+  factorId?: string;
+};
+
 export type Database = {
   versie: number;
+  /** US-05: voorgestelde nieuwe datavelden (open, geaccepteerd of afgewezen). */
+  veldvoorstellen?: VeldVoorstel[];
   /** US-22: bevestigde samenwerkingen. */
   samenwerkingen?: Samenwerking[];
   /** US-49: Kernprofiel per partnertype. */
@@ -989,6 +1025,18 @@ export type Database = {
     standaardweging?: { eigenErvaring: number; samenwerking: number; vastgesteldDoor?: string; vastgesteldOp?: string };
     /** Lage dekking drukt de rangschikking: de gewogen score schuift naar neutraal (50) naarmate er minder bekend is. Standaard aan. */
     dekkingDemping?: boolean;
+    /**
+     * US-04: datavelden (kolommen van de tabel marktpartijen) die altijd zichtbaar blijven, ook als ze in de gefilterde set
+     * leeg zijn. Sleutel = kolomnaam uit het houtbouwoverzicht, of `kenmerk:<id>` voor een kenmerk zonder Excel-kolom.
+     * Ontbreekt = de standaard (zie datavelden.ts).
+     */
+    essentieleVelden?: string[];
+    /**
+     * Weergave van een dataveld per partnertype (Beheer › Datavelden): essentieel voor matching, altijd tonen in de tabel,
+     * of weglaten als het in de gefilterde set leeg is. Ontbreekt een veld voor een type, dan geldt: essentieel als het in
+     * `essentieleVelden` staat, anders weglaten indien leeg.
+     */
+    kolomModusPerRol?: Partial<Record<Rol, Record<string, KolomModus>>>;
     /** US-20: eigenaarschap evaluaties — de ontwikkelaar (per project) levert, de procesbewaker bewaakt. */
     evaluatieProces?: { procesbewaker?: string; herinneringDagen?: number };
   };

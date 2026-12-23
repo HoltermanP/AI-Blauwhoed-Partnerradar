@@ -2035,3 +2035,57 @@ table.rasterTabel button.kolomKnop.actief { border-color: var(--blue); backgroun
 .marktpartijKeuze a .aantal { color: var(--muted); font-weight: 600; margin-left: 4px; }
 .marktpartijKeuze a.gekozen .aantal { color: var(--blue-deep); }
 .marktpartijKeuze a.gearchiveerdKeuze:not(.knop):not(.chip):not(.badge) { margin-left: auto; border-style: dashed; color: var(--muted); }
+
+/* Tabel marktpartijen: concept en wijzigingsvoorstel (US-06), schakelaars en essentiële kolommen (US-03/US-04). */
+.tabelOpties { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 4px 0 8px; }
+.tabelOpties .schakelaar { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; font-weight: 600; cursor: pointer; }
+.conceptWaarde { display: inline-block; padding: 0 4px; border: 1px dashed var(--orange); border-radius: 3px; background: #fff7ec; color: #6b3a0c; font-style: italic; }
+.conceptWaarde a:not(.knop):not(.chip):not(.badge) { color: inherit; }
+a.conceptWijziging:not(.knop):not(.chip):not(.badge), .conceptWijziging { display: inline-block; margin-left: 4px; padding: 0 4px; border-radius: 3px; background: #fff1dc; color: var(--orange); font-weight: 700; text-decoration: none; }
+.rasterTabel th.essentieel .kolomKop span { text-decoration: underline dotted var(--blue); text-underline-offset: 3px; }
+.statusConcept { color: var(--orange); font-weight: 600; }
+.statusDefinitief { color: var(--green); font-weight: 600; }
+.statusAfgewezen { color: var(--red); font-weight: 600; }
+.dbFilter { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 10px; }
+.dbFilter label { display: flex; flex-direction: column; font-size: 12px; font-weight: 600; gap: 2px; }
+.veldvoorstellen { display: grid; gap: 12px; }
+.veldvoorstel { padding: 14px 16px; }
+.veldvoorstelKop { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.veldvoorstelKop h3 { margin: 0; font-size: 16px; }
+.groepRij th { background: var(--soft); text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+/* Tabel marktpartijen: hele rij klikbaar, met een kleine melding bij hover. */
+.rasterTabel tbody tr.klikRij { cursor: pointer; }
+.rasterTabel tbody tr.klikRij:hover td, .rasterTabel tbody tr.klikRij:hover th { background: var(--blue-soft); }
+.rasterTabel tbody tr.klikRij:hover th[scope="row"] { z-index: 3; }
+.rasterTabel .rijHint { display: none; position: absolute; left: 8px; top: calc(100% - 2px); z-index: 5; padding: 3px 8px; border-radius: 4px; background: var(--ink); color: white; font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+.rasterTabel tbody tr.klikRij:hover .rijHint { display: block; }
+
+/* Beheer › Datavelden: weergave per partnertype */
+.modusKeuze { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 0; }
+.modusKeuze label { display: inline-flex; align-items: center; padding: 4px 9px; border: 1px solid var(--line); margin-left: -1px; font-size: 13px; cursor: pointer; white-space: nowrap; background: white; }
+.modusKeuze label:first-child { border-radius: var(--pill) 0 0 var(--pill); margin-left: 0; }
+.modusKeuze label:nth-child(3) { border-radius: 0 var(--pill) var(--pill) 0; }
+.modusKeuze input { position: absolute; opacity: 0; pointer-events: none; }
+.modusKeuze label.actief { position: relative; z-index: 1; font-weight: 600; }
+.modusKeuze label.modus-essentieel { background: var(--blue); border-color: var(--blue); color: white; }
+.modusKeuze label.modus-altijd { background: var(--blue-soft); border-color: var(--blue); color: var(--blue); }
+.modusKeuze label.modus-leeg_verbergen { background: var(--soft); border-color: var(--ink); }
+.modusKeuze label:has(input:disabled) { cursor: default; }
+.modusKeuze label:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 1px; }
+.rolTabs { margin-bottom: 12px; }
+
+/* Databaseverkenner › Overzicht marktpartijen */
+.snelkeuze { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 6px 0 12px; }
+.overzichtForm select { font: inherit; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--pill); background: white; }
+.overzichtOpties { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0; font-size: 13.5px; }
+.overzichtOpties label { display: inline-flex; align-items: center; gap: 6px; }
+.veldKiezerKop { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+.veldKiezerKop input { flex: 1; max-width: 420px; font: inherit; font-size: 14px; padding: 6px 12px; border: 1px solid var(--line-strong); border-radius: var(--pill); }
+.veldGroep { border: 0; padding: 0; margin: 6px 0; }
+.veldGroep legend { font-weight: 700; font-size: 13px; color: var(--muted); padding: 0; }
+.veldGroep label[hidden] { display: none; }
+.overzichtTabel td.langeTekst { min-width: 280px; max-width: 520px; white-space: normal; }
+.overzichtDetails { margin-top: 4px; font-size: 12.5px; line-height: 1.4; }
+.overzichtDetails > div + div { margin-top: 2px; }
+.conceptLabel { display: inline-block; margin-right: 6px; padding: 0 5px; border-radius: 3px; background: var(--orange); color: white; font-size: 10.5px; font-style: normal; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; vertical-align: 1px; }
+.conceptLegenda { margin: 0 0 10px; }

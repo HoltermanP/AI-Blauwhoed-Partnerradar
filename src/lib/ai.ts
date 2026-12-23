@@ -126,6 +126,8 @@ export async function aiSamenvatting(kandidaat: DiscoveryCandidate, project: Pro
 }
 
 export type AIFactorVoorstel = { factorId: string; optieId?: string; waarde: number | string | boolean | { min: number; max: number }; citaat: string; aantoonbaar: boolean; onderbouwing: string };
+/** US-05: een relevant kenmerk dat niet in de taxonomie staat (voorstel voor een nieuw dataveld). */
+export type AINieuwKenmerk = { naam: string; omschrijving: string; datatype: "tekst" | "getal" | "percentage" | "jaNee"; eenheid?: string; waarde: string; citaat: string };
 
 /** Welke waarde het model per factor moet geven; zonder deze uitleg leverde het tekst ("groot", "innovatief") waar een getal hoort. */
 function schaalUitleg(f: Factor): string {
@@ -142,20 +144,36 @@ function schaalUitleg(f: Factor): string {
 }
 
 /** US-29/30: factorwaarden uit openbare tekst volgens de taxonomie, met citaat en aantoonbaar/geclaimd. */
-export async function aiFactorExtractie(naam: string, tekst: string, factoren: Factor[]): Promise<AIFactorVoorstel[] | null> {
+export async function aiFactorExtractie(naam: string, tekst: string, factoren: Factor[]): Promise<{ voorstellen: AIFactorVoorstel[]; nieuweKenmerken: AINieuwKenmerk[] } | null> {
   const taxonomie = factoren
     .filter((f) => f.actief && f.type !== "semantisch" && !f.afgeleid)
     .map((f) => `- ${f.id}: ${f.naam} (${schaalUitleg(f)})${f.opties?.length ? ` opties: ${f.opties.map((o) => o.id).join("|")}` : ""}`)
     .join("\n");
-  const r = await jsonAntwoord<{ voorstellen: AIFactorVoorstel[] }>(
+  const r = await jsonAntwoord<{ voorstellen: AIFactorVoorstel[]; nieuweKenmerken?: AINieuwKenmerk[] }>(
     "extractie",
-    "Je bepaalt kenmerken van een marktpartij uit openbare tekst volgens een vaste taxonomie. Het citaat is altijd de letterlijke tekst waarop je de waarde baseert (bijv. 'MPG 0,6', 'biobased 60% van de massa'). De onderbouwing legt in één zin (maximaal 25 woorden) uit waarom deze waarde. Baseer je alleen op concrete aanwijzingen in de tekst, nooit op algemene kennis of op de bedrijfsnaam; zonder aanwijzing laat je het kenmerk weg (het veld wordt dan gemarkeerd als 'geen betrouwbare bron'). 'aantoonbaar' is true alleen bij certificaat, meting, berekening of concreet opgeleverd project; marketingtaal is niet aantoonbaar. Niveau-schalen zijn 0–5 (3 = aantoonbare ervaring, 4–5 = specialisme). Schrijf in het Nederlands.",
+    "Je bepaalt kenmerken van een marktpartij uit openbare tekst volgens een vaste taxonomie. Noem daarnaast onder nieuweKenmerken maximaal 5 zakelijke, voor een woningontwikkelaar relevante kenmerken die concreet in de tekst staan maar niet (ook niet onder een andere naam) in de taxonomie voorkomen, met een korte veldnaam, omschrijving, datatype, voorbeeldwaarde uit de tekst en citaat; nooit persoonsgegevens. Het citaat is altijd de letterlijke tekst waarop je de waarde baseert (bijv. 'MPG 0,6', 'biobased 60% van de massa'). De onderbouwing legt in één zin (maximaal 25 woorden) uit waarom deze waarde. Baseer je alleen op concrete aanwijzingen in de tekst, nooit op algemene kennis of op de bedrijfsnaam; zonder aanwijzing laat je het kenmerk weg (het veld wordt dan gemarkeerd als 'geen betrouwbare bron'). 'aantoonbaar' is true alleen bij certificaat, meting, berekening of concreet opgeleverd project; marketingtaal is niet aantoonbaar. Niveau-schalen zijn 0–5 (3 = aantoonbare ervaring, 4–5 = specialisme). Schrijf in het Nederlands.",
     `Bedrijf: ${naam}\n\nTaxonomie:\n${taxonomie}\n\nTekst:\n${tekst.slice(0, 20000)}`,
     {
       type: "object",
       additionalProperties: false,
       required: ["voorstellen"],
       properties: {
+        nieuweKenmerken: {
+          type: "array",
+          items: {
+            type: "object",
+            additionalProperties: false,
+            required: ["naam", "omschrijving", "datatype", "waarde", "citaat"],
+            properties: {
+              naam: { type: "string" },
+              omschrijving: { type: "string" },
+              datatype: { type: "string", enum: ["tekst", "getal", "percentage", "jaNee"] },
+              eenheid: { type: "string" },
+              waarde: { type: "string" },
+              citaat: { type: "string" }
+            }
+          }
+        },
         voorstellen: {
           type: "array",
           items: {
@@ -175,7 +193,8 @@ export async function aiFactorExtractie(naam: string, tekst: string, factoren: F
       }
     }
   );
-  return r?.voorstellen.filter((v) => factoren.some((f) => f.id === v.factorId)) ?? null;
+  if (!r) return null;
+  return { voorstellen: r.voorstellen.filter((v) => factoren.some((f) => f.id === v.factorId)), nieuweKenmerken: (r.nieuweKenmerken ?? []).slice(0, 5) };
 }
 
 export type AIProjectExtractie = {
