@@ -22,6 +22,12 @@ import type {
   Uitsluiting
 } from "./types";
 
+/**
+ * Kwalificatie (financiële risicoklasse) telt niet mee in de matching zolang de inhoud niet met Blauwhoed is afgestemd
+ * (feedback dec 2026). Op true zetten maakt klasse "hoog" weer een harde uitsluiting en "midden" een waarschuwing.
+ */
+export const KWALIFICATIE_IN_MATCHING = false;
+
 export const DEKKING_WAARSCHUWING = 60;
 
 /**
@@ -216,8 +222,8 @@ export function hardeFilters(partner: Partner, eis: ProjectRequirement, ctx: Mat
   const nietBeschikbaar = partner.beschikbaarheid.find((b) => !b.beschikbaar && periodeOverlapt(b, { van: project.planning.start, tot: project.planning.eind }));
   if (nietBeschikbaar) return u("beschikbaarheid", `Niet beschikbaar ${nietBeschikbaar.van} t/m ${nietBeschikbaar.tot}${nietBeschikbaar.toelichting ? ` (${nietBeschikbaar.toelichting})` : ""}.`);
 
-  // Financiële gezondheid
-  if (partner.financieel?.risicoklasse === "hoog") return u("factor", `Financieel risico hoog: ${partner.financieel.toelichting ?? "zie kerncijfers"}.`);
+  // Financiële gezondheid: uitgezet tot de inhoud van Kwalificatie met Blauwhoed is afgestemd (feedback dec 2026).
+  if (KWALIFICATIE_IN_MATCHING && partner.financieel?.risicoklasse === "hoog") return u("factor", `Financieel risico hoog: ${partner.financieel.toelichting ?? "zie kerncijfers"}.`);
 
   // Harde factoren en minimumeisen uit het projectprofiel
   for (const e of eis.eisen) {
@@ -254,7 +260,7 @@ export function gewogenScore(partner: Partner, eis: ProjectRequirement, ctx: Mat
     const optieLabel = e.optieId ? factor.opties?.find((o) => o.id === e.optieId)?.label : undefined;
     const naam = optieLabel ? `${factor.naam}: ${optieLabel}` : factor.naam;
 
-    let pf = zoekWaarde(factoren, e);
+    const pf = zoekWaarde(factoren, e);
 
     if (!pf) {
       criteria.push({ factorId: factor.id, factorNaam: naam, optieId: e.optieId, gevraagd: e.gevraagd, fit: null, gewicht: e.gewicht, effectiefGewicht: 0, bijdrage: 0, toelichting: "Geen waarde bekend; telt niet mee (gewicht herverdeeld)." });
@@ -365,7 +371,7 @@ export function matchRol(eis: ProjectRequirement, ctx: MatchContext): RolResulta
     });
     bijnaVerlopen.forEach((c) => waarschuwingen.push(`Certificaat ${c.type} verloopt op ${c.geldigTot}.`));
     partner.certificaten.filter((c) => new Date(c.geldigTot) < nu).forEach((c) => waarschuwingen.push(`Certificaat ${c.type} is verlopen (${c.geldigTot}) en telt niet mee.`));
-    if (partner.financieel?.risicoklasse === "midden") waarschuwingen.push("Financieel risico: midden.");
+    if (KWALIFICATIE_IN_MATCHING && partner.financieel?.risicoklasse === "midden") waarschuwingen.push("Financieel risico: midden.");
     const afh = factoren.find((f) => f.factorId === "afhankelijkheid");
     if (afh && typeof afh.waarde === "number" && afh.waarde >= 30) waarschuwingen.push(`Afhankelijkheid: Blauwhoed is ${afh.waarde}% van de omzet.`);
 

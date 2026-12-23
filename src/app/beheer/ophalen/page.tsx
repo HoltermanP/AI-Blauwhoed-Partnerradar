@@ -88,7 +88,7 @@ function VerrijkenTab({ db, magBeheren, magBewerken }: { db: Awaited<ReturnType<
       <Kaart titel="Hoe verrijken werkt en beleid">
         <p className="muted">
           {i.automatischInvullen !== false
-            ? "Openbare bedrijfsinformatie ophalen en kenmerken extraheren volgens de taxonomie. Lege en niet-geverifieerde velden worden direct ingevuld met het label 'niet geverifieerd' (telt minder zwaar in de matching tot een gebruiker of beheerder het verifieert); afwijkingen van geverifieerde waarden en de Blauwdruk-Data blijven in de wachtrij ter beoordeling."
+            ? "Openbare bedrijfsinformatie ophalen en kenmerken extraheren volgens de taxonomie. Lege en niet-geverifieerde velden worden direct ingevuld met het label 'niet geverifieerd' (telt minder zwaar in de matching tot een gebruiker of beheerder het verifieert); afwijkingen van geverifieerde waarden en het Kernprofiel blijven in de wachtrij ter beoordeling."
             : "Openbare bedrijfsinformatie ophalen en kenmerken extraheren volgens de taxonomie. Extracties worden pas na controle overgenomen (automatisch invullen staat uit in Instellingen)."}
         </p>
         <Definities
@@ -114,7 +114,7 @@ function VerrijkenTab({ db, magBeheren, magBewerken }: { db: Awaited<ReturnType<
               items={[
                 ["Status", schema.frequentie === "uit" ? "uit" : `${FREQUENTIE_LABEL[schema.frequentie].toLowerCase()}, ${OMVANG_LABEL[schema.omvang].toLowerCase()}`],
                 ["Volgende geplande ronde", volgende ? datumTijd(volgende.toISOString()) : "–"],
-                ["Verwacht bij die ronde", schema.frequentie === "uit" ? "–" : `${geplandeSchatting.bewerkingen} AI-bewerking(en) voor ${geplandeSchatting.partners} partner(s); resterend budget daarna ${geplandeSchatting.resterendNa}`],
+                ["Verwacht bij die ronde", schema.frequentie === "uit" ? "–" : `${geplandeSchatting.bewerkingen} AI-bewerking(en) voor ${geplandeSchatting.partners} marktpartij(en); resterend budget daarna ${geplandeSchatting.resterendNa}`],
                 ["Laatste geplande ronde", datumTijd(schema.laatsteGeplandeRonde)],
                 ["Laatste controle (cron)", datumTijd(schema.laatsteControle)]
               ]}

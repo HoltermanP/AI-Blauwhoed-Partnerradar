@@ -5,12 +5,14 @@ import { rolVanNaam } from "./verificatie";
 import { standaardAanvullingInstellingen } from "./instellingen";
 import { kostenEur } from "./kosten";
 import { FACTOREN } from "./factors";
-import { excelFactoren, productFactoren } from "./partnerimport";
+import { excelFactoren, productFactoren, rijNaarPartner, voegRijenSamen, type ImportRij } from "./partnerimport";
+import { EXCEL_KENMERK_IDS, overzichtVersie } from "./excelkolommen";
+import houtbouwersV04 from "../../data/houtbouwers-seed.json";
 import { STANDAARD_BRANCHEBRONNEN, STANDAARD_UPCOMING_BRONNEN, hostVan } from "./bronbeleid";
 import { GEWICHTSPROFIELEN, NIEUWE_TYPES } from "./gewichten";
-import type { Database, Geo, Rol } from "./types";
+import type { Database, Geo, PartnerFactor, Rol } from "./types";
 
-export const HUIDIGE_VERSIE = 18;
+export const HUIDIGE_VERSIE = 19;
 
 /** Stabiel, naam-gebaseerd ID (bijv. p-giesbers-wijchen). Gelijk op elke instantie en bij elke herstart. */
 export function stabielId(prefix: string, hint: string) {
@@ -63,7 +65,7 @@ export function hernoemIds(db: Database, mapping: Map<string, string>) {
   loop(db);
 }
 
-export type MigratieUitkomst = { van: number; naar: number; hernoemd: number; aanvulling?: ReturnType<typeof laadAanvulling>; herkomstAangevuld?: number; concepten?: number };
+export type MigratieUitkomst = { van: number; naar: number; hernoemd: number; aanvulling?: ReturnType<typeof laadAanvulling>; herkomstAangevuld?: number; concepten?: number; v19?: ReturnType<typeof migreerV19> };
 
 /**
  * Versie 1 → 2: tijdstempel-IDs van marktpartijen (p-<tijd>) worden stabiele naam-IDs; daarna wordt de aanvullende dataset geladen.
@@ -226,9 +228,10 @@ export function migreerDatabase(db: Database, locaties: Map<string, Geo | null>,
   if (van < 16) migreerV16(db, nu);
   if (van < 17) migreerV17(db, nu);
   if (van < 18) migreerV18(db);
+  if (van < 19) uitkomst.v19 = migreerV19(db, nu);
 
   db.versie = HUIDIGE_VERSIE;
-  db.audit.unshift({ id: `audit-migratie-${HUIDIGE_VERSIE}`, op: nu.toISOString(), door: "systeem", gebruikersrol: "beheerder", entiteit: "database", entiteitId: "migratie", actie: `database gemigreerd van versie ${van} naar ${HUIDIGE_VERSIE}`, details: `${uitkomst.hernoemd} partner-IDs stabiel gemaakt${uitkomst.aanvulling ? `; aanvulling: ${uitkomst.aanvulling.partnersNieuw} partners, ${uitkomst.aanvulling.projectenNieuw} projecten` : ""}` });
+  db.audit.unshift({ id: `audit-migratie-${HUIDIGE_VERSIE}`, op: nu.toISOString(), door: "systeem", gebruikersrol: "beheerder", entiteit: "database", entiteitId: "migratie", actie: `database gemigreerd van versie ${van} naar ${HUIDIGE_VERSIE}`, details: `${uitkomst.hernoemd} marktpartij-IDs stabiel gemaakt${uitkomst.aanvulling ? `; aanvulling: ${uitkomst.aanvulling.partnersNieuw} partners, ${uitkomst.aanvulling.projectenNieuw} projecten` : ""}` });
   return uitkomst;
 }
 
@@ -406,4 +409,132 @@ export function migreerV18(db: Database) {
   });
   db.instellingen.registerbronnen = (db.instellingen.registerbronnen ?? []).filter((b) => (b.certificaat as string) !== "CO2-prestatieladder");
   return { factoren: factorenVoor - db.factoren.length, waarden };
+}
+
+const naamSleutel = (s: unknown) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+/** Zelfde status als een Excel-import (voegPartnersToe): opgave uit het eigen overzicht van Blauwhoed telt als vastgesteld. */
+const EXCEL_STATUS = "gevalideerd" as const;
+const zelfde = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * Versie 18 → 19 (A11, besluit 23-12-2026: Overzicht Houtbouwers v0.4.xlsx is de basis). Niets wordt verwijderd.
+ * 1. Kenmerken 1-op-1 met de Excel-kolommen: nieuwe kenmerken erbij; bestaande krijgen de kolomnaam en Excel-groep; de
+ *    volgorde volgt de Excel. Kenmerken zonder kolom gaan naar "Aanvullend (niet in de Excel)". Eigen kenmerken blijven staan.
+ * 2. De v0.4-rijen worden aan de brongegevens toegevoegd (alleen bij bestaande marktpartijen, gekoppeld op organisatienaam;
+ *    er worden geen marktpartijen aangemaakt). De v0.3-rijen blijven bewaard, maar tellen niet meer als actuele Excel.
+ * 3. Kenmerkwaarden uit de Excel, met dezelfde status als bij een import: ontbrekende komen erbij. Een afwijkende waarde die
+ *    niet door een mens (met naam) is gevalideerd, gecorrigeerd of overschreven wordt de Excel-waarde; de vorige waarde blijft
+ *    in `correctie`. Door een mens vastgestelde waarden blijven staan en worden gemeld in de audit.
+ */
+export function migreerV19(db: Database, nu = new Date()) {
+  const op = nu.toISOString();
+  const dag = op.slice(0, 10);
+  const bron = (houtbouwersV04 as { sourceFile: string }).sourceFile;
+  const uit = { kenmerkenNieuw: 0, kenmerkenBijgewerkt: 0, partnersGekoppeld: 0, nietGevonden: [] as string[], waardenNieuw: 0, waardenVervangen: 0, nietVervangen: [] as string[], nietMeerInExcel: 0 };
+
+  // 1. Catalogus.
+  FACTOREN.forEach((cat) => {
+    const f = db.factoren.find((x) => x.id === cat.id);
+    if (!f) {
+      db.factoren.push(structuredClone(cat));
+      uit.kenmerkenNieuw++;
+      return;
+    }
+    const heropenen = Boolean(cat.excelKolom) && !f.actief && !f.samengevoegdIn;
+    if (f.naam === cat.naam && f.categorie === cat.categorie && f.excelKolom === cat.excelKolom && Boolean(f.buitenExcel) === Boolean(cat.buitenExcel) && !heropenen) return;
+    f.naam = cat.naam;
+    f.categorie = cat.categorie;
+    if (cat.excelKolom) f.excelKolom = cat.excelKolom;
+    else delete f.excelKolom;
+    if (cat.buitenExcel) f.buitenExcel = true;
+    else delete f.buitenExcel;
+    if (heropenen) {
+      f.actief = true;
+      delete f.gearchiveerdOp;
+    }
+    f.versie += 1;
+    uit.kenmerkenBijgewerkt++;
+  });
+  const volgorde = new Map(FACTOREN.map((f, i) => [f.id, i]));
+  db.factoren.sort((a, b) => (volgorde.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (volgorde.get(b.id) ?? Number.MAX_SAFE_INTEGER));
+
+  // 2. Rijen per organisatie.
+  const perOrg = new Map<string, ImportRij[]>();
+  (houtbouwersV04 as { partners: Array<{ values: ImportRij }> }).partners.forEach((r) => {
+    const k = naamSleutel(r.values.Organisatie);
+    if (!k) return;
+    perOrg.set(k, [...(perOrg.get(k) ?? []), r.values]);
+  });
+  perOrg.forEach((rijen, sleutel) => {
+    const p =
+      db.partners.find((x) => (x.brongegevens ?? []).some((b) => overzichtVersie(b.bron) !== null && naamSleutel(b.velden.Organisatie) === sleutel)) ??
+      db.partners.find((x) => naamSleutel(x.naam) === sleutel);
+    if (!p) return void uit.nietGevonden.push(String(rijen[0].Organisatie));
+    uit.partnersGekoppeld++;
+    const gelezen = rijen.map((r) => rijNaarPartner(r)).filter((x): x is NonNullable<typeof x> => Boolean(x));
+    if (!(p.brongegevens ?? []).some((b) => b.bron === bron)) {
+      p.brongegevens = [...(p.brongegevens ?? []), ...gelezen.flatMap((g) => g.ruweRijen.map((r) => ({ bron, op: dag, titel: r.titel, velden: r.velden })))];
+    }
+
+    // 3. Kenmerkwaarden uit de Excel.
+    const excel = (voegRijenSamen(gelezen)[0]?.factoren ?? []).filter((x) => EXCEL_KENMERK_IDS.has(x.factorId));
+    const gezien = new Set(excel.map((x) => `${x.factorId}|${x.optieId ?? ""}`));
+    excel.forEach((x) => {
+      const f = p.factoren.find((y) => y.factorId === x.factorId && (y.optieId ?? "") === (x.optieId ?? ""));
+      const toelichting = `${x.toelichting ?? "Uit import"} (${bron})`;
+      if (!f) {
+        p.factoren.push({ factorId: x.factorId, optieId: x.optieId, waarde: x.waarde, bron: "opgave", betrouwbaarheid: 0.6, peildatum: dag, status: EXCEL_STATUS, toelichting });
+        uit.waardenNieuw++;
+        return;
+      }
+      if (zelfde(f.waarde, x.waarde)) return;
+      // De import zet Excel-waarden op 'gevalideerd' zonder naam; alleen een validatie met naam is door een mens gedaan.
+      const doorMens = (f.status === "gevalideerd" && Boolean(f.gevalideerdDoor)) || f.overschrijving || (f.correctie && !f.correctie.door.startsWith("systeem"));
+      if (doorMens) return void uit.nietVervangen.push(`${p.naam}: ${x.factorId}${x.optieId ? `/${x.optieId}` : ""}`);
+      vervang(f, x.waarde, toelichting);
+      uit.waardenVervangen++;
+    });
+    uit.nietMeerInExcel += p.factoren.filter((f) => EXCEL_KENMERK_IDS.has(f.factorId) && f.bron === "opgave" && !gezien.has(`${f.factorId}|${f.optieId ?? ""}`)).length;
+  });
+
+  function vervang(f: PartnerFactor, waarde: PartnerFactor["waarde"], toelichting: string) {
+    f.correctie = {
+      door: "systeem (migratie v19)",
+      rol: "beheerder",
+      op,
+      reden: `Vervangen door waarde uit Excel v0.4 (basis)${f.onderbouwing ? `. Vorige onderbouwing: ${f.onderbouwing}` : ""}`,
+      vorigeWaarde: f.waarde,
+      vorigeBron: f.bron
+    };
+    f.waarde = waarde;
+    f.bron = "opgave";
+    f.betrouwbaarheid = 0.6;
+    f.peildatum = dag;
+    f.status = EXCEL_STATUS;
+    delete f.gevalideerdDoor;
+    delete f.gevalideerdDoorRol;
+    delete f.gevalideerdOp;
+    f.toelichting = toelichting;
+    delete f.automatisch;
+    delete f.onderbouwing;
+    delete f.herkomstniveau;
+    delete f.afwijzing;
+  }
+
+  db.audit.unshift({
+    id: "audit-migratie-19-excel-v04",
+    op,
+    door: "systeem",
+    gebruikersrol: "beheerder",
+    entiteit: "database",
+    entiteitId: "migratie",
+    actie: "kenmerken 1-op-1 met Excel v0.4",
+    details:
+      `${uit.kenmerkenNieuw} kenmerken toegevoegd, ${uit.kenmerkenBijgewerkt} bijgewerkt; ${uit.partnersGekoppeld} marktpartijen gekoppeld aan ${bron}; ` +
+      `${uit.waardenNieuw} waarden toegevoegd, ${uit.waardenVervangen} vervangen (vorige waarde bewaard in correctie); ` +
+      `${uit.nietVervangen.length} door een mens vastgestelde waarden wijken af en zijn niet vervangen${uit.nietVervangen.length ? ` (${uit.nietVervangen.slice(0, 20).join("; ")})` : ""}; ` +
+      `${uit.nietMeerInExcel} eerdere Excel-waarden staan niet meer in v0.4 (bewaard)` +
+      (uit.nietGevonden.length ? `; niet gevonden en niet aangemaakt: ${uit.nietGevonden.join(", ")}` : "")
+  });
+  return uit;
 }

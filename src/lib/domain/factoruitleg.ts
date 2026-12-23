@@ -41,6 +41,6 @@ export const NIVEAU_UITLEG: Array<[number, string]> = [
   [1, "Eerste of beperkte ervaring (één project, of alleen een claim)"],
   [2, "Enige ervaring"],
   [3, "Aantoonbare ervaring: meerdere opgeleverde projecten"],
-  [4, "Ruime ervaring: een sterkte van de partner"],
+  [4, "Ruime ervaring: een sterkte van de marktpartij"],
   [5, "Specialist: hierin behoort de marktpartij tot de besten"]
 ];

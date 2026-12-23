@@ -38,7 +38,7 @@ export function generateMetadata(): Metadata {
   const productie = omgeving === "productie";
   return {
     title: productie ? "Blauwhoed Marktradar" : `[${OMGEVING_LABEL[omgeving]}] Blauwhoed Marktradar`,
-    description: "Blauwhoed Marktradar: factorenmodel, uitlegbare matching, historie als bewijs, discovery en teamsamenstelling.",
+    description: "Blauwhoed Marktradar: kenmerkenmodel, uitlegbare matching, historie als bewijs, nieuwe marktpartijen zoeken en teamsamenstelling.",
     // Test- en acceptatieomgevingen horen niet in zoekmachines.
     ...(productie ? {} : { robots: { index: false, follow: false } })
   };

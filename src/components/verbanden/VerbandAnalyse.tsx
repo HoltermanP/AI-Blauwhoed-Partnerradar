@@ -11,6 +11,13 @@ export default function VerbandAnalyse({ rolA, rolB, aiActief }: { rolA?: Rol; r
   const [uit, setUit] = useState<VerbandAnalyseUitkomst | null>(null);
   return (
     <div className="formulier">
+      <p className="muted klein-tekst">
+        Hoe dit werkt. Stap 1 is gewone rekenregels, geen AI: twee marktpartijen zijn verbonden als ze bij hetzelfde project betrokken
+        waren (eigen projecten of een ingevoerd extern project), of als de ene in het profiel van de andere wordt genoemd. Stap 2: deze
+        knop geeft maximaal 80 van die verbanden aan {aiActief ? "de AI" : "een regelversie"}, die ze samenvat in hooguit 6 patronen met bron.
+        Er worden geen verbanden bijverzonnen en het is geen voorbeelddata; zonder projecten of vermeldingen komen er geen patronen.
+        Een patroon is een signaal, geen bevestigde samenwerking.
+      </p>
       {fout ? <Melding soort="fout">{fout}</Melding> : null}
       <div className="formulierActies">
         <button

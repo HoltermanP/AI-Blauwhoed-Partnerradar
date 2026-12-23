@@ -17,3 +17,9 @@ dist
 
 # tijdelijke research-/werkbestanden (lokaal)
 scratchpad/
+
+# klantdata Blauwhoed (Excel): niet in git
+data/*.xlsx
+
+# oude kopieën van mappen zonder schrijfrecht (23-12-2026); mogen weg
+src/**/_oud-rechten-*/

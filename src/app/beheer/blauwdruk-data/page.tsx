@@ -1,4 +1,4 @@
-// US-49: Blauwdruk-Data per partnertype — verplichte en gewenste velden plus beoordelingscriteria. Alleen de beheerder wijzigt.
+// US-49: Kernprofiel per partnertype — verplichte en gewenste velden plus beoordelingscriteria. Alleen de beheerder wijzigt.
 import Link from "next/link";
 import { heeftRecht, huidigeGebruiker } from "@/lib/auth";
 import { goudstandaardVoor } from "@/lib/domain/goudstandaard";
@@ -25,10 +25,10 @@ export default async function GoudstandaardPagina({ searchParams }: { searchPara
     <>
       <PaginaKop
         eyebrow="Beheer"
-        titel="Blauwdruk-Data"
-        intro="Per partnertype de velden die Blauwhoed verplicht of gewenst vindt, welke velden een tweede controle door een beheerder vragen, en de beoordelingscriteria. Aan te passen zonder ontwikkelaar. Waarden met bron Blauwdruk-Data of eigen uitgave van Blauwhoed zijn leidend: AI overschrijft ze nooit en zet er hooguit een voorstel naast."
+        titel="Kernprofiel"
+        intro="Per type marktpartij de velden die Blauwhoed verplicht of gewenst vindt, welke velden een tweede controle door een beheerder vragen, en de beoordelingscriteria. Aan te passen zonder ontwikkelaar. Waarden met bron Kernprofiel of eigen uitgave van Blauwhoed zijn leidend: AI overschrijft ze nooit en zet er hooguit een voorstel naast."
       />
-      {!magBeheren ? <Melding soort="waarschuwing">Alleen-lezen: alleen de beheerder stelt de Blauwdruk-Data vast.</Melding> : null}
+      {!magBeheren ? <Melding soort="waarschuwing">Alleen-lezen: alleen de beheerder stelt het Kernprofiel vast.</Melding> : null}
       <nav className="tabs" aria-label="Partnertype">
         {ROLLEN.map((r) => (
           <Link key={r} href={`/beheer/blauwdruk-data?rol=${r}`} className={r === rol ? "active" : ""} scroll={false}>
@@ -37,12 +37,12 @@ export default async function GoudstandaardPagina({ searchParams }: { searchPara
           </Link>
         ))}
       </nav>
-      <Kaart titel={`Blauwdruk-Data ${ROL_LABEL[rol].toLowerCase()}`} acties={<Link href={`/datakwaliteit?rol=${rol}`}>Vulling bij de marktpartijen</Link>}>
+      <Kaart titel={`Kernprofiel ${ROL_LABEL[rol].toLowerCase()}`} acties={<Link href={`/datakwaliteit?rol=${rol}`}>Vulling bij de marktpartijen</Link>}>
           <p className="muted klein-tekst">
             Versie {profiel.versie} · {profiel.versie ? `vastgesteld door ${profiel.door} op ${datumTijd(profiel.bijgewerktOp)}` : <Badge kleur="geel">startpunt, nog niet door Blauwhoed vastgesteld</Badge>}
           </p>
           <GoudstandaardEditor key={rol} rol={rol} profiel={profiel} opties={opties} magBeheren={magBeheren} />
-          <p className="muted klein-tekst">Blauwdruk-Data-waarden per marktpartij leg je vast op het partnerdossier (tab Factoren, bron &ldquo;Blauwdruk-Data Blauwhoed&rdquo;) of via een import met bron Blauwdruk-Data of eigen uitgave. Hoe ver de marktpartijen per type gevuld zijn: <Link href="/datakwaliteit">Kwaliteit → Datakwaliteit</Link> (het percentage staat ook in de tabbladen hierboven).</p>
+          <p className="muted klein-tekst">Kernprofielwaarden per marktpartij leg je vast op het profiel van de marktpartij (tabblad Kenmerken, bron &ldquo;Kernprofiel Blauwhoed&rdquo;) of via een import met bron Kernprofiel of eigen uitgave. Hoe ver de marktpartijen per type gevuld zijn: <Link href="/datakwaliteit">Kwaliteit → Datakwaliteit</Link> (het percentage staat ook in de tabbladen hierboven).</p>
       </Kaart>
     </>
   );

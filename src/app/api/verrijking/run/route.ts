@@ -44,7 +44,7 @@ async function verwerk(request: Request) {
       });
       return NextResponse.json({ ok: true, gestart: false, reden, schatting, volgendeRonde: volgendeGeplandeRonde(schemaVan(db), nu)?.toISOString() ?? null });
     }
-    await muteer(SYSTEEM, { entiteit: "verrijking", entiteitId: "schema", actie: "geplande ronde ingepland", details: `${selectie.length} partners, verwacht ${schatting.bewerkingen} bewerkingen` }, (d) => {
+    await muteer(SYSTEEM, { entiteit: "verrijking", entiteitId: "schema", actie: "geplande ronde ingepland", details: `${selectie.length} marktpartijen, verwacht ${schatting.bewerkingen} bewerkingen` }, (d) => {
       d.instellingen.verrijkingsschema = { ...schemaVan(d), laatsteGeplandeRonde: gepland.toISOString(), overgeslagen: undefined };
     });
     // Een eventuele handmatige, nog lopende ronde wordt eerst afgesloten zodat de geplande ronde een eigen verschillenoverzicht krijgt.

@@ -16,7 +16,7 @@ export async function GET(request: Request) {
   const db = await getDb();
   const stempel = new Date().toISOString().slice(0, 10);
   if (params.get("formaat") === "pdf") {
-    return new NextResponse(new Uint8Array(partnersPdf(db, metGearchiveerd)), { headers: { "content-type": "application/pdf", "content-disposition": `attachment; filename="partners-${stempel}.pdf"` } });
+    return new NextResponse(new Uint8Array(partnersPdf(db, metGearchiveerd)), { headers: { "content-type": "application/pdf", "content-disposition": `attachment; filename="marktpartijen-${stempel}.pdf"` } });
   }
   if (params.get("formaat") === "factoren") {
     // Marktpartijen in de vorm van het oorspronkelijke houtbouwoverzicht: dezelfde kolommen, één rij per concept.
@@ -25,8 +25,8 @@ export async function GET(request: Request) {
   }
   if (params.get("formaat") === "xlsx") {
     // US-67: partnerlijst plus alle waarden met status en betrouwbaarheid (hoog/midden/laag) per veld.
-    return xlsxAntwoord(await naarXlsx([{ naam: "Marktpartijen", rijen: partnersRijen(db, metGearchiveerd) }, { naam: "Waarden met herkomst", rijen: waardenRijen(db, exportPartners(db, metGearchiveerd)) }]), `partners-${stempel}`);
+    return xlsxAntwoord(await naarXlsx([{ naam: "Marktpartijen", rijen: partnersRijen(db, metGearchiveerd) }, { naam: "Waarden met herkomst", rijen: waardenRijen(db, exportPartners(db, metGearchiveerd)) }]), `marktpartijen-${stempel}`);
   }
   const csv = partnersCsv(db, metGearchiveerd);
-  return new NextResponse(csv, { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="partners-${stempel}.csv"` } });
+  return new NextResponse(csv, { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="marktpartijen-${stempel}.csv"` } });
 }

@@ -15,7 +15,7 @@ export default async function NieuwePartnerPagina() {
   const magBewerken = heeftRecht(gebruiker.rol, "bewerken");
   return (
     <>
-      <PaginaKop eyebrow="Marktpartijen" titel="Nieuwe partner" intro="KVK-nummer is de unieke sleutel; dubbele nummers worden geweigerd. Vestigingsplaats wordt gegeocodeerd voor het regiofilter." />
+      <PaginaKop eyebrow="Marktpartijen" titel="Nieuwe marktpartij" intro="KVK-nummer is de unieke sleutel; dubbele nummers worden geweigerd. Vestigingsplaats wordt gegeocodeerd voor het regiofilter." />
       {magBewerken ? (
         <>
           <Kaart titel="Laten registreren door AI">

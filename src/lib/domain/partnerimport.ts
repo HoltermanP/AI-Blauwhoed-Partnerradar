@@ -1,6 +1,7 @@
 // Marktpartijen importeren uit Excel/CSV (o.a. het Blauwhoed-overzicht houtbouwers). Kolommen worden soepel herkend;
 // bruikbare kenmerken worden als factorwaarde met bron 'opgave' vastgelegd, de rest als tags/omschrijving.
 import { normaliseerNaam } from "./discovery";
+import { NIEUWE_EXCEL_KENMERKEN } from "./excelkolommen";
 import { naamGelijkenis } from "./fuzzy";
 import { vulOntbrekendeHerkomst } from "./herkomst";
 import type { Bron, Database, Geo, Partner, PartnerFactor, Rol } from "./types";
@@ -144,6 +145,23 @@ export function excelFactoren(r: ImportRij): Array<{ factorId: string; optieId?:
   if (/swk/.test(garantie)) uit.push({ factorId: "garantie", optieId: "swk", waarde: AANWEZIG_NIVEAU, toelichting: "Uit import" });
   const tg = k("typegoedkeuring").toLowerCase();
   if (tg) uit.push({ factorId: "typegoedkeuring", waarde: /^ja/.test(tg), toelichting: `Uit import (${tg})` });
+
+  // A11: de overige kolommen van v0.4, elk als eigen kenmerk. Tekst blijft tekst zoals in de Excel; getallen worden alleen
+  // omgezet als de cel een getal is (anders blijft de cel bewaard in de brongegevens, zonder kenmerkwaarde).
+  NIEUWE_EXCEL_KENMERKEN.forEach((n) => {
+    const v = k(n.kolom);
+    if (!v) return;
+    const tl = `Uit import, kolom '${n.kolom}' (${v.length > 80 ? `${v.slice(0, 80)}…` : v})`;
+    if (n.schaal.soort === "tekst") return void uit.push({ factorId: n.id, waarde: v.slice(0, 1200), toelichting: `Uit import, kolom '${n.kolom}'` });
+    if (n.schaal.soort === "bereik") {
+      const d = v.replace(/(\d),(\d)/g, "$1.$2").match(/\d+(\.\d+)?/g)?.map(Number) ?? [];
+      if (d.length) uit.push({ factorId: n.id, waarde: { min: Math.min(...d), max: Math.max(...d) }, toelichting: tl });
+      return;
+    }
+    const g = getal(v);
+    if (g === null) return;
+    uit.push({ factorId: n.id, waarde: n.schaal.soort === "percentage" ? pct(g) : Math.round(g * 1000) / 1000, toelichting: tl });
+  });
   return uit;
 }
 
@@ -259,6 +277,8 @@ export function rijNaarPartner(r: ImportRij, bron: Bron = "opgave", betrouwbaarh
 }
 
 /** Meerdere rijen van dezelfde organisatie (bijv. per woningconcept) worden samengevoegd tot één marktpartij. */
+const NIEUW_ID = new Set(NIEUWE_EXCEL_KENMERKEN.map((n) => n.id));
+
 export function voegRijenSamen(partners: GeimporteerdePartner[]): GeimporteerdePartner[] {
   const map = new Map<string, GeimporteerdePartner>();
   partners.forEach((p) => {
@@ -276,6 +296,11 @@ export function voegRijenSamen(partners: GeimporteerdePartner[]): GeimporteerdeP
     p.factoren.forEach((f) => {
       const idx = b.factoren.findIndex((x) => x.factorId === f.factorId && (x.optieId ?? "") === (f.optieId ?? ""));
       if (idx < 0) b.factoren.push(f);
+      else if (NIEUW_ID.has(f.factorId)) {
+        // Meer concepten met een andere waarde: de eerste rij blijft de waarde, de andere komen in de toelichting.
+        const eerste = b.factoren[idx];
+        if (JSON.stringify(eerste.waarde) !== JSON.stringify(f.waarde)) b.factoren[idx] = { ...eerste, toelichting: `${eerste.toelichting ?? ""}; ander concept: ${typeof f.waarde === "object" && f.waarde && "min" in f.waarde ? `${f.waarde.min}–${f.waarde.max}` : String(f.waarde)}` };
+      }
       else if (typeof f.waarde === "number" && typeof b.factoren[idx].waarde === "number") {
         const lager = f.factorId === "mpg" || f.factorId === "beng";
         b.factoren[idx] = lager ? (f.waarde < (b.factoren[idx].waarde as number) ? f : b.factoren[idx]) : f.waarde > (b.factoren[idx].waarde as number) ? f : b.factoren[idx];
@@ -310,7 +335,9 @@ export function voegPartnersToe(db: Database, partners: GeimporteerdePartner[], 
       });
       vulOntbrekendeHerkomst(bestaand, { bron, status: "voorgesteld", bronDetail: `import: ${bronnaam}` });
       bestaand.bronnen.push({ url: bronnaam, opgehaaldOp: nu.slice(0, 10), soort: "import" });
-      bestaand.brongegevens = [...(bestaand.brongegevens ?? []), ...p.ruweRijen.map((r) => ({ bron: bronnaam, op: nu.slice(0, 10), titel: r.titel, velden: r.velden }))];
+      // Dezelfde rij uit hetzelfde bestand niet nog eens bewaren (bv. het overzicht twee keer laden of na migratie v19).
+      const alBewaard = new Set((bestaand.brongegevens ?? []).filter((b) => b.bron === bronnaam).map((b) => JSON.stringify(b.velden)));
+      bestaand.brongegevens = [...(bestaand.brongegevens ?? []), ...p.ruweRijen.filter((r) => !alBewaard.has(JSON.stringify(r.velden))).map((r) => ({ bron: bronnaam, op: nu.slice(0, 10), titel: r.titel, velden: r.velden }))];
       bestaand.bijgewerktOp = nu;
       uitkomst.bijgewerkt++;
       return;

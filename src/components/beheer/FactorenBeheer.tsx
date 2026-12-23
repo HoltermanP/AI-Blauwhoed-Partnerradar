@@ -96,7 +96,7 @@ export function FactorenBeheer({ factoren, categorieen, gebruik, magBeheren }: {
       <div className="formulierActies" style={{ marginBottom: 16 }}>
         {magBeheren ? (
           <button type="button" className="knop klein" onClick={() => setToonNieuw((v) => !v)}>
-            {toonNieuw ? "Sluiten" : "Nieuwe factor"}
+            {toonNieuw ? "Sluiten" : "Nieuw kenmerk"}
           </button>
         ) : null}
         <label className="vinkjes" style={{ display: "inline-flex", gap: 6, alignItems: "center", fontSize: 14 }}>
@@ -104,9 +104,9 @@ export function FactorenBeheer({ factoren, categorieen, gebruik, magBeheren }: {
         </label>
       </div>
 
-      {toonNieuw && magBeheren ? <NieuweFactorFormulier categorieen={categorieen} bezig={bezig} onOpslaan={(f) => voer(`Factor ${f.naam} aangemaakt.`, () => slaFactorOp(f), () => setToonNieuw(false))} /> : null}
+      {toonNieuw && magBeheren ? <NieuweFactorFormulier categorieen={categorieen} bezig={bezig} onOpslaan={(f) => voer(`Kenmerk ${f.naam} aangemaakt.`, () => slaFactorOp(f), () => setToonNieuw(false))} /> : null}
 
-      {magBeheren ? <Samenvoegen factoren={actief} bezig={bezig} onSamenvoegen={(bron, doel) => voer("Factoren samengevoegd: koppelingen hernoemd, niets verwijderd.", () => voegFactorenSamen(bron, doel))} /> : null}
+      {magBeheren ? <Samenvoegen factoren={actief} bezig={bezig} onSamenvoegen={(bron, doel) => voer("Kenmerken samengevoegd: koppelingen hernoemd, niets verwijderd.", () => voegFactorenSamen(bron, doel))} /> : null}
 
       {categorieen.map((cat) => {
         const lijst = zichtbaar.filter((f) => f.categorie === cat);
@@ -141,12 +141,12 @@ export function FactorenBeheer({ factoren, categorieen, gebruik, magBeheren }: {
                         bezig={bezig}
                         bewerkt={bewerkId === f.id}
                         onBewerk={() => setBewerkId(bewerkId === f.id ? null : f.id)}
-                        onOpslaan={(nf) => voer(`Factor ${nf.naam} opgeslagen.`, () => slaFactorOp(nf), () => setBewerkId(null))}
+                        onOpslaan={(nf) => voer(`Kenmerk ${nf.naam} opgeslagen.`, () => slaFactorOp(nf), () => setBewerkId(null))}
                         onOptie={(optie) => voer(`Optie ${optie.label} opgeslagen.`, () => slaFactorOptieOp(f.id, optie))}
                         onArchiveer={() => {
-                          if (confirm(`Factor ${f.naam} archiveren? Historie blijft behouden; nieuwe matchruns gebruiken hem niet meer.`)) voer(`Factor ${f.naam} gearchiveerd.`, () => archiveerFactor(f.id));
+                          if (confirm(`Kenmerk ${f.naam} archiveren? Historie blijft behouden; nieuwe matchruns gebruiken hem niet meer.`)) voer(`Kenmerk ${f.naam} gearchiveerd.`, () => archiveerFactor(f.id));
                         }}
-                        onHeractiveer={() => voer(`Factor ${f.naam} geheractiveerd.`, () => heractiveerFactor(f.id))}
+                        onHeractiveer={() => voer(`Kenmerk ${f.naam} geheractiveerd.`, () => heractiveerFactor(f.id))}
                       />
                     );
                   })}
@@ -251,7 +251,7 @@ function FactorRij({ factor: f, gebruik: g, magBeheren, bezig, bewerkt, onBewerk
                 <button type="button" className="knop klein" disabled={bezig || !naam.trim()} onClick={() => onOpslaan({ ...f, naam: naam.trim(), omschrijving, type, rollen, vervalMaanden: Number(vervalMaanden) > 0 ? Number(vervalMaanden) : undefined })}>
                   Factor opslaan (nieuwe versie)
                 </button>
-                <span className="muted klein-tekst">Schaal en categorie wijzigen niet: dat zou bestaande partnerwaarden onvergelijkbaar maken. Maak dan een nieuwe factor en voeg samen.</span>
+                <span className="muted klein-tekst">Schaal en categorie wijzigen niet: dat zou bestaande waarden van marktpartijen onvergelijkbaar maken. Maak dan een nieuw kenmerk en voeg samen.</span>
               </div>
 
               {magOpties ? (
@@ -304,7 +304,7 @@ function NieuweFactorFormulier({ categorieen, bezig, onOpslaan }: { categorieen:
   const id = n.id || slug(n.naam);
   const geldig = !!id && !!n.code.trim() && !!n.naam.trim();
   return (
-    <Kaart titel="Nieuwe factor">
+    <Kaart titel="Nieuw kenmerk">
       <div className="formulier">
         <div className="rij">
           <label>
@@ -399,8 +399,8 @@ function Samenvoegen({ factoren, bezig, onSamenvoegen }: { factoren: Factor[]; b
   const [doel, setDoel] = useState("");
   return (
     <details className="uitklap kaart">
-      <summary>Factoren samenvoegen</summary>
-      <p className="muted klein-tekst">Samenvoegen hernoemt alle koppelingen (partnerwaarden, projecteisen, gewichtsprofielen) van de bronfactor naar de doelfactor en archiveert de bron. Er wordt niets verwijderd.</p>
+      <summary>Kenmerken samenvoegen</summary>
+      <p className="muted klein-tekst">Samenvoegen hernoemt alle koppelingen (waarden van marktpartijen, projecteisen, gewichtsprofielen) van het bronkenmerk naar het doelkenmerk en archiveert de bron. Er wordt niets verwijderd.</p>
       <div className="formulier">
         <div className="rij">
           <label>

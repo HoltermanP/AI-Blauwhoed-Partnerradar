@@ -68,17 +68,17 @@ export default async function FactorenPagina() {
   return (
     <>
       <PaginaKop
-        eyebrow="Factoren"
+        eyebrow="Kenmerken"
         titel="Waarop we marktpartijen beoordelen"
-        intro="Een factor is één kenmerk van een marktpartij waar Blauwhoed op let bij het kiezen van een bouwpartner, zoals ‘ervaring met houtbouw’, ‘op tijd opleveren’ of ‘biobased-percentage’. Hieronder lees je waarvoor de app factoren gebruikt en wat elke factor betekent."
-        acties={heeftRecht(gebruiker.rol, "beheer") ? <Knop href="/beheer/factoren" variant="secundair">Factoren beheren</Knop> : null}
+        intro="Een kenmerk is één eigenschap van een marktpartij waar Blauwhoed op let bij het kiezen van een marktpartij, zoals ‘ervaring met houtbouw’, ‘op tijd opleveren’ of ‘biobased-percentage’. Hieronder lees je waarvoor de app kenmerken gebruikt en wat elk kenmerk betekent."
+        acties={heeftRecht(gebruiker.rol, "beheer") ? <Knop href="/beheer/factoren" variant="secundair">Kenmerken beheren</Knop> : null}
       />
 
       <div className="raster raster-2">
-        <Kaart titel="Waarvoor gebruikt de app factoren?">
+        <Kaart titel="Waarvoor gebruikt de app kenmerken?">
           <ol className="uitlegStappen">
             <li>
-              <b>Het profiel van een marktpartij vastleggen.</b> Per marktpartij staat bij elke factor wat we weten, bijvoorbeeld &lsquo;houtbouw: niveau 4&rsquo; of &lsquo;MPG 0,48&rsquo;. Je vindt dit op een marktpartij onder het tabblad <i>Factoren</i>.
+              <b>Het profiel van een marktpartij vastleggen.</b> Per marktpartij staat bij elk kenmerk wat we weten, bijvoorbeeld &lsquo;houtbouw: niveau 4&rsquo; of &lsquo;MPG 0,48&rsquo;. Je vindt dit op een marktpartij onder het tabblad <i>Kenmerken</i>.
             </li>
             <li>
               <b>Eisen van een project vastleggen.</b> Een project zegt per rol wat het vraagt (&lsquo;minimaal niveau 3 houtbouw&rsquo;) en hoe belangrijk dat is (een gewicht in procenten). Dat doe je bij <Link href="/projecten">Projecten</Link>.
@@ -144,9 +144,9 @@ export default async function FactorenPagina() {
       </div>
 
       <div className="raster raster-3">
-        <Kaart titel="Drie soorten factoren">
+        <Kaart titel="Drie soorten kenmerken">
           <Definities items={(Object.keys(TYPE_TEKST) as Array<keyof typeof TYPE_TEKST>).map((t) => [TYPE_TEKST[t].label, TYPE_TEKST[t].uitleg])} />
-          <p className="muted klein-tekst">Ontbreekt een waarde, dan telt die factor niet als nul. Hij telt dan gewoon niet mee, en de kandidaat krijgt een melding dat de score op weinig gegevens rust.</p>
+          <p className="muted klein-tekst">Ontbreekt een waarde, dan telt dat kenmerk niet als nul. Hij telt dan gewoon niet mee, en de kandidaat krijgt een melding dat de score op weinig gegevens rust.</p>
         </Kaart>
         <Kaart titel="Wat betekent een niveau van 0 tot 5?">
           <Definities items={NIVEAU_UITLEG.map(([n, t]) => [String(n), t])} />
@@ -213,7 +213,7 @@ export default async function FactorenPagina() {
                           ) : null}
                         </td>
                         <td className="num">
-                          <Link href={`/?k=${f.id}::`} title="Bekijk de marktpartijen met een waarde voor deze factor">{gebruikt(f)} marktpartijen</Link>
+                          <Link href={`/?k=${f.id}::`} title="Bekijk de marktpartijen met een waarde voor dit kenmerk">{gebruikt(f)} marktpartijen</Link>
                         </td>
                       </tr>
                     );
@@ -235,16 +235,16 @@ export default async function FactorenPagina() {
               ["Projectomvang", "Buiten de bandbreedte: historie 0,5× kleinste – 2× grootste gerealiseerde omvang, opgave 0,5×–1,5× typische omvang (samengevoegd) → uitsluiting"],
               ["Gelijktijdige projecten", "Lopende projecten ≥ maximum gelijktijdig → uitsluiting"],
               ["Beschikbaarheid", "Periode 'niet beschikbaar' overlapt de projectplanning → uitsluiting"],
-              ["Financieel risico", "Risicoklasse 'hoog' → uitsluiting; 'midden' → waarschuwing"],
+              ["Financieel risico", "Telt nu niet mee (Kwalificatie wordt nog afgestemd)"],
               ["Status", "Geblokkeerd (tot einddatum) of afgewezen → uitsluiting; prospect → apart, nooit in het advies"],
               ["Certificaten", "Verlopen certificaat telt niet mee in de score; binnen 90 dagen verlopen → waarschuwing"],
-              ["Dekkingsgraad", `Onder ${DEKKING_WAARSCHUWING}% van het gewicht op bekende data → waarschuwing bij de kandidaat; ontbrekende factoren tellen niet als 0 maar worden herverdeeld`],
+              ["Dekkingsgraad", `Onder ${DEKKING_WAARSCHUWING}% van het gewicht op bekende data → waarschuwing bij de kandidaat; ontbrekende kenmerken tellen niet als 0 maar worden herverdeeld`],
               ["Afhankelijkheid", "Blauwhoed ≥ 30% van de jaaromzet → waarschuwing, ≥ 50% → kritiek"],
               ["Onmisbaarheid", "Eén marktpartij > 60% van de contractwaarde van een project → signaal"],
               ["Planningsbetrouwbaarheid", "Opgeleverd binnen 30 dagen na de geplande datum telt als 'op tijd'"],
               ["Recentheid", "Projecten ≤ 2 jaar wegen 100%, aflopend naar 40% bij 5 jaar, daarna 25%"],
               ["Semantiek", "Semantische gelijkenis weegt maximaal 40% van de eindscore, standaard 15–20%"],
-              ["Weging", "Vuistregel: niet meer dan zes factoren boven 10%; gewichten per rol tellen op tot 100%"]
+              ["Weging", "Vuistregel: niet meer dan zes kenmerken boven 10%; gewichten per rol tellen op tot 100%"]
             ]}
           />
         </Kaart>

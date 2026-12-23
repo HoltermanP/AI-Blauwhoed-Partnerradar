@@ -122,7 +122,7 @@ export default async function PrivacyPagina() {
           <ul className="lijst klein-tekst">
             <li><b>Verrijking en AI-registratie:</b> openbare tekst van bedrijfswebsites, registers en door Blauwhoed aangeleverde documenten.</li>
             <li><b>Discovery:</b> zoekopdrachten (rol, trefwoorden, regio) en openbare bedrijfswebsites.</li>
-            <li><b>Chat:</b> de vraag en een selectie partnerrecords: bedrijfsgegevens, kenmerken met bron en status, projecthistorie en de evaluatie op organisatieniveau (score en ervaringstekst).</li>
+            <li><b>Chat:</b> de vraag en een selectie records van marktpartijen: bedrijfsgegevens, kenmerken met bron en status, projecthistorie en de evaluatie op organisatieniveau (score en ervaringstekst).</li>
             <li><b>Matchonderbouwing:</b> scores per criterium en de ervaringstekst uit geaccepteerde evaluaties.</li>
             <li><b>Nooit:</b> contactpersonen, inloggegevens, financiële kerncijfers.</li>
           </ul>

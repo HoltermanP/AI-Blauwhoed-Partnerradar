@@ -24,10 +24,10 @@ export default async function EvaluatieOverzicht({ searchParams }: { searchParam
   return (
     <>
       <PaginaKop
-        eyebrow="Projecten"
+        eyebrow="Projectmatching"
         titel="Evaluatieoverzicht"
         intro="Welke afgeronde projecten nog evaluaties missen, per verantwoordelijke ontwikkelaar. Na de herinneringstermijn volgt een herinnering op het dashboard. Evaluaties gaan over de organisatie, nooit over een persoon."
-        acties={<Link href="/#projecten" className="knop knop-secundair">Projecten</Link>}
+        acties={<Link href="/?weergave=projectmatching" className="knop knop-secundair">Projectmatching</Link>}
       />
       <Melding soort={bewaker ? "info" : "waarschuwing"}>
         Eigenaarschap: de verantwoordelijke ontwikkelaar per project levert de evaluaties; {bewaker ? <b>{bewaker}</b> : "de procesbewaker (nog niet ingesteld)"} bewaakt het proces. {mijn ? <Link href="/evaluaties?ik=1">U heeft zelf {mijn} openstaande evaluatie(s).</Link> : null}

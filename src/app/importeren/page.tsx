@@ -17,7 +17,7 @@ export default async function ImporterenPagina() {
         <PartnerImport magBewerken={magBewerken} />
       </Kaart>
       <Kaart titel="Projecten (Business Central / ERP)">{magBewerken ? <ProjectImport /> : <p className="muted">Geen recht om te importeren.</p>}</Kaart>
-      <Kaart titel="Projecthistorie (engagements)">
+      <Kaart titel="Projecthistorie (projectdeelnames)">
         <CsvImport magBewerken={magBewerken} />
       </Kaart>
     </>

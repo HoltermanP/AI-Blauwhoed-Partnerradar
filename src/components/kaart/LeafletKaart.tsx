@@ -56,7 +56,7 @@ export function LeafletKaart({ partners, projecten, geselecteerd, koppelingen }:
       L.circleMarker([p.locatie.lat, p.locatie.lng], { radius: straal(p), color: "white", weight: 1.5, fillColor: kleur, fillOpacity: 0.9 })
         .bindTooltip(`${esc(p.naam)} · ${STATUS_LABEL[p.status]}`, { direction: "top", offset: [0, -6] })
         .bindPopup(
-          `<b>${esc(p.naam)}</b><br>${STATUS_LABEL[p.status]} · ${esc(p.vestigingsplaats)}<br>Werkgebied ${p.werkgebiedKm} km${p.medewerkers ? ` · ${p.medewerkers} medewerkers` : ""}<br><a href="/partners/${encodeURIComponent(p.id)}">Naar partnerdossier →</a>`
+          `<b>${esc(p.naam)}</b><br>${STATUS_LABEL[p.status]} · ${esc(p.vestigingsplaats)}<br>Werkgebied ${p.werkgebiedKm} km${p.medewerkers ? ` · ${p.medewerkers} medewerkers` : ""}<br><a href="/partners/${encodeURIComponent(p.id)}">Naar profiel van de marktpartij →</a>`
         )
         .addTo(laag);
     });

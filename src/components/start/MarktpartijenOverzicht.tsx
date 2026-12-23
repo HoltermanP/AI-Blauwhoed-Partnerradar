@@ -5,11 +5,10 @@ import Link from "next/link";
 import Form from "next/form";
 import { leidFactorenAf, effectieveFactoren } from "@/lib/domain/derive";
 import { afstandKm, geocode, PLAATSEN } from "@/lib/domain/geo";
-import { ROLLEN, type Database, type Factor, type PartnerFactor, type PartnerStatus, type Rol } from "@/lib/domain/types";
+import { ROLLEN, type Database, type Factor, type PartnerStatus, type Rol } from "@/lib/domain/types";
 import { getal, hoofdletter, ROL_LABEL, STATUS_LABEL } from "@/lib/format";
 import { Badge, Kaart, Knop, Leeg, Melding, ScoreBalk, StatusBadge } from "@/components/ui";
 import KenmerkFilters from "@/components/partners/KenmerkFilters";
-import PartnerImport from "@/components/partners/PartnerImport";
 import { parseKenmerken, voldoetKenmerk, type KenmerkEis } from "@/components/partners/kenmerken";
 import { leidEisenAf } from "@/lib/domain/projectfactoren";
 import { goudstandaardVolledigheid } from "@/lib/domain/goudstandaard";
@@ -30,7 +29,6 @@ const KOLOMMEN: Array<{ id: string; label: string }> = [
   { id: "rollen", label: "Rollen" },
   { id: "plaats", label: "Plaats" },
   { id: "medewerkers", label: "Medewerkers" },
-  { id: "kenmerken", label: "Kernkenmerken" },
   { id: "evaluatie", label: "Evaluatie" },
   { id: "projecten", label: "Projecten" },
   { id: "website", label: "Website" }
@@ -161,7 +159,7 @@ export default function MarktpartijenOverzicht({ db, sp, magBewerken }: { db: Da
         ) : null}
         {doorklik ? (
           <Melding soort="info">
-            Actief datakwaliteitsfilter: {[s("gs") === "onvolledig" ? "verplichte Blauwdruk-Data-velden onvolledig" : "", waardeStatus ? `heeft waarden met status ${waardeStatus}` : "", s("geenbron") === "1" ? "velden zonder betrouwbare bron" : ""].filter(Boolean).join(", ")}.
+            Actief datakwaliteitsfilter: {[s("gs") === "onvolledig" ? "verplichte Kernprofielvelden onvolledig" : "", waardeStatus ? `heeft waarden met status ${waardeStatus}` : "", s("geenbron") === "1" ? "velden zonder betrouwbare bron" : ""].filter(Boolean).join(", ")}.
           </Melding>
         ) : null}
         {/* De sleutel zet de velden terug als de filters via een link veranderen (bijv. Wis filters). */}
@@ -293,12 +291,12 @@ export default function MarktpartijenOverzicht({ db, sp, magBewerken }: { db: Da
           <Leeg titel="Geen marktpartijen gevonden" tekst={zoekterm || gefilterd ? "Pas de zoekterm of de filters aan." : "Voeg een marktpartij toe."} />
         ) : (
           <div className="tabelWrap">
+            <p className="muted klein-tekst tabelHint">Klik op een naam (of ergens in de rij) voor het volledige profiel met alle gegevens uit het houtbouwoverzicht.</p>
             <table className="tabel partnerTabel klikRijen">
               <thead>
                 <tr>
                   <th className="kolPartner">Marktpartij</th>
                   {relevantie ? <th className="kolGetal">Relevantie</th> : null}
-                  {kol("kenmerken") ? <th className="kolKenmerken">Kernkenmerken</th> : null}
                   {centrum ? <th className="num kolGetal">Afstand</th> : null}
                   {kol("medewerkers") ? <th className="num kolGetal">Medewerkers</th> : null}
                   {kol("evaluatie") ? <th className="num kolGetal">Evaluatie</th> : null}
@@ -307,7 +305,7 @@ export default function MarktpartijenOverzicht({ db, sp, magBewerken }: { db: Da
                 </tr>
               </thead>
               <tbody>
-                {zichtbareRijen.map(({ p, afgeleid, alle, afstand, treffer }) => {
+                {zichtbareRijen.map(({ p, afgeleid, afstand, treffer }) => {
                   // Rollen, plaats en KVK (als die kolommen gekozen zijn) als subregel onder de naam; status als badge erachter.
                   const subregel = [kol("rollen") ? p.rollen.map((r) => ROL_LABEL[r]).join(", ") : "", kol("plaats") ? p.vestigingsplaats : "", p.kvk ? `KVK ${p.kvk}` : ""].filter(Boolean);
                   return (
@@ -321,17 +319,12 @@ export default function MarktpartijenOverzicht({ db, sp, magBewerken }: { db: Da
                         <small className="partnerSubregel">
                           {subregel.join(" · ")}
                           {subregel.length ? " · " : ""}
-                          <Link href={`/partners/${p.id}?tab=brondata`}>alle data</Link>
+                          <Link href={`/partners/${p.id}?tab=gegevens`}>alle gegevens</Link>
                         </small>
                       </td>
                       {relevantie ? (
                         <td className="kolRelevantie" data-label="Relevantie" title={treffer?.treffers.length ? `Treffers: ${treffer.treffers.join(", ")}` : "Letterlijke treffer"}>
                           {treffer ? <ScoreBalk score={treffer.score} label="Relevantie" klein /> : <span className="muted klein-tekst">letterlijk</span>}
-                        </td>
-                      ) : null}
-                      {kol("kenmerken") ? (
-                        <td className="kolKenmerken" data-label="Kernkenmerken">
-                          <KernKenmerken factoren={db.factoren} alle={alle} />
                         </td>
                       ) : null}
                       {centrum ? <td className="num" data-label="Afstand">{afstand !== null ? `${afstand} km` : <span className="leegWaarde">–</span>}</td> : null}
@@ -358,53 +351,15 @@ export default function MarktpartijenOverzicht({ db, sp, magBewerken }: { db: Da
           </p>
         ) : null}
         <details className="uitklap importExport">
-          <summary>Import en export</summary>
+          <summary>Exporteren</summary>
           <div className="paginaActies">
             <Knop href="/api/export/partners?formaat=factoren" variant="secundair" klein>Export houtbouwoverzicht (Excel)</Knop>
             <Knop href="/api/export/partners?formaat=xlsx" variant="secundair" klein>Export (Excel)</Knop>
             <Knop href="/api/export/partners" variant="secundair" klein>Export (CSV)</Knop>
             <Knop href="/api/export/partners?formaat=pdf" variant="secundair" klein>Export (PDF)</Knop>
           </div>
-          {magBewerken ? <PartnerImport magBewerken={magBewerken} /> : null}
         </details>
       </Kaart>
     </div>
-  );
-}
-
-// Belangrijke factoren in het overzicht: compact per marktpartij, met bron in de title.
-const KERNFACTOREN: Array<{ id: string; label: string }> = [
-  { id: "bouwsysteem", label: "Bouwsysteem" },
-  { id: "projecttype", label: "Projecttype" },
-  { id: "projectomvang", label: "Omvang" },
-  { id: "mpg", label: "MPG" },
-  { id: "prefabricage", label: "Prefabricage" },
-  { id: "conceptbouw", label: "Conceptbouw" },
-  { id: "demontabel", label: "Demontabel" },
-  { id: "max_lagen", label: "Max. lagen" }
-];
-
-/** Alle kernkenmerken van een marktpartij in één cel: per waarde een chip met label (meerkeuzefactoren tonen de optie). */
-function KernKenmerken({ factoren, alle }: { factoren: Factor[]; alle: PartnerFactor[] }) {
-  const chips = KERNFACTOREN.flatMap((k) => {
-    const f = factoren.find((x) => x.id === k.id);
-    if (!f) return [];
-    return alle
-      .filter((x) => x.factorId === k.id && !(typeof x.waarde === "number" && x.waarde === 0))
-      .map((w) => {
-        const optie = w.optieId ? f.opties?.find((o) => o.id === w.optieId)?.label ?? w.optieId : "";
-        const tekst = typeof w.waarde === "object" && !Array.isArray(w.waarde) ? `${w.waarde.min}–${w.waarde.max}` : String(w.waarde);
-        return { sleutel: `${w.factorId}-${w.optieId ?? ""}`, label: optie || k.label, tekst, titel: `${f.naam}${optie ? ` · ${optie}` : ""}: ${tekst} · bron ${w.bron} (${Math.round(w.betrouwbaarheid * 100)}%)${w.afgeleid ? " · afgeleid" : ""}` };
-      });
-  });
-  if (!chips.length) return <span className="leegWaarde">Nog geen kenmerken</span>;
-  return (
-    <span className="kernFactor">
-      {chips.map((c) => (
-        <span key={c.sleutel} className="chip" title={c.titel}>
-          {c.label} <b>{c.tekst}</b>
-        </span>
-      ))}
-    </span>
   );
 }

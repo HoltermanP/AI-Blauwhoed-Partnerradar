@@ -27,7 +27,7 @@ export default function KenmerkFilters({ factoren, initieel }: { factoren: Facto
             <label>
               Kenmerk {i + 1}
               <select value={e.factorId} onChange={(ev) => update(i, { factorId: ev.target.value, optieId: "" })}>
-                <option value="">Kies factor</option>
+                <option value="">Kies kenmerk</option>
                 {factoren.map((f) => (
                   <option key={f.id} value={f.id}>
                     {f.code} {f.naam}

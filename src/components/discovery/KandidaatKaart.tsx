@@ -99,7 +99,7 @@ export default function KandidaatKaart({ kandidaat, projectNaam, dubbelNaam, rec
       ) : null}
       {typeof (k.ruweData.relevantie as { reden?: unknown } | undefined)?.reden === "string" ? (
         <p className="muted klein-tekst">
-          <Badge kleur="blauw" titel="Toets of dit een bouwpartner voor Blauwhoed is (regels, en met AI een inhoudelijke toets)">relevantie</Badge> {(k.ruweData.relevantie as { reden: string }).reden}
+          <Badge kleur="blauw" titel="Toets of dit een passende marktpartij voor Blauwhoed is (regels, en met AI een inhoudelijke toets)">relevantie</Badge> {(k.ruweData.relevantie as { reden: string }).reden}
         </p>
       ) : null}
 

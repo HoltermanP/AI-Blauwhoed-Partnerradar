@@ -28,7 +28,7 @@ export default async function VrijgavePagina({ searchParams }: { searchParams: P
   const partnerKeuze = zichtbarePartners.map((p) => ({ id: p.id, naam: p.naam })).sort((a, b) => a.naam.localeCompare(b.naam, "nl"));
   return (
     <>
-      <PaginaKop eyebrow="De mens beslist" titel="Vrijgave en validatie" intro="Werklijsten voor de beheerder: concepten (nieuwe of gevonden partners) vrijgeven, afwijzen of samenvoegen; waarden van kritische velden definitief valideren; ingediende evaluaties accepteren. Concepten tellen pas mee in zoeken, matching, verbanden, chat en export na vrijgave." />
+      <PaginaKop eyebrow="De mens beslist" titel="Vrijgave en validatie" intro="Werklijsten voor de beheerder: concepten (nieuwe of gevonden marktpartijen) vrijgeven, afwijzen of samenvoegen; waarden van kritische velden definitief valideren; ingediende evaluaties accepteren. Concepten tellen pas mee in zoeken, matching, verbanden, chat en export na vrijgave." />
       {!magVrijgeven ? <Melding soort="info">U kunt de werklijsten inzien; vrijgeven, valideren en accepteren is voorbehouden aan de beheerder.</Melding> : null}
       <nav className="tabs" aria-label="Werklijst">
         <Link href="/vrijgave" className={lijst === "concepten" ? "active" : ""} scroll={false}>
@@ -42,14 +42,14 @@ export default async function VrijgavePagina({ searchParams }: { searchParams: P
         </Link>
       </nav>
       {lijst === "validatie" ? (
-        <Kaart titel={`Wachten op beheerdersvalidatie (${validatie.length})`} acties={<Link href="/beheer/blauwdruk-data">Welke velden? (Blauwdruk-Data)</Link>}>
-          <p className="muted klein-tekst">Waarden die een gebruiker heeft geverifieerd, van velden waarvoor per partnertype een tweede controle door een beheerder is ingesteld. Na validatie krijgt de waarde het label beheerdersgeverifieerd en telt ze volledig mee in de matching.</p>
-          {validatie.length ? <ValidatieWerklijst items={validatie} magValideren={magVrijgeven} /> : <Leeg titel="Niets te valideren" tekst="Stel bij de Blauwdruk-Data per partnertype in welke velden een beheerdersverificatie nodig hebben." />}
+        <Kaart titel={`Wachten op beheerdersvalidatie (${validatie.length})`} acties={<Link href="/beheer/blauwdruk-data">Welke velden? (Kernprofiel)</Link>}>
+          <p className="muted klein-tekst">Waarden die een gebruiker heeft geverifieerd, van velden waarvoor per type marktpartij een tweede controle door een beheerder is ingesteld. Na validatie krijgt de waarde het label beheerdersgeverifieerd en telt ze volledig mee in de matching.</p>
+          {validatie.length ? <ValidatieWerklijst items={validatie} magValideren={magVrijgeven} /> : <Leeg titel="Niets te valideren" tekst="Stel bij het Kernprofiel per type marktpartij in welke velden een beheerdersverificatie nodig hebben." />}
         </Kaart>
       ) : null}
       {lijst === "evaluaties" ? (
         <Kaart titel={`Ingediende evaluaties (${ingediend.length})`} acties={<Link href="/evaluaties">Evaluatieoverzicht</Link>}>
-          <p className="muted klein-tekst">Alleen geaccepteerde evaluaties tellen mee in de afgeleide factoren, de matching en de onderbouwing.</p>
+          <p className="muted klein-tekst">Alleen geaccepteerde evaluaties tellen mee in de afgeleide kenmerken, de matching en de onderbouwing.</p>
           {ingediend.length ? <EvaluatieAcceptatie evaluaties={ingediend.map((e) => ({ ...e, partnerNaam: db.partners.find((p) => p.id === e.partnerId)?.naam ?? e.partnerId, projectNaam: db.projecten.find((p) => p.id === e.projectId)?.naam ?? e.projectId }))} magAccepteren={magVrijgeven} /> : <Leeg titel="Geen ingediende evaluaties" />}
         </Kaart>
       ) : null}
@@ -66,7 +66,7 @@ export default async function VrijgavePagina({ searchParams }: { searchParams: P
           </Link>
         ))}
       </nav>
-      {concepten.length ? concepten.map((p) => <ConceptControle key={p.id} p={p} magVrijgeven={magVrijgeven} compact partners={partnerKeuze} />) : <Leeg titel="Geen concepten in de wachtrij" tekst="Nieuwe AI-voorstellen verschijnen hier (AI-registratie op Nieuwe marktpartij, geaccepteerde discovery-kandidaten en AI-aandraag vanuit een zoekprofiel)." />}
+      {concepten.length ? concepten.map((p) => <ConceptControle key={p.id} p={p} magVrijgeven={magVrijgeven} compact partners={partnerKeuze} />) : <Leeg titel="Geen concepten in de wachtrij" tekst="Nieuwe AI-voorstellen verschijnen hier (AI-registratie op Nieuwe marktpartij, geaccepteerde kandidaten uit Nieuwe marktpartijen zoeken en AI-aandraag vanuit een zoekprofiel)." />}
       </>
       ) : null}
       <Kaart titel="Recente besluiten" acties={<Link href="/beheer/audit">Volledige audit</Link>}>

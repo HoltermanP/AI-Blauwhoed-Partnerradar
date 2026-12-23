@@ -297,7 +297,7 @@ export default function EisenEditor({ projectId, eisen, gewichtsprofielId, profi
                               {f?.type === "gewogen" ? (
                                 <input type="number" min={0} max={100} value={e.gewicht} onChange={(ev) => wijzigEis(rol, idx, { gewicht: Number(ev.target.value) })} aria-label="Gewicht" style={{ width: 80 }} />
                               ) : (
-                                <span className="muted" title="Harde factor: filter, geen gewicht">
+                                <span className="muted" title="Harde eis: filter, geen gewicht">
                                   filter
                                 </span>
                               )}

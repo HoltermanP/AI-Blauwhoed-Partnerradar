@@ -20,7 +20,7 @@ export default async function NieuwProjectPagina({ searchParams }: { searchParam
 
   return (
     <>
-      <PaginaKop eyebrow="Projecten" titel="Nieuw project" intro="Leg het projectprofiel vast. Rollen, eisen en gewichten stelt u daarna in op de projectpagina." />
+      <PaginaKop eyebrow="Projectmatching" titel="Nieuw project" intro="Leg het projectprofiel vast. Rollen, eisen en gewichten stelt u daarna in op de projectpagina." />
       {!magBewerken ? (
         <Kaart>
           <Melding soort="waarschuwing">U heeft geen recht &apos;bewerken&apos; en kunt geen project aanmaken.</Melding>

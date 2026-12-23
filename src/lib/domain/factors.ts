@@ -1,5 +1,6 @@
 // Factorencatalogus uit backlog hoofdstuk 3. Dit is configuratie: nieuwe factoren zijn een record, geen migratie.
-import type { Factor, FactorOption, Rol } from "./types";
+import { EXCEL_GROEPEN, EXCEL_KENMERK, NIEUWE_EXCEL_KENMERKEN } from "./excelkolommen";
+import type { Factor, FactorCategorie, FactorOption, Rol } from "./types";
 
 const opt = (id: string, label: string): FactorOption => ({ id, label, actief: true });
 
@@ -320,7 +321,7 @@ const EXCEL_AANVULLING: Factor[] = [
   nieuw("typegoedkeuring", "X15", "Typegoedkeuring", "Het systeem heeft een typegoedkeuring.", "Kwaliteit & Garanties", { soort: "boolean" })
 ];
 
-export const FACTOREN: Factor[] = [
+const BESTAAND: Factor[] = [
   ...BASIS.map((f) => {
     const buiten = NIET_IN_EXCEL.has(f.id);
     const archief = buiten || !f.actief;
@@ -333,5 +334,49 @@ export const FACTOREN: Factor[] = [
   }),
   ...EXCEL_AANVULLING
 ];
+
+/**
+ * A11 (dec 2026, v0.4 is de basis): de kenmerken volgen 1-op-1 de kolommen van Overzicht Houtbouwers v0.4.xlsx, in dezelfde
+ * groepen en volgorde. Naam = kolomnaam. Bestaande kenmerken houden hun id (waarden, eisen en gewichten blijven gekoppeld);
+ * voor de overige kolommen is er een nieuw kenmerk. Kenmerken zonder kolom (afgeleid uit projecthistorie en evaluaties, of
+ * samengesteld) staan onder "Aanvullend (niet in de Excel)".
+ */
+const PER_ID = new Map(BESTAAND.map((f) => [f.id, f]));
+const UIT_EXCEL: Factor[] = EXCEL_GROEPEN.flatMap((g) =>
+  g.kolommen.flatMap((kolom): Factor[] => {
+    const id = EXCEL_KENMERK[kolom];
+    if (id) {
+      const f = PER_ID.get(id);
+      if (!f) throw new Error(`Kenmerk ${id} voor Excel-kolom ${kolom} ontbreekt`);
+      return [{ ...f, naam: kolom, categorie: g.groep as FactorCategorie, excelKolom: kolom, actief: true, gearchiveerdOp: undefined }];
+    }
+    const n = NIEUWE_EXCEL_KENMERKEN.find((x) => x.kolom === kolom);
+    if (!n) return [];
+    const tekst = n.schaal.soort === "tekst";
+    return [
+      {
+        id: n.id,
+        code: `XL${NIEUWE_EXCEL_KENMERKEN.indexOf(n) + 1}`,
+        naam: kolom,
+        omschrijving: `Kolom '${kolom}' uit het houtbouwoverzicht (groep ${g.groep}).`,
+        categorie: g.groep as FactorCategorie,
+        type: tekst ? "semantisch" : "gewogen",
+        schaal: n.schaal,
+        rollen: PRODUCT,
+        actief: true,
+        excelKolom: kolom,
+        versie: 1
+      }
+    ];
+  })
+);
+const IN_EXCEL = new Set(Object.values(EXCEL_KENMERK));
+const BUITEN_EXCEL: Factor[] = BESTAAND.filter((f) => !IN_EXCEL.has(f.id)).map((f) => ({
+  ...f,
+  categorie: f.actief ? "Aanvullend (niet in de Excel)" : f.categorie,
+  buitenExcel: true
+}));
+
+export const FACTOREN: Factor[] = [...UIT_EXCEL, ...BUITEN_EXCEL];
 
 export const CATEGORIEEN = Array.from(new Set(FACTOREN.map((f) => f.categorie)));

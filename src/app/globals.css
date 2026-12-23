@@ -1992,3 +1992,14 @@ table.rasterTabel tbody tr:hover td, table.rasterTabel tbody tr:hover th { backg
 .klikRijen a.rijLink::after { content: ""; position: absolute; inset: 0; z-index: 0; }
 .klikRijen td a:not(.rijLink), .klikRijen td .badge, .klikRijen td .chip { position: relative; z-index: 1; }
 .toonMeer { margin: 12px 0 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* Feedback dec 2026: duidelijk maken dat de naam klikbaar is. */
+.partnerTabel a.rijLink { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
+.tabelHint { margin: 0 0 8px; }
+.excelGegevens .excelKolom { width: 34%; }
+
+/* Feedback dec 2026: filterregel per kolom in de houtbouwtabel (zoals de autofilter in Excel). */
+table.rasterTabel .rasterKolommen th { height: 32px; box-sizing: border-box; }
+table.rasterTabel .rasterFilters th { top: 64px; padding: 4px 6px; background: white; }
+table.rasterTabel .rasterFilters th:first-child { left: 0; z-index: 3; }
+table.rasterTabel .rasterFilters input { width: 100%; min-width: 70px; font-size: 12px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 4px; }

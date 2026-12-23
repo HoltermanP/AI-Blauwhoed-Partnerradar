@@ -12,7 +12,7 @@ export function DemoReset({ magBeheren }: { magBeheren: boolean }) {
   const [klaar, setKlaar] = useState<string | null>(null);
 
   const voer = (modus: "leeg" | "demo") => {
-    const vraag = modus === "leeg" ? "Alle marktpartijen, projecten, historie, matchruns en kandidaten worden verwijderd. Factorenmodel en gewichtsprofielen blijven. Doorgaan?" : "De fictieve demoset vervangt alle huidige gegevens. Doorgaan?";
+    const vraag = modus === "leeg" ? "Alle marktpartijen, projecten, historie, matchruns en kandidaten worden verwijderd. Kenmerkenmodel en gewichtsprofielen blijven. Doorgaan?" : "De fictieve demoset vervangt alle huidige gegevens. Doorgaan?";
     if (!confirm(vraag)) return;
     setFout(null);
     setKlaar(null);
@@ -53,7 +53,7 @@ export function DemoReset({ magBeheren }: { magBeheren: boolean }) {
       </div>
       {!magBeheren ? <p className="muted klein-tekst">Alleen beschikbaar voor de rol beheerder.</p> : null}
       <hr className="scheiding" />
-      <p className="muted klein-tekst">De aanvullende dataset (echte Blauwhoed-projecten, projectpartners, architecten, installateurs, adviseurs, leveranciers en websites van de houtbouwers; samengesteld uit openbare webbronnen) wordt bij de eerste start geladen. Hier laad je haar opnieuw in een bestaande database: alleen aanvullen, niets overschrijven.</p>
+      <p className="muted klein-tekst">De aanvullende dataset (echte Blauwhoed-projecten, projectpartijen, architecten, installateurs, adviseurs, leveranciers en websites van de houtbouwers; samengesteld uit openbare webbronnen) wordt bij de eerste start geladen. Hier laad je haar opnieuw in een bestaande database: alleen aanvullen, niets overschrijven.</p>
       <div className="formulierActies">
         <button type="button" className="knop knop-secundair klein" disabled={!magBeheren || bezig} onClick={laadAanvulling}>
           {bezig ? "Bezig…" : "Aanvullende marktpartijen en projecten laden"}

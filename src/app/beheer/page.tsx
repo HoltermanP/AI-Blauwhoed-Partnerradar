@@ -1,5 +1,5 @@
-// Beheer → Instellingen: AI-verrijking en discovery (US-48), rollen en rechten (US-45), volledige export en opslag. De overige
-// beheeronderdelen (factoren, gewichten, Blauwdruk-Data, gebruikers, AI-verbruik, audit) staan als eigen pagina in het menu;
+// Beheer → Instellingen: AI-verrijking en nieuwe marktpartijen zoeken (US-48), rollen en rechten (US-45), volledige export en opslag. De overige
+// beheeronderdelen (factoren, gewichten, Kernprofiel, gebruikers, AI-verbruik, audit) staan als eigen pagina in het menu;
 // de datakwaliteit per veld staat op Kwaliteit → Datakwaliteit.
 import Link from "next/link";
 import { bepaalOmgeving, databaseAanduiding, OMGEVING_LABEL } from "@/lib/domain/omgeving";
@@ -15,13 +15,13 @@ import { DemoReset } from "@/components/beheer/DemoReset";
 // Houd deze tabel gelijk aan auth.ts; de weergave hieronder controleert dat via heeftRecht().
 const RECHTEN: Array<{ id: Parameters<typeof heeftRecht>[1]; label: string; uitleg: string }> = [
   { id: "lezen", label: "Lezen", uitleg: "Marktpartijen, projecten, matches en historie inzien." },
-  { id: "bewerken", label: "Bewerken", uitleg: "Partner- en projectgegevens, factorwaarden en certificaten wijzigen." },
+  { id: "bewerken", label: "Bewerken", uitleg: "Gegevens van marktpartijen en projecten, kenmerkwaarden en certificaten wijzigen." },
   { id: "evalueren", label: "Evalueren", uitleg: "Marktpartijen na oplevering beoordelen." },
-  { id: "discovery_goedkeuren", label: "Discovery goedkeuren", uitleg: "Discovery-kandidaten accepteren, parkeren of afwijzen." },
+  { id: "discovery_goedkeuren", label: "Kandidaten nieuwe marktpartijen goedkeuren", uitleg: "Discovery-kandidaten accepteren, parkeren of afwijzen." },
   { id: "prospect_promoveren", label: "Status preferred/geblokkeerd", uitleg: "Marktpartij op preferred of geblokkeerd zetten (na kwalificatie)." },
   { id: "kwalificeren", label: "Kwalificeren", uitleg: "Kwalificatiechecklist en financiële toets afvinken." },
-  { id: "beheer", label: "Beheer", uitleg: "Weging (gewichtsprofielen), Blauwdruk-Data, verrijkingsschema, bronnen, budget en modellen, factoren en instellingen." },
-  { id: "partners_vrijgeven", label: "AI-voorstellen vrijgeven", uitleg: "Concepten (AI-registratie, discovery, AI-aandraag) vrijgeven of afwijzen." },
+  { id: "beheer", label: "Beheer", uitleg: "Weging (gewichtsprofielen), Kernprofiel, verrijkingsschema, bronnen, budget en modellen, kenmerken en instellingen." },
+  { id: "partners_vrijgeven", label: "AI-voorstellen vrijgeven", uitleg: "Concepten (AI-registratie, nieuwe marktpartijen zoeken, AI-aandraag) vrijgeven of afwijzen." },
   { id: "gebruikers_beheren", label: "Gebruikers beheren", uitleg: "Rollen toekennen en accounts blokkeren." },
   { id: "definitief_verwijderen", label: "Definitief verwijderen", uitleg: "Gearchiveerde marktpartij op verzoek wissen (AVG)." },
   { id: "volledige_export", label: "Volledige data-export", uitleg: "Het complete bestand exporteren als CSV en JSON." }
@@ -34,7 +34,7 @@ export default async function BeheerPagina() {
 
   return (
     <>
-      <PaginaKop eyebrow="Beheer" titel="Instellingen" intro="AI-verrijking en discovery, rollen en rechten, volledige export en opslag. Factoren, gewichten, Blauwdruk-Data, gebruikers, AI-verbruik en auditlog staan in het menu onder Beheer." />
+      <PaginaKop eyebrow="Beheer" titel="Instellingen" intro="AI-verrijking en nieuwe marktpartijen zoeken, rollen en rechten, volledige export en opslag. Kenmerken, gewichten, Kernprofiel, gebruikers, AI-verbruik en auditlog staan in het menu onder Beheer." />
       {!magBeheren ? <Melding soort="waarschuwing">U bent ingelogd als {gebruiker.naam} ({gebruiker.rol}). Beheerfuncties zijn alleen-lezen; wissel rechtsboven naar Beheerder om te wijzigen.</Melding> : null}
 
 
@@ -42,14 +42,14 @@ export default async function BeheerPagina() {
       <div className="raster raster-zij">
         <div>
           {/* US-48 */}
-          <Kaart titel="AI-verrijking en discovery">
+          <Kaart titel="AI-verrijking en nieuwe marktpartijen zoeken">
             <Instellingen instellingen={db.instellingen} magBeheren={magBeheren} />
             <details className="uitklap" style={{ marginTop: 14 }}>
               <summary>Hoe werkt de afscherming?</summary>
               <ul className="lijst klein-tekst" style={{ marginTop: 8 }}>
-                <li>Zonder ingericht taalmodel draaien verrijking, discovery, chat en samenvattingen volledig lokaal op regels; er gaat geen data naar een modelleverancier en er worden geen AI-bewerkingen geteld.</li>
+                <li>Zonder ingericht taalmodel draaien verrijking, nieuwe marktpartijen zoeken, chat en samenvattingen volledig lokaal op regels; er gaat geen data naar een modelleverancier en er worden geen AI-bewerkingen geteld.</li>
                 <li>Met sleutel gebruikt elke functie het ingestelde model (Beheer → AI-verbruik). Alleen openbare bedrijfsteksten (website, referenties, aangeleverde documenten) gaan mee; nooit contactpersonen, financiële cijfers of evaluaties.</li>
-                <li>&ldquo;Afgeschermde omgeving&rdquo; markeert dat verwerking binnen de eigen (Blauwhoed-)omgeving blijft; &ldquo;externe bronnen&rdquo; bepaalt of partnerwebsites opgehaald mogen worden.</li>
+                <li>&ldquo;Afgeschermde omgeving&rdquo; markeert dat verwerking binnen de eigen (Blauwhoed-)omgeving blijft; &ldquo;externe bronnen&rdquo; bepaalt of websites van marktpartijen opgehaald mogen worden.</li>
               </ul>
             </details>
           </Kaart>
@@ -87,7 +87,7 @@ export default async function BeheerPagina() {
 
         <div>
           <Kaart titel="Volledige data-export">
-            <p className="muted klein-tekst">Het complete bestand met herkomst en status per gegeven: alle marktpartijen (ook concepten en gearchiveerde), velden, factoren, projecten, evaluaties, verbanden en het AI-verbruik. Zo beschikt Blauwhoed altijd over alle gegevens (art. 15.4). Het downloaden wordt gelogd.</p>
+            <p className="muted klein-tekst">Het complete bestand met herkomst en status per gegeven: alle marktpartijen (ook concepten en gearchiveerde), velden, kenmerken, projecten, evaluaties, verbanden en het AI-verbruik. Zo beschikt Blauwhoed altijd over alle gegevens (art. 15.4). Het downloaden wordt gelogd.</p>
             {heeftRecht(gebruiker.rol, "volledige_export") ? (
               <div className="formulierActies">
                 <a className="knop klein" href="/api/export/volledig?formaat=json">Volledige export (JSON)</a>

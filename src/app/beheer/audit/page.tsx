@@ -50,7 +50,7 @@ export default async function AuditPagina({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PaginaKop eyebrow="Beheer" titel="Auditlog" intro="Elke wijziging aan partnergegevens, projecten en scoringsregels, met wie, wanneer en wat. Meest recente eerst." />
+      <PaginaKop eyebrow="Beheer" titel="Auditlog" intro="Elke wijziging aan gegevens van marktpartijen, projecten en scoringsregels, met wie, wanneer en wat. Meest recente eerst." />
       <form className="formulier" method="get" action="/beheer/audit" style={{ marginBottom: 16 }}>
         <div className="rij">
           <label>

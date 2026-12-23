@@ -82,7 +82,7 @@ export default async function VerbruikPagina() {
         <Metriek waarde={`${Math.round(status.kwartaalGemPct)}%`} label="Gemiddeld per maand dit kwartaal" sub="signaal boven 110%" />
         <Metriek waarde={Math.max(0, status.budgetBewerkingen - status.bewerkingen)} label="Resterende bewerkingen deze maand" sub={(() => {
           const m = perMaand.find((x) => x.periode === new Date().toISOString().slice(0, 7));
-          return m ? `verrijking ${m.perCategorie.verrijking} · discovery ${m.perCategorie.discovery} · chat ${m.perCategorie.chat}` : "nog geen verbruik";
+          return m ? `verrijking ${m.perCategorie.verrijking} · nieuwe marktpartijen ${m.perCategorie.discovery} · chat ${m.perCategorie.chat}` : "nog geen verbruik";
         })()} />
         <Metriek waarde={aiAan() ? "actief" : "uit"} label="Extern taalmodel" sub={aiVerwerking().label} />
       </div>

@@ -6,7 +6,6 @@ import { PROJECTBRON_LABEL } from "@/lib/domain/projectimport";
 import { zoekProjecten } from "@/lib/domain/chat";
 import { datum, getal, hoofdletter } from "@/lib/format";
 import { Badge, Kaart, Knop, Leeg } from "@/components/ui";
-import ProjectImport from "@/components/projecten/ProjectImport";
 import KeuzeFormulier from "./KeuzeFormulier";
 import { een, startUrl, Verborgen, PARTNER_DOORKLIK, PARTNER_FILTERS, PROJECT_FILTERS, type SP } from "./url";
 
@@ -65,12 +64,12 @@ export default function ProjectenLijst({ db, sp, gekozenId, magBewerken }: { db:
       className="projectenKaart"
       titel={
         <>
-          Projecten <span className="aantal">{lijst.length} van {db.projecten.length}</span>
+          Projectmatching <span className="aantal">{lijst.length} van {db.projecten.length} projecten</span>
         </>
       }
       acties={magBewerken ? <Knop href="/projecten/nieuw" klein>Nieuw project</Knop> : null}
     >
-      <p className="muted klein-tekst projectUitleg">Kies een project om de geschikte marktpartijen te zien.</p>
+      <p className="muted klein-tekst projectUitleg">Kies een project of tender om de passende marktpartijen te zien, en evalueer achteraf hoe de samenwerking ging.</p>
       <KeuzeFormulier key={[ptype, fase, stijl, segment, bron, extern, gematcht, pplaats, verantw, wmin, wmax, amin].join("|")} className="formulier projectFilters">
         <Verborgen sp={sp} velden={["q", "web", "project", "run", "eisenvan", ...PARTNER_FILTERS, ...PARTNER_DOORKLIK]} />
         <label>
@@ -208,7 +207,7 @@ export default function ProjectenLijst({ db, sp, gekozenId, magBewerken }: { db:
           })}
         </ul>
       ) : (
-        <Leeg titel="Geen projecten gevonden" tekst={db.projecten.length ? "Pas de zoekterm of de filters aan." : "Maak een project aan of importeer projecten."} />
+        <Leeg titel="Geen projecten gevonden" tekst={db.projecten.length ? "Pas de zoekterm of de filters aan." : "Maak een project aan, of importeer projecten via Ophalen → Importeren."} />
       )}
 
       <details className="uitklap importExport">
@@ -217,7 +216,6 @@ export default function ProjectenLijst({ db, sp, gekozenId, magBewerken }: { db:
           {magBewerken ? <Knop href="/projecten/nieuw?bron=document" variant="secundair" klein>Nieuw uit document</Knop> : null}
           <Knop href="/evaluaties" variant="secundair" klein>Evaluaties</Knop>
         </div>
-        {magBewerken ? <ProjectImport /> : null}
       </details>
     </Kaart>
   );

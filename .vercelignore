@@ -3,3 +3,6 @@
 .next.old-patrick
 scratchpad
 .playwright-mcp
+
+# oude kopieën van mappen zonder schrijfrecht
+src/**/_oud-rechten-*

@@ -216,13 +216,13 @@ export async function slaPartnerFactorOp(partnerId: string, invoer: Omit<Partner
   return veilig(async () => {
     const g = await vereisRecht("bewerken");
     const { reden, ...factor } = invoer;
-    // US-49: Blauwdruk-Data-waarden zijn leidend; alleen de beheerder legt ze vast.
-    if (factor.bron === "goudstandaard" && !heeftRecht(g.rol, "beheer")) throw new Error("Alleen een beheerder legt Blauwdruk-Data-waarden vast.");
-    await muteer(g, { entiteit: "partner_factor", entiteitId: partnerId, actie: "factorwaarde vastgelegd", details: `${factor.factorId}${factor.optieId ? `/${factor.optieId}` : ""} = ${JSON.stringify(factor.waarde)} (${factor.bron})` }, (db) => {
+    // US-49: Kernprofielwaarden zijn leidend; alleen de beheerder legt ze vast.
+    if (factor.bron === "goudstandaard" && !heeftRecht(g.rol, "beheer")) throw new Error("Alleen een beheerder legt Kernprofielwaarden vast.");
+    await muteer(g, { entiteit: "partner_factor", entiteitId: partnerId, actie: "kenmerkwaarde vastgelegd", details: `${factor.factorId}${factor.optieId ? `/${factor.optieId}` : ""} = ${JSON.stringify(factor.waarde)} (${factor.bron})` }, (db) => {
       const p = db.partners.find((x) => x.id === partnerId);
       if (!p) throw new Error("Marktpartij niet gevonden.");
       const f = db.factoren.find((x) => x.id === factor.factorId);
-      if (!f || !f.actief) throw new Error("Factor bestaat niet of is gearchiveerd.");
+      if (!f || !f.actief) throw new Error("Kenmerk bestaat niet of is gearchiveerd.");
       if (f.opties && factor.optieId && !f.opties.some((o) => o.id === factor.optieId && o.actief)) throw new Error("Optie komt niet uit de waardenlijst.");
       const idx = p.factoren.findIndex((x) => x.factorId === factor.factorId && (x.optieId ?? "") === (factor.optieId ?? ""));
       const vorige = idx >= 0 ? p.factoren[idx] : undefined;
@@ -250,7 +250,7 @@ export async function slaPartnerFactorOp(partnerId: string, invoer: Omit<Partner
 export async function verifieerFactorwaarde(partnerId: string, factorId: string, optieId?: string) {
   return veilig(async () => {
     const g = await vereisRecht("bewerken");
-    await muteer(g, { entiteit: "partner_factor", entiteitId: partnerId, actie: `factorwaarde geverifieerd (${g.rol})`, details: `${factorId}${optieId ? `/${optieId}` : ""}` }, (db) => {
+    await muteer(g, { entiteit: "partner_factor", entiteitId: partnerId, actie: `kenmerkwaarde geverifieerd (${g.rol})`, details: `${factorId}${optieId ? `/${optieId}` : ""}` }, (db) => {
       const p = db.partners.find((x) => x.id === partnerId);
       if (!p) throw new Error("Marktpartij niet gevonden.");
       const pf = p.factoren.find((x) => x.factorId === factorId && (x.optieId ?? "") === (optieId ?? ""));
@@ -267,7 +267,7 @@ export async function verifieerFactorwaarde(partnerId: string, factorId: string,
 export async function verwijderPartnerFactor(partnerId: string, factorId: string, optieId?: string) {
   return veilig(async () => {
     const g = await vereisRecht("bewerken");
-    await muteer(g, { entiteit: "partner_factor", entiteitId: partnerId, actie: "factorwaarde verwijderd", details: `${factorId}/${optieId ?? ""}` }, (db) => {
+    await muteer(g, { entiteit: "partner_factor", entiteitId: partnerId, actie: "kenmerkwaarde verwijderd", details: `${factorId}/${optieId ?? ""}` }, (db) => {
       const p = db.partners.find((x) => x.id === partnerId);
       if (!p) throw new Error("Marktpartij niet gevonden.");
       p.factoren = p.factoren.filter((x) => !(x.factorId === factorId && (x.optieId ?? "") === (optieId ?? "")));
@@ -397,7 +397,7 @@ export async function laadAanvullendeData() {
 export async function slaFactorOp(factor: Factor) {
   return veilig(async () => {
     const g = await vereisRecht("beheer");
-    await muteer(g, { entiteit: "factor", entiteitId: factor.id, actie: "factor opgeslagen", details: `${factor.naam} (${factor.type})` }, (db) => {
+    await muteer(g, { entiteit: "factor", entiteitId: factor.id, actie: "kenmerk opgeslagen", details: `${factor.naam} (${factor.type})` }, (db) => {
       const idx = db.factoren.findIndex((f) => f.id === factor.id);
       if (idx >= 0) db.factoren[idx] = { ...factor, versie: db.factoren[idx].versie + 1 };
       else db.factoren.push({ ...factor, versie: 1 });
@@ -411,7 +411,7 @@ export async function archiveerFactor(factorId: string) {
     const g = await vereisRecht("beheer");
     await muteer(g, { entiteit: "factor", entiteitId: factorId, actie: "gearchiveerd" }, (db) => {
       const f = db.factoren.find((x) => x.id === factorId);
-      if (!f) throw new Error("Factor niet gevonden.");
+      if (!f) throw new Error("Kenmerk niet gevonden.");
       f.actief = false;
       f.gearchiveerdOp = new Date().toISOString();
       f.versie += 1;
@@ -442,7 +442,7 @@ export async function voegFactorenSamen(bronId: string, doelId: string) {
     await muteer(g, { entiteit: "factor", entiteitId: bronId, actie: "samengevoegd", details: `in ${doelId}` }, (db) => {
       const bron = db.factoren.find((x) => x.id === bronId);
       const doel = db.factoren.find((x) => x.id === doelId);
-      if (!bron || !doel || bron.id === doel.id) throw new Error("Bron- en doelfactor moeten verschillend en bestaand zijn.");
+      if (!bron || !doel || bron.id === doel.id) throw new Error("Bron- en doelkenmerk moeten verschillend en bestaand zijn.");
       let hernoemd = 0;
       db.partners.forEach((p) =>
         p.factoren.forEach((pf) => {
@@ -468,7 +468,7 @@ export async function slaFactorOptieOp(factorId: string, optie: FactorOption) {
     const g = await vereisRecht("beheer");
     await muteer(g, { entiteit: "factor_option", entiteitId: factorId, actie: "optie opgeslagen", details: optie.label }, (db) => {
       const f = db.factoren.find((x) => x.id === factorId);
-      if (!f) throw new Error("Factor niet gevonden.");
+      if (!f) throw new Error("Kenmerk niet gevonden.");
       f.opties = f.opties ?? [];
       const idx = f.opties.findIndex((o) => o.id === optie.id);
       if (idx >= 0) f.opties[idx] = optie;
@@ -733,7 +733,7 @@ export async function maakTeamvoorstel(matchRunId: string, variant: "voorkeur" |
 export async function slaEngagementOp(inv: { partnerId: string; projectId: string; rol: Rol; van: string; tot?: string; contractwaarde: number; ramingBijStart?: number; eindafrekening?: number; geplandeOplevering?: string; werkelijkeOplevering?: string; bouwsysteem?: string }) {
   return veilig(async () => {
     const g = await vereisRecht("bewerken");
-    await muteer(g, { entiteit: "engagement", entiteitId: inv.projectId, actie: "engagement vastgelegd", details: `${inv.partnerId} als ${inv.rol}` }, (db) => {
+    await muteer(g, { entiteit: "engagement", entiteitId: inv.projectId, actie: "projectdeelname vastgelegd", details: `${inv.partnerId} als ${inv.rol}` }, (db) => {
       db.engagements.push({ id: nieuwId("eng"), partnerId: inv.partnerId, projectId: inv.projectId, rol: inv.rol, periode: { van: inv.van, tot: inv.tot || undefined }, contractwaarde: inv.contractwaarde, ramingBijStart: inv.ramingBijStart, eindafrekening: inv.eindafrekening, geplandeOplevering: inv.geplandeOplevering, werkelijkeOplevering: inv.werkelijkeOplevering, bouwsysteem: inv.bouwsysteem, bron: "handmatig" });
     });
     revalidatePath(`/projecten/${inv.projectId}`);
@@ -1111,7 +1111,7 @@ export async function startDiscovery(projectId: string | null, rollen: Rol[], tr
     const { kandidaten: verrijkt, weg: uitgefilterd } = getoetst;
     if (gevonden.length && !verrijkt.length) {
       const redenen = uitgefilterd.slice(0, 4).map((w) => `${w.naam}: ${w.reden}`).join(" · ");
-      melding = `Alle ${gevonden.length} gevonden websites vielen af als geen bouwpartner voor Blauwhoed${diagnose.some((d) => d.geblokkeerd) ? ` (de zoekmachines weigerden de server of gaven onbruikbare resultaten: ${diagnoseTekst(diagnose)})` : ""}. Voorbeelden: ${redenen}${aiBeschikbaar() ? "" : ". Met een ingericht taalmodel zoekt de app dan ook via Claude"}.`;
+      melding = `Alle ${gevonden.length} gevonden websites vielen af als geen marktpartij voor Blauwhoed${diagnose.some((d) => d.geblokkeerd) ? ` (de zoekmachines weigerden de server of gaven onbruikbare resultaten: ${diagnoseTekst(diagnose)})` : ""}. Voorbeelden: ${redenen}${aiBeschikbaar() ? "" : ". Met een ingericht taalmodel zoekt de app dan ook via Claude"}.`;
     }
     if (!gevonden.length) {
       const geblokkeerd = diagnose.some((d) => d.geblokkeerd);
@@ -1154,7 +1154,7 @@ export async function beoordeelKandidaat(id: string, beslissing: "geaccepteerd" 
       const k = db.kandidaten.find((x) => x.id === id);
       if (!k) throw new Error("Kandidaat niet gevonden.");
       // Eerst controleren, dan muteren: een mogelijke dubbel mag de kandidaat niet half-geaccepteerd achterlaten.
-      if (beslissing === "geaccepteerd" && k.mogelijkeDubbelVan) throw new Error("Mogelijke dubbel: koppel eerst aan de bestaande partner of markeer als geen dubbel.");
+      if (beslissing === "geaccepteerd" && k.mogelijkeDubbelVan) throw new Error("Mogelijke dubbel: koppel eerst aan de bestaande marktpartij of markeer als geen dubbel.");
       k.status = beslissing;
       k.reden = reden;
       k.beoordeeldOp = new Date().toISOString();
@@ -1268,9 +1268,9 @@ export async function stelChatVraag(vraag: string, historie: Array<{ vraag: stri
     // Terugval zonder AI: semantische treffers als opgemaakte lijst, en met internet de zoekresultaten als links.
     const lijst = partners.slice(0, 8);
     const regels = [
-      "### Uit het partnerbestand",
+      "### Uit het bestand van marktpartijen",
       lijst.length
-        ? `De partnerrecords die het best bij de vraag passen (semantisch, zonder AI):\n\n| Partner | Rol | Plaats |\n| --- | --- | --- |\n${lijst.map((p) => `| [**${p.naam.replace(/[|[\]]/g, "/")}**](/partners/${p.id}) | ${p.rollen.map((x) => ROL_LABEL[x]).join(", ")} | ${p.vestigingsplaats || "–"} |`).join("\n")}`
+        ? `De records van marktpartijen die het best bij de vraag passen (semantisch, zonder AI):\n\n| Marktpartij | Rol | Plaats |\n| --- | --- | --- |\n${lijst.map((p) => `| [**${p.naam.replace(/[|[\]]/g, "/")}**](/partners/${p.id}) | ${p.rollen.map((x) => ROL_LABEL[x]).join(", ")} | ${p.vestigingsplaats || "–"} |`).join("\n")}`
         : "Geen passende marktpartijen gevonden in de database voor deze vraag."
     ];
     let bronnen: Array<{ titel: string; url: string }> = [];
@@ -1608,7 +1608,7 @@ export async function startVerrijking(partnerId?: string, tekst?: string, maxPer
     if (!partnerId && !ronde) {
       const doel = opties.selectie ?? db.partners.filter((p) => p.status !== "geblokkeerd" && zichtbaar(p)).map((p) => p.id);
       ronde = { id: nieuwId("ronde"), gestartOp: new Date().toISOString(), bijgewerktOp: new Date().toISOString(), door: systeem ? "systeem" : g.naam, totaal: doel.length, partnerIdsVerwerkt: [], ongewijzigd: 0, nieuw: 0, gewijzigd: 0, nietBevestigd: 0, doelIds: opties.selectie, omvang: opties.omvang, gepland: opties.gepland, alleenGewijzigd: opties.alleenGewijzigd, verwachteBewerkingen: opties.verwachteBewerkingen };
-      await muteer(g, { entiteit: "verrijking", entiteitId: ronde.id, actie: opties.gepland ? "geplande verrijkingsronde gestart" : "verrijkingsronde gestart", details: `${ronde.totaal} partners${opties.omvang ? ` (${opties.omvang})` : ""}${opties.verwachteBewerkingen !== undefined ? `; verwacht ${opties.verwachteBewerkingen} AI-bewerkingen` : ""}` }, (d) => d.verrijkingsrondes.unshift(ronde!));
+      await muteer(g, { entiteit: "verrijking", entiteitId: ronde.id, actie: opties.gepland ? "geplande verrijkingsronde gestart" : "verrijkingsronde gestart", details: `${ronde.totaal} marktpartijen${opties.omvang ? ` (${opties.omvang})` : ""}${opties.verwachteBewerkingen !== undefined ? `; verwacht ${opties.verwachteBewerkingen} AI-bewerkingen` : ""}` }, (d) => d.verrijkingsrondes.unshift(ronde!));
     }
     const doelSet = ronde?.doelIds ? new Set(ronde.doelIds) : null;
     const kandidaten = partnerId
@@ -1633,7 +1633,7 @@ export async function startVerrijking(partnerId?: string, tekst?: string, maxPer
             const partner = p;
             try {
               const r = await alsAIBewerking("verrijking", door, `verrijking ${partner.naam}${ronde ? " (ronde)" : ""}`, () => {
-                zetAanroepDoel(`factorextractie ${partner.naam}`);
+                zetAanroepDoel(`kenmerkextractie ${partner.naam}`);
                 return verzamelVoorstellen(partner, db, tekst, extraBronnen, ronde?.alleenGewijzigd ?? false);
               }, "extractie");
               nieuweVoorstellen.push(...r.voorstellen);
@@ -1672,7 +1672,7 @@ export async function beoordeelVoorstel(id: string, accepteer: boolean, aangepas
   return veilig(() => beoordeelVoorstelIntern(id, accepteer, aangepast));
 }
 
-/** US-07: meerdere voorstellen tegelijk afhandelen. Een voorstel dat niet kan (bijv. Blauwdruk-Data gaat voor) wordt gemeld en overgeslagen. */
+/** US-07: meerdere voorstellen tegelijk afhandelen. Een voorstel dat niet kan (bijv. Kernprofiel gaat voor) wordt gemeld en overgeslagen. */
 export async function beoordeelVoorstellen(ids: string[], accepteer: boolean) {
   return veilig(async () => {
     await vereisRecht("bewerken");
@@ -1718,10 +1718,10 @@ async function beoordeelVoorstelIntern(id: string, accepteer: boolean, aangepast
         v.citaat = `${v.citaat} [aangepast door ${g.naam}]`;
       }
       const p = db.partners.find((x) => x.id === v.partnerId);
-      // US-49: de Blauwdruk-Data van Blauwhoed gaat altijd voor; een voorstel uit een lagere bron overschrijft haar nooit.
+      // US-49: de Kernprofiel van Blauwhoed gaat altijd voor; een voorstel uit een lagere bron overschrijft haar nooit.
       const h = p ? huidigeHerkomst(p, v, db.factoren) : undefined;
       if (accepteer && h && isGoudstandaard(h.bron) && !isGoudstandaard(v.bron) && v.aard !== "niet_bevestigd")
-        throw new Error("De huidige waarde komt uit de Blauwdruk-Data of een eigen uitgave van Blauwhoed en gaat altijd voor. Dit voorstel blijft als alternatief zichtbaar; wijzig de Blauwdruk-Data zo nodig handmatig.");
+        throw new Error("De huidige waarde komt uit het Kernprofiel of een eigen uitgave van Blauwhoed en gaat altijd voor. Dit voorstel blijft als alternatief zichtbaar; wijzig de Kernprofiel zo nodig handmatig.");
       v.status = accepteer ? "geaccepteerd" : "afgewezen";
       if (!accepteer) return;
       if (!p) return;

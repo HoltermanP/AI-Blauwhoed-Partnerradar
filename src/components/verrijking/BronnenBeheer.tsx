@@ -113,7 +113,7 @@ export default function BronnenBeheer({ bronnen, magBeheren, magVoorstellen = tr
               {magBeheren ? (
                 <div className="formulierActies">
                   <RangKiezer waarde={goedRang[b.id] ?? rangVanBron(b)} onChange={(r) => setGoedRang((x) => ({ ...x, [b.id]: r }))} />
-                  <button type="button" className="knop klein" disabled={bezig} onClick={() => voer(() => beoordeelBronvoorstel(b.id, "goedgekeurd", goedRang[b.id] ?? rangVanBron(b)), "Bron goedgekeurd; verrijking en discovery gebruiken haar vanaf nu.")}>
+                  <button type="button" className="knop klein" disabled={bezig} onClick={() => voer(() => beoordeelBronvoorstel(b.id, "goedgekeurd", goedRang[b.id] ?? rangVanBron(b)), "Bron goedgekeurd; Verrijken en Nieuwe marktpartijen zoeken gebruiken haar vanaf nu.")}>
                     Goedkeuren
                   </button>
                   <input value={afwijsReden[b.id] ?? ""} onChange={(e) => setAfwijsReden((x) => ({ ...x, [b.id]: e.target.value }))} placeholder="Reden bij afwijzen" style={{ maxWidth: 240 }} />

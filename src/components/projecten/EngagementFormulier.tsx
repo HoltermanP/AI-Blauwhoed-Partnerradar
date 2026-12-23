@@ -34,7 +34,7 @@ export default function EngagementFormulier({ projectId, partners, bouwsystemen 
   if (!open)
     return (
       <button type="button" className="knop knop-secundair klein" onClick={() => setOpen(true)}>
-        Engagement toevoegen
+        Projectdeelname toevoegen
       </button>
     );
 
@@ -109,7 +109,7 @@ export default function EngagementFormulier({ projectId, partners, bouwsystemen 
       </div>
       <div className="formulierActies">
         <button type="submit" className="knop" disabled={bezig}>
-          {bezig ? "Opslaan…" : "Engagement opslaan"}
+          {bezig ? "Opslaan…" : "Projectdeelname opslaan"}
         </button>
         <button type="button" className="knop knop-tekst" onClick={() => setOpen(false)}>
           Annuleren

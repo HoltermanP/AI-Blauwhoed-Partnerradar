@@ -208,7 +208,7 @@ export function GewichtenEditor({ profiel, factoren, magBeheren, inProjecten }: 
               {bewerken ? (
                 <div className="formulierActies" style={{ marginTop: 8 }}>
                   <select value={nieuweFactor[rol] ?? ""} onChange={(ev) => setNieuweFactor((s) => ({ ...s, [rol]: ev.target.value }))} style={{ maxWidth: 320 }}>
-                    <option value="">— factor toevoegen —</option>
+                    <option value="">— kenmerk toevoegen —</option>
                     {beschikbaar.map((f) => (
                       <option key={f.id} value={f.id}>{f.code} {f.naam} ({f.type})</option>
                     ))}
@@ -222,7 +222,7 @@ export function GewichtenEditor({ profiel, factoren, magBeheren, inProjecten }: 
 
         {bewerken ? (
           <div className="formulier" style={{ marginTop: 16, borderTop: "1px solid var(--line)", paddingTop: 16 }}>
-            {!allesGeldig ? <Melding soort="waarschuwing">Gewogen factoren moeten per rol optellen tot 100%. Corrigeer de rood gemarkeerde rollen.</Melding> : null}
+            {!allesGeldig ? <Melding soort="waarschuwing">Gewogen kenmerken moeten per rol optellen tot 100%. Corrigeer de rood gemarkeerde rollen.</Melding> : null}
             <label>
               Toelichting bij deze versie (verplicht)
               <textarea value={toelichting} onChange={(e) => setToelichting(e.target.value)} placeholder="Waarom wijzigen de gewichten? Bijv. evaluaties tonen dat planningsbetrouwbaarheid zwaarder moet wegen." />

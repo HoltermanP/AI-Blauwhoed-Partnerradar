@@ -1,4 +1,6 @@
-// US-40: partnerdossier op één pagina, met tabbladen profiel, factoren, certificaten, capaciteit, historie, kwalificatie en contact.
+// US-40: dossier van een marktpartij op één pagina. Tabbladen: Profiel, Gegevens (alle kolommen van het houtbouwoverzicht,
+// zoals in de Excel), Kenmerken, Documenten en Brondata. Historie, Kwalificatie, Certificaten en Capaciteit zijn verborgen
+// (feedback dec 2026: fase 2 of nog af te stemmen); hun gegevens blijven bewaard en de code staat hieronder klaar.
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { heeftRecht, huidigeGebruiker } from "@/lib/auth";
@@ -26,21 +28,25 @@ import DocumentenBeheer from "@/components/partners/DocumentenBeheer";
 import VoorstellenLijst from "@/components/verrijking/VoorstellenLijst";
 import ConceptControle from "@/components/vrijgave/ConceptControle";
 import DefinitiefVerwijderen from "@/components/partners/DefinitiefVerwijderen";
+import { EXCEL_GROEPEN, EXCEL_VERSIE, eerdereExcelRijen, excelCel, excelRijen } from "@/lib/domain/excelkolommen";
 
 // Server actions op deze pagina (verrijking via internet) mogen tot 60 s duren (Vercel).
 export const maxDuration = 300;
 
-const TABS = [
+const ALLE_TABS = [
   { id: "profiel", label: "Profiel" },
-  { id: "factoren", label: "Factoren" },
-  { id: "historie", label: "Historie" },
-  { id: "kwalificatie", label: "Kwalificatie" },
+  { id: "gegevens", label: "Gegevens" },
+  { id: "factoren", label: "Kenmerken" },
+  // Verborgen tot afgestemd (Kwalificatie) of fase 2 (Historie: vraagt koppeling met Business Central of handinvoer).
+  { id: "historie", label: "Historie", verborgen: true },
+  { id: "kwalificatie", label: "Kwalificatie", verborgen: true },
   { id: "documenten", label: "Documenten" },
   { id: "brondata", label: "Brondata" },
-  // Minder belangrijk: achteraan, als aanvullende data.
-  { id: "certificaten", label: "Certificaten" },
-  { id: "capaciteit", label: "Capaciteit" }
+  // Uit het profiel gehaald (feedback dec 2026); de gegevens blijven bewaard.
+  { id: "certificaten", label: "Certificaten", verborgen: true },
+  { id: "capaciteit", label: "Capaciteit", verborgen: true }
 ];
+const TABS = ALLE_TABS.filter((t) => !t.verborgen).map(({ id, label }) => ({ id, label }));
 
 export default async function PartnerDossier({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { id } = await params;
@@ -64,7 +70,7 @@ export default async function PartnerDossier({ params, searchParams }: { params:
   const tabItems = TABS.map((t) => ({
     ...t,
     aantal:
-      t.id === "certificaten" ? p.certificaten.length : t.id === "historie" ? engagements.length : t.id === "documenten" ? (p.documenten?.length ?? 0) : t.id === "factoren" ? effectieveFactoren(p, db, nu).length : t.id === "brondata" ? (p.brongegevens?.length ?? 0) : undefined
+      t.id === "certificaten" ? p.certificaten.length : t.id === "historie" ? engagements.length : t.id === "documenten" ? (p.documenten?.length ?? 0) : t.id === "factoren" ? effectieveFactoren(p, db, nu).length : t.id === "gegevens" ? excelRijen(p.brongegevens).length || undefined : t.id === "brondata" ? (p.brongegevens?.length ?? 0) : undefined
   }));
 
   return (
@@ -125,9 +131,16 @@ export default async function PartnerDossier({ params, searchParams }: { params:
       ) : null}
       <Tabs items={tabItems} actief={tab} basis={`/partners/${p.id}`} />
 
-      {tab === "profiel" ? <Profiel p={p} db={db} stats={stats} magBewerken={magBewerken} magPromoveren={magPromoveren} magVerwijderen={heeftRecht(gebruiker.rol, "definitief_verwijderen")} beheerder={gebruiker.rol === "beheerder"} /> : null}
+      {tab === "profiel" ? <Profiel p={p} db={db} magBewerken={magBewerken} magPromoveren={magPromoveren} magVerwijderen={heeftRecht(gebruiker.rol, "definitief_verwijderen")} beheerder={gebruiker.rol === "beheerder"} /> : null}
+      {tab === "gegevens" ? <Gegevens p={p} alleenGevuld={sp.leeg === "0"} /> : null}
       {tab === "factoren" ? (
-        <Kaart titel="Factorwaarden">
+        <Kaart titel="Kenmerken">
+          <p className="muted klein-tekst">
+            De kenmerken waarop de app zoekt, filtert en matcht, elk met waarde, bron, betrouwbaarheid en controle. Een deel is uit het
+            houtbouwoverzicht van Blauwhoed overgenomen (bron &lsquo;opgave&rsquo;), een deel is van internet aangevuld: dat is een voorstel tot een
+            mens het controleert. Niet elke Excel-kolom is (al) een kenmerk; alle Excel-gegevens staan op het tabblad{" "}
+            <Link href={`/partners/${p.id}?tab=gegevens`}>Gegevens</Link>.
+          </p>
           <FactorenBeheer partnerId={p.id} rollen={p.rollen} factoren={db.factoren} effectief={effectieveFactoren(p, db, nu)} handmatig={p.factoren} magBewerken={magBewerken} beheerder={gebruiker.rol === "beheerder"} herkomst={{ partnerWebsite: p.website, bronnen: db.instellingen.verrijkingsbronnen ?? [], weging: db.instellingen.herkomstWeging }} />
         </Kaart>
       ) : null}
@@ -213,7 +226,7 @@ export default async function PartnerDossier({ params, searchParams }: { params:
   );
 }
 
-function Profiel({ p, db, stats, magBewerken, magPromoveren, magVerwijderen, beheerder = false }: { p: Partner; db: Database; stats: ReturnType<typeof leidFactorenAf>["statistieken"]; magBewerken: boolean; magPromoveren: boolean; magVerwijderen: boolean; beheerder?: boolean }) {
+function Profiel({ p, db, magBewerken, magPromoveren, magVerwijderen, beheerder = false }: { p: Partner; db: Database; magBewerken: boolean; magPromoveren: boolean; magVerwijderen: boolean; beheerder?: boolean }) {
   return (
     <div className="raster raster-zij">
       <div>
@@ -284,7 +297,7 @@ function Profiel({ p, db, stats, magBewerken, magPromoveren, magVerwijderen, beh
           ) : (
             <p className="muted">Geen referenties opgegeven.</p>
           )}
-          <p className="muted klein-tekst">Referenties zijn zelfbeeld (bron opgave, betrouwbaarheid 60%). Projecthistorie in het tabblad Historie is bewijs.</p>
+          <p className="muted klein-tekst">Referenties zijn zelfbeeld (bron opgave, betrouwbaarheid 60%).</p>
         </Kaart>
         <Kaart titel="Bronnen">
           {p.bronnen.length ? (
@@ -326,35 +339,25 @@ function Profiel({ p, db, stats, magBewerken, magPromoveren, magVerwijderen, beh
             )
           ) : null}
         </Kaart>
-        <Kaart titel="Uit de historie">
-          <Definities
-            items={[
-              ["Projecten", String(stats.aantalProjecten)],
-              ["Contractwaarde totaal", euro(stats.totaleContractwaarde)],
-              ["Evaluatiescore", stats.evaluatiescore !== null ? `${getal(stats.evaluatiescore, 1)} / 5` : "–"],
-              ["Kostenvastheid", stats.kostenvastheid !== null ? `${getal(stats.kostenvastheid, 1)}% afwijking` : "–"],
-              ["Planningsbetrouwbaarheid", stats.planningsbetrouwbaarheid !== null ? `${getal(stats.planningsbetrouwbaarheid)}%` : "–"]
-            ]}
-          />
-          <p className="muted klein-tekst">
-            <Link href={`/partners/${p.id}?tab=historie`}>Volledige historie</Link>
-          </p>
-        </Kaart>
       </div>
     </div>
   );
 }
 
-/** US-49: welke Blauwdruk-Data-velden voor dit partnertype verplicht of gewenst zijn, en welke nog leeg zijn. */
+/** US-49: het Kernprofiel: welke velden voor dit type marktpartij verplicht of gewenst zijn, en welke nog leeg zijn. */
 function GoudstandaardKaart({ p, db }: { p: Partner; db: Database }) {
   const gs = goudstandaardVolledigheid(p, db);
   if (!p.rollen.length) return null;
   return (
-    <Kaart titel={`Blauwdruk-Data (${gs.gevuld}/${gs.totaal})`} acties={<Link href="/beheer/blauwdruk-data">Beheer</Link>}>
+    <Kaart titel={`Kernprofiel (${gs.gevuld}/${gs.totaal})`} acties={<Link href="/beheer/blauwdruk-data">Beheer</Link>}>
       <div className="voortgang" aria-label={`${gs.pct}% gevuld`}>
         <span style={{ width: `${gs.pct}%` }} />
       </div>
-      <p className="muted klein-tekst">Velden die Blauwhoed per partnertype ({p.rollen.map((r) => ROL_LABEL[r]).join(", ")}) verplicht of gewenst vindt. Waarden uit de Blauwdruk-Data gaan altijd voor op AI-waarden.</p>
+      <p className="muted klein-tekst">
+        De velden die per type marktpartij ({p.rollen.map((r) => ROL_LABEL[r]).join(", ")}) verplicht of gewenst zijn. Deze set is een startpunt
+        dat bij de bouw is gekozen en nog niet door Blauwhoed is vastgesteld; een beheerder past hem aan onder Beheer → Kernprofiel. Waarden die
+        Blauwhoed zelf heeft vastgesteld gaan altijd voor op AI-waarden.
+      </p>
       <ul className="gsLijst">
         {gs.regels.map((r) => (
           <li key={r.sleutel}>
@@ -463,7 +466,7 @@ function Historie({ p, db, afgeleid }: { p: Partner; db: Database; afgeleid: Ret
             </table>
           </div>
         ) : (
-          <Leeg titel="Nog geen projecthistorie" tekst="Leg engagements vast bij een project of importeer ze via CSV." />
+          <Leeg titel="Nog geen projecthistorie" tekst="Leg projectdeelnames vast bij een project of importeer ze via CSV." />
         )}
       </Kaart>
       <div className="raster raster-2">
@@ -543,10 +546,107 @@ function Historie({ p, db, afgeleid }: { p: Partner; db: Database; afgeleid: Ret
               </table>
             </div>
           ) : (
-            <p className="muted">Geen gezamenlijke projecten met andere partners.</p>
+            <p className="muted">Geen gezamenlijke projecten met andere marktpartijen.</p>
           )}
         </Kaart>
       </div>
+    </>
+  );
+}
+
+/**
+ * Feedback dec 2026 (hoge prioriteit): alle kolommen van het houtbouwoverzicht, volledig en herkenbaar. Dezelfde groepen en
+ * kolomnamen in dezelfde volgorde als de Excel; per concept één kolom; lege cellen staan er als "niet bekend". Alleen weergave
+ * van de geïmporteerde Excel-waarden: wijzigen gaat via Kenmerken of een nieuwe import, niet hier.
+ */
+function Gegevens({ p, alleenGevuld }: { p: Partner; alleenGevuld: boolean }) {
+  const rijen = excelRijen(p.brongegevens);
+  const basis = `/partners/${p.id}?tab=gegevens`;
+  if (!rijen.length) {
+    return (
+      <Kaart titel="Gegevens uit het houtbouwoverzicht">
+        <Leeg
+          titel="Niet in het houtbouwoverzicht"
+          tekst="Deze marktpartij staat niet in het houtbouwoverzicht van Blauwhoed. Gegevens die van internet zijn aangevuld staan op het tabblad Kenmerken, als voorstel tot een mens ze controleert."
+        />
+      </Kaart>
+    );
+  }
+  const meer = rijen.length > 1;
+  // Kolommen die in v0.4 vervallen zijn: uit de eigen rijen (nog niet gemigreerd) of uit de bewaarde v0.3-rijen.
+  const eerder = [...rijen, ...eerdereExcelRijen(p.brongegevens)].filter((r) => Object.keys(r.overig).length);
+  const overig = Array.from(new Set(eerder.flatMap((r) => Object.keys(r.overig))));
+  const totaal = EXCEL_GROEPEN.reduce((n, g) => n + g.kolommen.length, 0);
+  const gevuld = EXCEL_GROEPEN.flatMap((g) => g.kolommen).filter((k) => rijen.some((r) => !excelCel(k, r.cellen[k]).leeg)).length;
+  return (
+    <>
+      <Kaart
+        titel={`Gegevens uit het houtbouwoverzicht (${gevuld} van ${totaal} kolommen bekend)`}
+        acties={alleenGevuld ? <Link href={basis}>Alle kolommen tonen</Link> : <Link href={`${basis}&leeg=0`}>Alleen ingevulde kolommen</Link>}
+      >
+        <p className="muted klein-tekst">
+          Dezelfde groepen en kolommen als de Excel van Blauwhoed (indeling {EXCEL_VERSIE}){meer ? `, met één kolom per concept (${rijen.length})` : ""}. Waarden zoals
+          geïmporteerd: {Array.from(new Set(rijen.map((r) => `${r.bron}, ${datum(r.op)}`))).join("; ")}. &lsquo;Niet bekend&rsquo; betekent: leeg of &lsquo;-&rsquo; in de Excel.
+        </p>
+      </Kaart>
+      {EXCEL_GROEPEN.map((g) => {
+        const kolommen = alleenGevuld ? g.kolommen.filter((k) => rijen.some((r) => !excelCel(k, r.cellen[k]).leeg)) : g.kolommen;
+        if (!kolommen.length) return null;
+        const bekend = g.kolommen.filter((k) => rijen.some((r) => !excelCel(k, r.cellen[k]).leeg)).length;
+        return (
+          <Kaart key={g.groep} titel={`${g.groep} (${bekend}/${g.kolommen.length})`}>
+            <div className="tabelWrap">
+              <table className="tabel brondataTabel excelGegevens">
+                {meer ? (
+                  <thead>
+                    <tr>
+                      <th>Kolom</th>
+                      {rijen.map((r, i) => (
+                        <th key={i}>{r.cellen.Conceptnaam && !excelCel("Conceptnaam", r.cellen.Conceptnaam).leeg ? r.cellen.Conceptnaam : `Rij ${i + 1}`}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                ) : null}
+                <tbody>
+                  {kolommen.map((k) => (
+                    <tr key={k}>
+                      <td className="muted excelKolom">{k}</td>
+                      {rijen.map((r, i) => {
+                        const c = excelCel(k, r.cellen[k]);
+                        return (
+                          <td key={i}>
+                            {c.leeg ? <span className="leegWaarde">niet bekend</span> : /^https?:\/\//.test(c.tekst) ? <a href={c.tekst} target="_blank" rel="noreferrer">{c.tekst}</a> : c.tekst}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Kaart>
+        );
+      })}
+      {overig.length ? (
+        <Kaart titel="Uit een eerdere versie van de Excel (v0.3)">
+          <p className="muted klein-tekst">Deze kolom staat niet meer in de huidige Excel. De waarde is bewaard uit de eerdere import.</p>
+          <div className="tabelWrap">
+            <table className="tabel brondataTabel excelGegevens">
+              <tbody>
+                {overig.map((k) => (
+                  <tr key={k}>
+                    <td className="muted excelKolom">{k}</td>
+                    {eerder.map((r, i) => {
+                      const c = excelCel(k, r.overig[k]);
+                      return <td key={i}>{c.leeg ? <span className="leegWaarde">niet bekend</span> : c.tekst}</td>;
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Kaart>
+      ) : null}
     </>
   );
 }

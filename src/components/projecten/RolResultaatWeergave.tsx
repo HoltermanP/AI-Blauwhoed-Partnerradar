@@ -120,7 +120,7 @@ function DekkingBlok({ resultaat, drempel }: { resultaat: RolResultaat; drempel:
           {d.ontbrekend.map((c, i) => (
             <span key={c.sleutel}>
               {i ? ", " : ""}
-              <Link href={`/datakwaliteit?tab=ontbrekend&rol=${resultaat.rol}&veld=factor:${c.factorId}`} title={`Bij ${c.totaal - c.bekend} van ${c.totaal} kandidaten onbekend; gewicht ${c.gewicht}%. Open de lijst en verrijk deze partners.`}>
+              <Link href={`/datakwaliteit?tab=ontbrekend&rol=${resultaat.rol}&veld=factor:${c.factorId}`} title={`Bij ${c.totaal - c.bekend} van ${c.totaal} kandidaten onbekend; gewicht ${c.gewicht}%. Open de lijst en verrijk deze marktpartijen.`}>
                 {c.naam}
               </Link>{" "}
               <span className="muted">({c.totaal - c.bekend}/{c.totaal} onbekend, {c.gewicht}%)</span>
@@ -282,7 +282,7 @@ function KandidaatKaart({ k, rang, feedback, magFeedback, geselecteerd, onSelect
           </span>
           {k.semantischeScore !== null ? (
             <span>
-              <Badge kleur="mint" titel="Semantische gelijkenis met de projectomschrijving; apart van de gewogen factoren">
+              <Badge kleur="mint" titel="Semantische gelijkenis met de projectomschrijving; apart van de gewogen kenmerken">
                 semantisch {k.semantischeScore}
               </Badge>
             </span>

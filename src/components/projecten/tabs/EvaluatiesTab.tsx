@@ -15,7 +15,7 @@ export default function EvaluatiesTab({ db, projectId, engagementId, magEvaluere
 
   return (
     <>
-      <p className="muted klein-tekst">Beoordeel elke betrokken organisatie (nooit een persoon) tussentijds of na oplevering op kwaliteit, planning, budget, samenwerking en duurzaamheidsprestatie, met uw ervaring in eigen woorden. Na acceptatie door een beheerder voeden evaluaties de afgeleide factoren, de matching en de AI-chat.</p>
+      <p className="muted klein-tekst">Beoordeel elke betrokken organisatie (nooit een persoon) tussentijds of na oplevering op kwaliteit, planning, budget, samenwerking en duurzaamheidsprestatie, met uw ervaring in eigen woorden. Na acceptatie door een beheerder voeden evaluaties de afgeleide kenmerken, de matching en de AI-chat.</p>
       {naOplevering && ontbrekend.length ? (
         <Melding soort="waarschuwing">
           Project is {p.fase}; {ontbrekend.length} van {engagements.length} engagement(s) zijn nog niet geëvalueerd.
@@ -77,7 +77,7 @@ export default function EvaluatiesTab({ db, projectId, engagementId, magEvaluere
         })
       ) : (
         <Kaart>
-          <Leeg titel="Geen engagements" tekst="Leg eerst in de tab Beschrijving vast welke marktpartijen betrokken zijn." actie={<Knop href={`/projecten/${p.id}?tab=beschrijving`}>Naar beschrijving</Knop>} />
+          <Leeg titel="Geen projectdeelnames" tekst="Leg eerst in de tab Beschrijving vast welke marktpartijen betrokken zijn." actie={<Knop href={`/projecten/${p.id}?tab=beschrijving`}>Naar beschrijving</Knop>} />
         </Kaart>
       )}
     </>

@@ -31,6 +31,10 @@ export default function RegisterBeheer({ registers, certificaten, magBeheren }: 
       <p className="muted klein-tekst">
         Bij elke verrijking zoekt de applicatie in actieve registers op bedrijfsnaam of KVK-nummer. Gevonden: een voorstel in de verrijkingswachtrij; na bevestiging door een mens krijgt het certificaat het register als bron met datum (geverifieerd). Niet gevonden: het certificaat blijft <b>geclaimd</b>. Controleer het zoekpatroon voordat u een register activeert.
       </p>
+      <p className="muted klein-tekst">
+        Certificaatregisters zijn één bron naast bedrijfswebsites, de bronnen uit het houtbouwoverzicht en brancheverenigingen. Voor veel
+        marktpartijen, zoals architecten en adviseurs, zijn certificaten niet relevant; een ontbrekend certificaat zegt dan niets.
+      </p>
       <ul className="lijst">
         {registers.map((r) => (
           <li key={r.id} className="formulierActies">

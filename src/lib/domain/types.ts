@@ -8,7 +8,7 @@
  */
 export type PartnerStatus = "bekend" | "prospect" | "afgewezen" | "preferred" | "geblokkeerd" | "gearchiveerd" | "concept";
 
-/** Partnertypes. Houtbouwer en constructeur zijn eigen types met een eigen Blauwdruk-Data (demo oktober 2026, US-01). */
+/** Partnertypes. Houtbouwer en constructeur zijn eigen types met een eigen Kernprofiel (demo oktober 2026, US-01). */
 export type Rol = "architect" | "aannemer" | "houtbouwer" | "installateur" | "adviseur" | "constructeur" | "leverancier" | "ontwikkelpartner";
 
 export const ROLLEN: Rol[] = ["architect", "aannemer", "houtbouwer", "installateur", "adviseur", "constructeur", "leverancier", "ontwikkelpartner"];
@@ -23,15 +23,23 @@ export type FactorCategorie =
   | "E. Capaciteit en continuïteit"
   | "F. Samenwerking en gedrag"
   | "G. Commercieel en risico"
-  // Groepen uit het oorspronkelijke houtbouwoverzicht (Overzicht Houtbouwers v0.3.xlsx).
+  // Groepen uit het houtbouwoverzicht van Blauwhoed (Overzicht Houtbouwers v0.4.xlsx; "Duurzaamheid" was de groep in v0.3).
   | "Algemeen"
   | "Materialisatie"
   | "Ontwerp"
   | "Duurzaamheid"
+  | "Duurzaamheid - MPG & Paris Proof - A2"
+  | "Duurzaamheid - Materiaalgebruik"
+  | "Duurzaamheid - Waardebehoud"
+  | "Duurzaamheid - QCI (A1)"
+  | "Duurzaamheid - Energie"
+  | "Duurzaamheid - Overig"
   | "Productie"
   | "Kwaliteit & Garanties"
   | "Financieel"
-  | "Overig";
+  | "Overig"
+  // Kenmerken die geen kolom in de Excel hebben (afgeleid uit projecthistorie/evaluaties of samengesteld).
+  | "Aanvullend (niet in de Excel)";
 
 /**
  * Schaal van een factor. Bepaalt hoe een partnerwaarde tegen een projecteis wordt afgezet.
@@ -80,12 +88,16 @@ export type Factor = {
   afgeleid?: boolean;
   /** Vervaltermijn: een waarde ouder dan dit aantal maanden geldt automatisch als 'verouderd'. Leeg = verjaart niet. */
   vervalMaanden?: number;
+  /** De kolom in het houtbouwoverzicht (Excel) waar dit kenmerk 1-op-1 bij hoort. */
+  excelKolom?: string;
+  /** Kenmerk zonder kolom in de Excel (afgeleid of samengesteld). */
+  buitenExcel?: boolean;
   versie: number;
 };
 
 /**
  * Bron van een gegeven. De rangorde volgt art. 11.2 van de aanvullende overeenkomst (v3.1):
- * 1. Blauwdruk-Data en eigen uitgaven van Blauwhoed (o.a. woningconceptenbrochure, Conceptenboulevard);
+ * 1. Kernprofiel en eigen uitgaven van Blauwhoed (o.a. woningconceptenbrochure, Conceptenboulevard);
  * 2. aangeleverde documenten, opgave, projecthistorie en gevalideerde registraties (KVK-handelsregister, keurmerkregisters);
  * 3. indicatieve markt- en internetbronnen ("indicatief – niet gevalideerd").
  */
@@ -108,7 +120,7 @@ export const BRON_RANG: Record<Bron, 1 | 2 | 3> = {
 };
 
 export const BRON_LABEL: Record<Bron, string> = {
-  goudstandaard: "Blauwdruk-Data Blauwhoed",
+  goudstandaard: "Kernprofiel Blauwhoed",
   eigen_uitgave: "Eigen uitgave Blauwhoed",
   opgave: "Opgave (aangeleverd)",
   document: "Aangeleverd document",
@@ -718,7 +730,7 @@ export type EnrichmentVoorstel = {
   rondeId?: string;
   /** US-50: een voorstel met een hogere bronrang (of de huidige waarde) gaat voor; dit voorstel is een alternatief. */
   alternatief?: boolean;
-  /** US-49: de huidige waarde komt uit de Blauwdruk-Data/eigen uitgave van Blauwhoed; AI overschrijft die nooit. */
+  /** US-49: de huidige waarde komt uit het Kernprofiel/eigen uitgave van Blauwhoed; AI overschrijft die nooit. */
   goudstandaardGaatVoor?: boolean;
   citaat: string;
   /** US-12: naam en rang van de aangewezen bron waartoe de bron-URL behoort (rang telt mee in de betrouwbaarheid). */
@@ -894,7 +906,7 @@ export type Signaal = {
   link?: string;
 };
 
-/** US-49: Blauwdruk-Data per partnertype (rol): welke velden verplicht of gewenst zijn en de beoordelingscriteria. */
+/** US-49: Kernprofiel per partnertype (rol): welke velden verplicht of gewenst zijn en de beoordelingscriteria. */
 export type GoudstandaardVeld = {
   /** `basis:<BasisVeld>` of `factor:<factorId>`. */
   sleutel: string;
@@ -922,7 +934,7 @@ export type Database = {
   versie: number;
   /** US-22: bevestigde samenwerkingen. */
   samenwerkingen?: Samenwerking[];
-  /** US-49: Blauwdruk-Data per partnertype. */
+  /** US-49: Kernprofiel per partnertype. */
   goudstandaard: Partial<Record<Rol, GoudstandaardProfiel>>;
   factoren: Factor[];
   partners: Partner[];

@@ -5,7 +5,7 @@ import nextTs from "eslint-config-next/typescript";
 const config = [
   ...nextVitals,
   ...nextTs,
-  { ignores: [".next/**", "node_modules/**", "next-env.d.ts", "out/**"] },
+  { ignores: [".next/**", "node_modules/**", "next-env.d.ts", "out/**", "src/**/_oud-rechten-*/**"] },
   {
     rules: {
       // Logo's en merkbeelden zijn statische bestanden; next/image voegt hier niets toe.

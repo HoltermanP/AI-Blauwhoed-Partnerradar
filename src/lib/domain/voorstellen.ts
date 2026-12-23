@@ -62,8 +62,9 @@ export function veldenZonderBron(p: Partner, voorstellen: EnrichmentVoorstel[], 
 // Zoveel mogelijk kenmerken gevuld krijgen zonder dat een mens elk voorstel eerst hoeft te accepteren: een gevonden
 // waarde gaat direct in het profiel met het label 'niet geverifieerd'
 // (telt minder zwaar in de matching), mits
-// - het veld leeg is, of de huidige waarde zelf niet geverifieerd is en uit een gelijke of lagere bronrang komt;
-// - er geen conflict is met een geverifieerde waarde of de Blauwdruk-Data, en het voorstel geen alternatief is;
+// - het veld leeg is, of de huidige waarde zelf niet geverifieerd is, uit een gelijke of lagere bronrang komt en geen
+//   opgave is (Excel-import of opgave van de marktpartij wordt nooit automatisch vervangen);
+// - er geen conflict is met een geverifieerde waarde of het Kernprofiel, en het voorstel geen alternatief is;
 // - de waarde past bij de schaal van de factor.
 // Al het andere blijft een voorstel in de wachtrij.
 
@@ -80,6 +81,9 @@ export function automatischToepasbaar(p: Partner, v: EnrichmentVoorstel, factore
     const huidig = huidigeFactorwaarde(p, v, factoren);
     if (!huidig) return true;
     if (huidig.afgeleid || huidig.overschrijving) return false;
+    // Feedback dec 2026: een waarde uit het houtbouwoverzicht of een andere opgave wordt nooit automatisch vervangen, ook niet
+    // als ze verouderd is of de nieuwe bron even goed is. Een afwijking blijft een voorstel dat een mens beoordeelt.
+    if (huidig.bron === "opgave") return false;
     // US-04: een afgewezen waarde komt niet automatisch terug; een andere waarde mag het veld wel (opnieuw als voorstel) vullen.
     if (huidig.status === "afgewezen") return JSON.stringify(huidig.waarde) !== JSON.stringify(v.voorgesteld);
     const st = effectieveStatus(huidig, factor, nu);

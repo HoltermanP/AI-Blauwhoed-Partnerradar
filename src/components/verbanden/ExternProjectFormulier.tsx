@@ -51,7 +51,7 @@ export default function ExternProjectFormulier({ partners }: { partners: P[] }) 
               const d = r.data!;
               if (d.titel && !naam) setNaam(d.titel);
               d.genoemd.forEach((g) => voeg(g.id));
-              setMelding({ soort: d.melding ? "info" : "succes", tekst: d.melding ?? `${d.genoemd.length} partner(s) herkend op de pagina; controleer ze en de rollen.` });
+              setMelding({ soort: d.melding ? "info" : "succes", tekst: d.melding ?? `${d.genoemd.length} marktpartij(en) herkend op de pagina; controleer ze en de rollen.` });
             })
           }
         >

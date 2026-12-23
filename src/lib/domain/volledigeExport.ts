@@ -15,7 +15,7 @@ export function volledigeExportJson(db: Database, door: string, nu = new Date())
       gemaaktOp: nu.toISOString(),
       door,
       databaseversie: db.versie,
-      toelichting: "Bevat de volledige opgeslagen staat (alle marktpartijen inclusief concepten en gearchiveerde, velden, factoren, projecten, evaluaties, verbruik en instellingen) plus afgeleide gegevens: verbanden (signalen met bron) en herkomst per gegeven."
+      toelichting: "Bevat de volledige opgeslagen staat (alle marktpartijen inclusief concepten en gearchiveerde, velden, kenmerken, projecten, evaluaties, verbruik en instellingen) plus afgeleide gegevens: verbanden (signalen met bron) en herkomst per gegeven."
     },
     database: db,
     afgeleid: {

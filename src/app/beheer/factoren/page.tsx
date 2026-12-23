@@ -25,8 +25,8 @@ export default async function FactorenPagina() {
     <>
       <PaginaKop
         eyebrow="Beheer"
-        titel="Factoren"
-        intro="Het factorenmodel is configuratie: een nieuwe factor is een record, geen migratie. Archiveren haalt een factor uit nieuwe matchruns maar behoudt historie; samenvoegen hernoemt koppelingen en verwijdert niets."
+        titel="Kenmerken"
+        intro="Het kenmerkenmodel is configuratie: een nieuw kenmerk is een record, geen migratie. Archiveren haalt een kenmerk uit nieuwe matchruns maar behoudt historie; samenvoegen hernoemt koppelingen en verwijdert niets."
       />
       {!magBeheren ? <Melding soort="waarschuwing">Alleen-lezen: rol {gebruiker.rol} heeft geen recht &lsquo;beheer&rsquo;.</Melding> : null}
       <FactorenBeheer factoren={db.factoren} categorieen={categorieen} gebruik={gebruik} magBeheren={magBeheren} />

@@ -90,7 +90,7 @@ export function GeenMatchadvies() {
   return (
     <p className="geenMatchadvies klein-tekst">
       <span>Geen matchadvies: harde eisen (regio, capaciteit, certificaten, beschikbaarheid) zijn hier niet getoetst.</span>
-      <Link href="/#projecten" className="knop knop-secundair klein">
+      <Link href="/?weergave=projectmatching" className="knop knop-secundair klein">
         Kies een project om te matchen
       </Link>
     </p>
@@ -131,7 +131,7 @@ export default function ChatPaneel({ aiActief, metInternet, beginVraag }: { aiAc
 
   return (
     <div className="formulier">
-      {!aiActief ? <Melding soort="info">AI staat uit (geen taalmodel ingericht): vragen leveren de best passende partnerrecords op, zonder gegenereerd antwoord.</Melding> : null}
+      {!aiActief ? <Melding soort="info">AI staat uit (geen taalmodel ingericht): vragen leveren de best passende records van marktpartijen op, zonder gegenereerd antwoord.</Melding> : null}
       {fout ? <Melding soort="fout">{fout}</Melding> : null}
       {beurten.map((b, i) => (
         <div key={i} className="chatBeurt">
@@ -141,7 +141,7 @@ export default function ChatPaneel({ aiActief, metInternet, beginVraag }: { aiAc
           <div className="chatAntwoord">
             <OpgemaaktAntwoord tekst={b.antwoord} />
             <Bronnen b={b} />
-            {b.viaAI ? <p className="muted klein-tekst chatVoet">AI-antwoord (geregistreerd als AI-bewerking). Een samenvatting, geen vastgesteld gegeven: controleer het partnerdossier.</p> : null}
+            {b.viaAI ? <p className="muted klein-tekst chatVoet">AI-antwoord (geregistreerd als AI-bewerking). Een samenvatting, geen vastgesteld gegeven: controleer het profiel van de marktpartij.</p> : null}
             <GeenMatchadvies />
           </div>
         </div>

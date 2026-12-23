@@ -61,6 +61,18 @@ export default function MatchResultaten({ run, projectId, feedback, magFeedback,
           </button>
         </header>
         <p className="muted klein-tekst">Laat criteria zwaarder of lichter wegen, passend bij de selectieleidraad. De rangschikking hieronder verandert direct; harde eisen en uitsluitingen blijven gelijk.</p>
+        <details className="uitklap">
+          <summary className="muted klein-tekst">Hoe de matchscore wordt berekend</summary>
+          <ol className="klein-tekst">
+            <li><b>Eerst uitsluiten.</b> Een marktpartij valt af als ze gearchiveerd, concept, geblokkeerd of afgewezen is, als het project buiten haar werkgebied ligt, als ze in de projectperiode niet beschikbaar is, of als ze niet voldoet aan een harde eis. Elke uitsluiting krijgt een reden.</li>
+            <li><b>Per kenmerk een passing van 0 tot 100%.</b> Hoe goed past de waarde van de marktpartij bij wat het project vraagt (niveau, getal, bereik, keuze of ja/nee).</li>
+            <li><b>Zekerheid telt mee.</b> Een waarde die nog niet door een mens is gecontroleerd of verouderd is, telt voor de helft; de passing schuift dan richting neutraal.</li>
+            <li><b>Gewichten.</b> De passingen worden gewogen met de gewichten hierboven. Ontbreekt een kenmerk bij een marktpartij, dan telt het niet mee en gaat het gewicht naar de rest.</li>
+            <li><b>Weinig gegevens: bijgesteld.</b> Is van een marktpartij maar een klein deel bekend, dan wordt de score deels naar het midden getrokken. Zo wint een partij met één goed cijfer niet van een partij waarvan veel bekend is.</li>
+            <li><b>Inhoudelijke gelijkenis.</b> Een deel van de score (instelbaar, standaard 15 tot 20%) komt uit de vergelijking van de projectomschrijving met het profiel van de marktpartij.</li>
+          </ol>
+          <p className="muted klein-tekst">AI rekent niet mee aan de score; AI schrijft alleen de toelichting. De standaardgewichten stelt de beheerder in (Beheer → Gewichten); hier pas je ze aan voor deze match.</p>
+        </details>
         {melding ? <Melding soort={melding.soort}>{melding.tekst}</Melding> : null}
         {open ? (
           <>

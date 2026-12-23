@@ -87,14 +87,14 @@ export function beoordeelRelevantie(url: string, tekst: string, rollen: Rol[]): 
   if (BOT_CONTROLE.test(t) || t.replace(/\s+/g, "").length < 120)
     return { relevant: false, score: 0, reden: "De pagina kon niet worden gelezen (beveiligings- of botcontrole, of (vrijwel) leeg), geen bruikbaar bedrijfsprofiel.", soort: "uitgesloten domein" };
   const overheid = new Set((t.match(OVERHEID_SIGNALEN) ?? []).map((w) => w.toLowerCase()));
-  if (overheid.size >= 2) return { relevant: false, score: 0, reden: `Lijkt een gemeente of andere overheid (${Array.from(overheid).slice(0, 3).join(", ")}), geen bouwpartner.`, soort: "uitgesloten domein" };
+  if (overheid.size >= 2) return { relevant: false, score: 0, reden: `Lijkt een gemeente of andere overheid (${Array.from(overheid).slice(0, 3).join(", ")}), geen marktpartij.`, soort: "uitgesloten domein" };
   const portaal = treffers(PORTAAL_SIGNALEN, t);
   const sector = treffers(SECTOR_SIGNALEN, t);
   const perRol = rollen.map((r) => ({ r, n: ROL_SIGNALEN[r].filter((x) => x.test(t)).length }));
   const besteRol = perRol.sort((a, b) => b.n - a.n)[0];
   const rolTreffers = besteRol?.n ?? 0;
   // Ook een ontwikkelaar of aannemer toont eigen woningen te koop; pas bij veel portaalsignalen en weinig bouwsignalen is het een portaal.
-  if (portaal.length >= 3 && rolTreffers + sector.length < 4) return { relevant: false, score: 5, reden: `Lijkt een woningportaal of makelaar (${portaal.join(", ")}), geen bouwpartner.`, soort: "woningportaal of makelaar" };
+  if (portaal.length >= 3 && rolTreffers + sector.length < 4) return { relevant: false, score: 5, reden: `Lijkt een woningportaal of makelaar (${portaal.join(", ")}), geen marktpartij.`, soort: "woningportaal of makelaar" };
   if (!sector.length && rolTreffers < 2) return { relevant: false, score: 10, reden: "Geen aanwijzingen voor een bedrijf in de woningbouw (geen projecten, opdrachtgevers of bouwtermen op de site).", soort: "geen bouwbedrijf" };
   if (!rolTreffers) return { relevant: false, score: 20, reden: `Bouwgerelateerd, maar geen aanwijzing voor de gevraagde rol (${rollen.join(", ")}).`, soort: "andere rol" };
   const score = Math.min(100, 25 + rolTreffers * 15 + sector.length * 8 - portaal.length * 5);

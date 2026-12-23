@@ -59,7 +59,7 @@ export async function slaVerrijkingsschemaOp(invoer: Pick<VerrijkingsSchema, "fr
     const wekelijks = invoer.frequentie === "wekelijks" || invoer.frequentie === "tweewekelijks";
     const dag = Math.round(Number(invoer.dag));
     if (wekelijks ? dag < 1 || dag > 7 : dag < 1 || dag > 28) throw new Error(wekelijks ? "Kies een weekdag." : "Kies een dag van de maand tussen 1 en 28.");
-    if (invoer.omvang === "partnertype" && !invoer.rollen.length) throw new Error("Kies minstens één partnertype.");
+    if (invoer.omvang === "partnertype" && !invoer.rollen.length) throw new Error("Kies minstens één type marktpartij.");
     const rollen = invoer.rollen.filter((r) => ROLLEN.includes(r));
     const volgende = await muteer(g, { entiteit: "instellingen", entiteitId: "verrijkingsschema", actie: "verrijkingsschema gewijzigd", details: `${invoer.frequentie}, dag ${dag}, ${invoer.tijd}, omvang ${invoer.omvang}` }, (db) => {
       const oud = schemaVan(db);

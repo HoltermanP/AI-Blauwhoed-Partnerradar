@@ -65,7 +65,7 @@ export default function PartnersTab({ db, projectId, runId, magFeedback }: { db:
   return (
     <>
       <Kaart
-        titel={`Geschikte partners: ${run.naam}`}
+        titel={`Geschikte marktpartijen: ${run.naam}`}
         acties={
           <>
             <Knop href={`/api/export/match/${run.id}`} variant="secundair" klein>

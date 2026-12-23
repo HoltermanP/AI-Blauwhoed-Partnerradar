@@ -105,7 +105,7 @@ export default function TeamTab({ db, projectId, runId }: { db: Database; projec
             </div>
           </Kaart>
           <Kaart titel={`Bewezen teams: eerder samen aan vergelijkbare projecten (${bewezen.length})`}>
-            <p className="muted klein-tekst">Naast losse partners: complete teams (architect, adviseur, installatieadviseur, constructeur) die eerder samenwerkten. Teamscore = matchscore van de leden in deze run, aantal gedeelde projecten (gewicht volgens de standaardweging voor samenwerking) en vergelijkbaarheid van die projecten met dit project (25%). Een voorstel, geen advies om te contracteren.</p>
+            <p className="muted klein-tekst">Naast losse marktpartijen: complete teams (architect, adviseur, installatieadviseur, constructeur) die eerder samenwerkten. Teamscore = matchscore van de leden in deze run, aantal gedeelde projecten (gewicht volgens de standaardweging voor samenwerking) en vergelijkbaarheid van die projecten met dit project (25%). Een voorstel, geen advies om te contracteren.</p>
             {bewezen.length ? (
               <div className="raster raster-2">
                 {bewezen.map((t) => (
@@ -146,7 +146,7 @@ export default function TeamTab({ db, projectId, runId }: { db: Database; projec
         </>
       ) : (
         <Kaart>
-          <Leeg titel="Nog geen matchrun" tekst="Zoek eerst geschikte marktpartijen (tab Partners); het teamvoorstel wordt uit die ranglijsten samengesteld." actie={<Knop href={`/projecten/${p.id}?tab=marktpartijen`}>Naar marktpartijen</Knop>} />
+          <Leeg titel="Nog geen matchrun" tekst="Zoek eerst geschikte marktpartijen (tab Marktpartijen); het teamvoorstel wordt uit die ranglijsten samengesteld." actie={<Knop href={`/projecten/${p.id}?tab=marktpartijen`}>Naar marktpartijen</Knop>} />
         </Kaart>
       )}
     </>

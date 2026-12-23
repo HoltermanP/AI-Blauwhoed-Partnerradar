@@ -16,7 +16,7 @@ export async function GET(request: Request) {
   const formaat = new URL(request.url).searchParams.get("formaat") === "csv" ? "csv" : "json";
   const db = await getDb();
   const stempel = new Date().toISOString().slice(0, 10);
-  await muteer(g, { entiteit: "export", entiteitId: "volledig", actie: `volledige data-export gedownload (${formaat})`, details: `${db.partners.length} partners, ${db.projecten.length} projecten, ${db.evaluaties.length} evaluaties` }, () => undefined);
+  await muteer(g, { entiteit: "export", entiteitId: "volledig", actie: `volledige data-export gedownload (${formaat})`, details: `${db.partners.length} marktpartijen, ${db.projecten.length} projecten, ${db.evaluaties.length} evaluaties` }, () => undefined);
   if (formaat === "json") {
     return new NextResponse(JSON.stringify(volledigeExportJson(db, g.naam), null, 2), { headers: { "content-type": "application/json; charset=utf-8", "content-disposition": `attachment; filename="Marktradar-volledig-${stempel}.json"` } });
   }

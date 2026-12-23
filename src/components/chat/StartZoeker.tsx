@@ -95,7 +95,7 @@ export default function StartZoeker({
         </div>
       </section>
 
-      {metInternet ? <Disclaimer>Informatie van internet is indicatief en niet gevalideerd; ze wordt apart getoond met bron en nooit in het partnerbestand overgenomen.</Disclaimer> : null}
+      {metInternet ? <Disclaimer>Informatie van internet is indicatief en niet gevalideerd; ze wordt apart getoond met bron en nooit in het bestand van marktpartijen overgenomen.</Disclaimer> : null}
 
       {gesprek ? (
         <div className="zoekUitkomst">

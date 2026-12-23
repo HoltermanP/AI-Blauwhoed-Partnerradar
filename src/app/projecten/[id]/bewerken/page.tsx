@@ -20,7 +20,7 @@ export default async function ProjectBewerkenPagina({ params }: { params: Promis
 
   return (
     <>
-      <PaginaKop eyebrow="Projecten" titel={`Bewerken: ${p.naam}`} />
+      <PaginaKop eyebrow="Projectmatching" titel={`Bewerken: ${p.naam}`} />
       {!magBewerken ? (
         <Kaart>
           <Melding soort="waarschuwing">U heeft geen recht &apos;bewerken&apos;.</Melding>

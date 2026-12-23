@@ -169,7 +169,7 @@ async function maakStartDatabase(): Promise<Database> {
   const u = voegPartnersToe(db, partners, locaties, bron.sourceFile, seedId);
   const a = laadAanvulling(db, locaties, seedId);
   geocodeerOpAchtergrond(db, plaatsen.filter((pl) => !locaties.get(pl)));
-  db.audit.unshift({ id: seedId("audit"), op: new Date().toISOString(), door: "systeem", gebruikersrol: "beheerder", entiteit: "partner", entiteitId: "import", actie: "houtbouwersoverzicht en aanvulling geladen bij eerste start", details: `${u.nieuw} organisaties uit ${bron.sourceFile}; aanvulling: ${a.partnersNieuw} partners, ${a.projectenNieuw} projecten, ${a.websitesAangevuld} websites` });
+  db.audit.unshift({ id: seedId("audit"), op: new Date().toISOString(), door: "systeem", gebruikersrol: "beheerder", entiteit: "partner", entiteitId: "import", actie: "houtbouwersoverzicht en aanvulling geladen bij eerste start", details: `${u.nieuw} organisaties uit ${bron.sourceFile}; aanvulling: ${a.partnersNieuw} marktpartijen, ${a.projectenNieuw} projecten, ${a.websitesAangevuld} websites` });
   // Direct wegschrijven (niet met vertraging): in een serverless-functie bestaat de timer na het antwoord mogelijk niet meer.
   await schrijfNaarNeon(db);
   return db;

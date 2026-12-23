@@ -56,11 +56,11 @@ export default async function DatakwaliteitPagina({ searchParams }: { searchPara
     <>
       <PaginaKop
         eyebrow="Datakwaliteit"
-        titel="Datakwaliteit per partnertype"
-        intro="Hoeveel van de verplichte velden per partnertype gevuld zijn, welke waarden ontbreken, verouderd of te weinig betrouwbaar zijn, en waar verrijken het meest oplevert. Welke velden verplicht zijn, stelt de beheerder per type in bij de Blauwdruk-Data."
+        titel="Datakwaliteit per type marktpartij"
+        intro="Hoeveel van de verplichte velden per type marktpartij gevuld zijn, welke waarden ontbreken, verouderd of te weinig betrouwbaar zijn, en waar verrijken het meest oplevert. Welke velden verplicht zijn, stelt de beheerder per type in bij het Kernprofiel."
         acties={
           <>
-            <Link href="/beheer/blauwdruk-data" className="knop knop-secundair">Blauwdruk-Data per type</Link>
+            <Link href="/beheer/blauwdruk-data" className="knop knop-secundair">Kernprofiel per type</Link>
             <Link href="/verrijking" className="knop knop-secundair">Verrijking</Link>
           </>
         }
@@ -82,7 +82,7 @@ export default async function DatakwaliteitPagina({ searchParams }: { searchPara
 
       {tab === "vulling" ? (
         <div className="raster raster-zij">
-          <Kaart titel="Vullingsgraad verplichte velden per partnertype">
+          <Kaart titel="Vullingsgraad verplichte velden per type marktpartij">
             {vulling.length ? (
               <div className="tabelWrap">
                 <table className="tabel">
@@ -122,7 +122,7 @@ export default async function DatakwaliteitPagina({ searchParams }: { searchPara
             ) : (
               <Leeg titel="Nog geen marktpartijen" />
             )}
-            <p className="muted klein-tekst">Vullingsgraad = gevulde verplichte velden gedeeld door (partners × verplichte velden) van dat type. Een afgewezen waarde telt als leeg. Klik op een type voor de stand per veld.</p>
+            <p className="muted klein-tekst">Vullingsgraad = gevulde verplichte velden gedeeld door (marktpartijen × verplichte velden) van dat type. Een afgewezen waarde telt als leeg. Klik op een type voor de stand per veld.</p>
           </Kaart>
           <Kaart titel={gekozenVulling ? `Per veld: ${ROL_LABEL[gekozenVulling.rol].toLowerCase()} (${gekozenVulling.partners})` : "Per veld"}>
             {gekozenVulling ? (
@@ -153,7 +153,7 @@ export default async function DatakwaliteitPagina({ searchParams }: { searchPara
                 </table>
               </div>
             ) : (
-              <p className="muted">Kies links een partnertype.</p>
+              <p className="muted">Kies links een type marktpartij.</p>
             )}
           </Kaart>
         </div>
@@ -312,14 +312,14 @@ function Ontbrekend({ db, rol, veld, magBewerken }: { db: Awaited<ReturnType<typ
   if (!rol || !veld) {
     return (
       <Kaart titel="Ontbrekende waarden">
-        <Melding soort="info">Kies op het tabblad Vullingsgraad een partnertype en klik bij een veld op het aantal marktpartijen, of open deze lijst vanuit de dekking van een matchrun.</Melding>
+        <Melding soort="info">Kies op het tabblad Vullingsgraad een type marktpartij en klik bij een veld op het aantal marktpartijen, of open deze lijst vanuit de dekking van een matchrun.</Melding>
       </Kaart>
     );
   }
   const verplicht = goudstandaardVoor(db, rol).velden.find((v) => v.sleutel === veld)?.niveau;
   const zonder = db.partners.filter((p) => zichtbaar(p) && p.rollen.includes(rol) && !veldGevuld(p, veld)).sort((a, b) => a.naam.localeCompare(b.naam, "nl"));
   return (
-    <Kaart titel={`${ROL_LABEL[rol]}s zonder ${veldnaam(veld, db.factoren).toLowerCase()} (${zonder.length})`} acties={verplicht ? <Badge kleur={verplicht === "verplicht" ? "blauw" : "grijs"}>{verplicht} in de Blauwdruk-Data</Badge> : <Badge>matchcriterium</Badge>}>
+    <Kaart titel={`${ROL_LABEL[rol]}s zonder ${veldnaam(veld, db.factoren).toLowerCase()} (${zonder.length})`} acties={verplicht ? <Badge kleur={verplicht === "verplicht" ? "blauw" : "grijs"}>{verplicht} in de Kernprofiel</Badge> : <Badge>matchcriterium</Badge>}>
       <GerichteVerrijking ids={zonder.slice(0, 200).map((p) => p.id)} magBewerken={magBewerken} externeBronnen={db.instellingen.externeBronnenToegestaan} />
       {zonder.length ? (
         <div className="tabelWrap">

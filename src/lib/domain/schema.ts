@@ -13,7 +13,7 @@ export const FREQUENTIE_LABEL: Record<VerrijkingsSchema["frequentie"], string> =
 
 export const OMVANG_LABEL: Record<VerrijkingsSchema["omvang"], string> = {
   alles: "Hele bestand",
-  partnertype: "Per partnertype",
+  partnertype: "Per type marktpartij",
   niet_verrijkt_sinds: "Alleen marktpartijen die langer dan X maanden niet verrijkt zijn",
   gewijzigde_website: "Alleen marktpartijen met een gewijzigde website"
 };

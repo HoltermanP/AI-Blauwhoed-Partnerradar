@@ -1,6 +1,6 @@
-// Hoofdpagina: marktpartijen en projecten op één plek. Bovenaan zoeken met de chatbot of direct op zoekterm; daaronder
-// links de projecten en rechts de marktpartijen met filters. Een klik op een project toont rechts de geschikte
-// marktpartijen voor dat project (de matching). Kerncijfers en signalen staan op het dashboard.
+// Hoofdpagina. Bovenaan zoeken met de chatbot of direct op zoekterm. Standaard daaronder de marktpartijen met filters.
+// Met ?weergave=projectmatching (of een gekozen project) links de projecten en rechts de geschikte marktpartijen voor
+// het gekozen project (Projectmatching).
 import { heeftRecht, huidigeGebruiker } from "@/lib/auth";
 import { aiAan } from "@/lib/aiplatform";
 import { getDb } from "@/lib/store";

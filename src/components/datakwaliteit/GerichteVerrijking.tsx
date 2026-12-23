@@ -25,12 +25,12 @@ export default function GerichteVerrijking({ ids, magBewerken, externeBronnen }:
               const r = await startGerichteRonde(ids);
               if (!r.ok) return setMelding({ soort: "fout", tekst: r.fout });
               const d = r.data!;
-              setMelding({ soort: "succes", tekst: `${d.partners} partner(s) verrijkt, ${d.nieuw} nieuwe voorstellen${d.nogTeGaan ? `; nog ${d.nogTeGaan} te gaan (hervat de ronde op de verrijkingspagina)` : ""}.` });
+              setMelding({ soort: "succes", tekst: `${d.partners} marktpartij(en) verrijkt, ${d.nieuw} nieuwe voorstellen${d.nogTeGaan ? `; nog ${d.nogTeGaan} te gaan (hervat de ronde op de verrijkingspagina)` : ""}.` });
               router.refresh();
             })
           }
         >
-          {bezig ? "Verrijken…" : `Verrijk deze ${ids.length} partner(s)`}
+          {bezig ? "Verrijken…" : `Verrijk deze ${ids.length} marktpartij(en)`}
         </button>
         <span className="muted klein-tekst">{externeBronnen ? "Leest website, registers en geconfigureerde bronnen; elke marktpartij telt als één AI-bewerking. Per keer maximaal 20, daarna hervatten." : "Externe bronnen staan uit: alleen profieltekst en documenten worden gelezen."}</span>
       </div>

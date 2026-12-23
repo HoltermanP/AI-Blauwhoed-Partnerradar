@@ -5,7 +5,7 @@ import { totaalscore } from "./tevredenheid";
 import { basisveldVerificatie, VERIFICATIE_LABEL, verificatieVan } from "./verificatie";
 import { onderbouwKandidaat } from "./onderbouwing";
 import { STATUS_LABEL } from "../format";
-import houtbouwers from "@/data/houtbouwers-seed.json";
+import { EXCEL_GROEPEN, EXCEL_KOLOMMEN, excelCel, excelRijen } from "./excelkolommen";
 import type { Database, MatchRun } from "./types";
 
 function cel(v: unknown): string {
@@ -78,14 +78,14 @@ export function waardenRijen(db: Database, partners = exportPartners(db)) {
   return partners.flatMap((p) => [
     ...BASISVELDEN_LIJST.filter((v) => basisveldWaarde(p, v)).map((v) => {
       const h = p.veldHerkomst?.[v];
-      return { Partner: p.naam, KVK: p.kvk, Soort: "basisveld", Veld: BASISVELD_LABEL[v], Waarde: basisveldWaarde(p, v), Bron: h ? bronTekst(h.bron) : "onbekend", Bronrang: h ? bronRang(h.bron) : "", "Bron (detail)": h?.bronDetail ?? "", Status: h?.status ?? "onbekend", Verificatie: VERIFICATIE_LABEL[basisveldVerificatie(h)], Onderbouwing: "", Betrouwbaarheid: h ? betrouwbaarheidNiveau(h.betrouwbaarheid) : "", "Vastgesteld op": h?.vastgesteldOp ?? "", "Gevalideerd door": h?.gevalideerdDoor ?? "", "Gevalideerd op": h?.gevalideerdOp ?? "" };
+      return { Marktpartij: p.naam, KVK: p.kvk, Soort: "basisveld", Veld: BASISVELD_LABEL[v], Waarde: basisveldWaarde(p, v), Bron: h ? bronTekst(h.bron) : "onbekend", Bronrang: h ? bronRang(h.bron) : "", "Bron (detail)": h?.bronDetail ?? "", Status: h?.status ?? "onbekend", Verificatie: VERIFICATIE_LABEL[basisveldVerificatie(h)], Onderbouwing: "", Betrouwbaarheid: h ? betrouwbaarheidNiveau(h.betrouwbaarheid) : "", "Vastgesteld op": h?.vastgesteldOp ?? "", "Gevalideerd door": h?.gevalideerdDoor ?? "", "Gevalideerd op": h?.gevalideerdOp ?? "" };
     }),
     ...p.factoren.map((pf) => {
       const f = fmap.get(pf.factorId);
       const veld = f ? (pf.optieId ? `${f.naam}: ${f.opties?.find((o) => o.id === pf.optieId)?.label ?? pf.optieId}` : f.naam) : pf.factorId;
-      return { Partner: p.naam, KVK: p.kvk, Soort: "factor", Veld: veld, Waarde: Array.isArray(pf.waarde) ? pf.waarde.join(", ") : typeof pf.waarde === "object" ? `${pf.waarde.min}–${pf.waarde.max}` : String(pf.waarde), Bron: bronTekst(pf.bron), Bronrang: bronRang(pf.bron), "Bron (detail)": pf.bewijs?.label ?? "", Status: effectieveStatus(pf, f) ?? "berekend", Verificatie: VERIFICATIE_LABEL[verificatieVan(pf, f)], Onderbouwing: pf.onderbouwing ?? "", Betrouwbaarheid: betrouwbaarheidNiveau(pf.betrouwbaarheid), "Vastgesteld op": pf.peildatum, "Gevalideerd door": pf.gevalideerdDoor ?? "", "Gevalideerd op": pf.gevalideerdOp ?? "" };
+      return { Marktpartij: p.naam, KVK: p.kvk, Soort: "kenmerk", Veld: veld, Waarde: Array.isArray(pf.waarde) ? pf.waarde.join(", ") : typeof pf.waarde === "object" ? `${pf.waarde.min}–${pf.waarde.max}` : String(pf.waarde), Bron: bronTekst(pf.bron), Bronrang: bronRang(pf.bron), "Bron (detail)": pf.bewijs?.label ?? "", Status: effectieveStatus(pf, f) ?? "berekend", Verificatie: VERIFICATIE_LABEL[verificatieVan(pf, f)], Onderbouwing: pf.onderbouwing ?? "", Betrouwbaarheid: betrouwbaarheidNiveau(pf.betrouwbaarheid), "Vastgesteld op": pf.peildatum, "Gevalideerd door": pf.gevalideerdDoor ?? "", "Gevalideerd op": pf.gevalideerdOp ?? "" };
     }),
-    ...Object.entries(p.geenBron ?? {}).map(([k, m]) => ({ Partner: p.naam, KVK: p.kvk, Soort: "geen betrouwbare bron", Veld: geenBronVeldnaam(k, db.factoren), Waarde: "", Bron: `doorzocht: ${m.doorzocht.join(", ")}`, Bronrang: "", "Bron (detail)": "", Status: "geen betrouwbare bron", Verificatie: "", Betrouwbaarheid: "", "Vastgesteld op": m.op, "Gevalideerd door": "", "Gevalideerd op": "" }))
+    ...Object.entries(p.geenBron ?? {}).map(([k, m]) => ({ Marktpartij: p.naam, KVK: p.kvk, Soort: "geen betrouwbare bron", Veld: geenBronVeldnaam(k, db.factoren), Waarde: "", Bron: `doorzocht: ${m.doorzocht.join(", ")}`, Bronrang: "", "Bron (detail)": "", Status: "geen betrouwbare bron", Verificatie: "", Betrouwbaarheid: "", "Vastgesteld op": m.op, "Gevalideerd door": "", "Gevalideerd op": "" }))
   ]);
 }
 
@@ -103,7 +103,7 @@ export function historieRijen(db: Database) {
       const gem = ev.length ? Math.round((ev.reduce((s, x) => s + totaalscore(x), 0) / ev.length) * 10) / 10 : "";
       return {
         Projectnummer: proj?.projectnummer ?? "",
-        Partner: p?.naam ?? e.partnerId,
+        Marktpartij: p?.naam ?? e.partnerId,
         Project: proj?.naam ?? e.projectId,
         Rol: e.rol,
         Van: e.periode.van,
@@ -133,7 +133,7 @@ export function matchRijen(run: MatchRun, db: Database) {
       Rol: r.rol,
       Groep: groep,
       Rang: rang,
-      Partner: k.partnerNaam,
+      Marktpartij: k.partnerNaam,
       Status: k.status,
       Score: k.score,
       "Gewogen score": k.gewogenScore,
@@ -147,61 +147,39 @@ export function matchRijen(run: MatchRun, db: Database) {
   );
   const criteria = run.resultaat.flatMap((r) =>
     [...r.kandidaten, ...r.prospects].flatMap((k) =>
-      k.criteria.map((c) => ({ Rol: r.rol, Partner: k.partnerNaam, Criterium: c.factorNaam, Gevraagd: JSON.stringify(c.gevraagd), Waarde: c.waarde === undefined ? "" : JSON.stringify(c.waarde), Fit: c.fit ?? "", Bron: c.bron ? bronTekst(c.bron) : "", Betrouwbaarheid: c.betrouwbaarheid !== undefined ? betrouwbaarheidNiveau(c.betrouwbaarheid) : "", Verificatie: c.verificatie ? VERIFICATIE_LABEL[c.verificatie] : "", "Gewicht (%)": c.gewicht, "Effectief gewicht (%)": c.effectiefGewicht, Bijdrage: c.bijdrage, Toelichting: c.toelichting }))
+      k.criteria.map((c) => ({ Rol: r.rol, Marktpartij: k.partnerNaam, Criterium: c.factorNaam, Gevraagd: JSON.stringify(c.gevraagd), Waarde: c.waarde === undefined ? "" : JSON.stringify(c.waarde), Fit: c.fit ?? "", Bron: c.bron ? bronTekst(c.bron) : "", Betrouwbaarheid: c.betrouwbaarheid !== undefined ? betrouwbaarheidNiveau(c.betrouwbaarheid) : "", Verificatie: c.verificatie ? VERIFICATIE_LABEL[c.verificatie] : "", "Gewicht (%)": c.gewicht, "Effectief gewicht (%)": c.effectiefGewicht, Bijdrage: c.bijdrage, Toelichting: c.toelichting }))
     )
   );
-  const uitsluitingen = run.resultaat.flatMap((r) => r.uitsluitingen.map((u) => ({ Rol: r.rol, Partner: u.partnerNaam, Soort: u.soort, Reden: u.reden })));
+  const uitsluitingen = run.resultaat.flatMap((r) => r.uitsluitingen.map((u) => ({ Rol: r.rol, Marktpartij: u.partnerNaam, Soort: u.soort, Reden: u.reden })));
   return { kandidaten, criteria, uitsluitingen, toelichting: [{ Toelichting: MATCH_DISCLAIMER, Gestart: run.gestartOp, Door: run.door }] };
 }
 
-/** Kolommen van het oorspronkelijke houtbouwoverzicht, in de volgorde en met de groepen van de Excel. */
-const HOUTBOUW_KOLOMMEN: Array<{ label: string; groep: string }> = (() => {
-  const gezien = new Set<string>();
-  const uit: Array<{ label: string; groep: string }> = [];
-  (houtbouwers as { headers: Array<{ label: string; group: string }> }).headers.forEach((h) => {
-    if (gezien.has(h.label)) return;
-    gezien.add(h.label);
-    uit.push({ label: h.label, groep: h.group });
-  });
-  return uit;
-})();
-
-const sleutel = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
-
 /**
- * Tabel in de vorm van het oorspronkelijke houtbouwoverzicht: dezelfde kolommen in dezelfde volgorde en groepen, één rij per
- * concept (zoals in de Excel). De cellen komen uit de bewaarde importrijen van de marktpartij. Marktpartijen zonder rij uit
- * het overzicht doen alleen mee met `metOverige` en krijgen dan één rij met alleen naam, plaats en website. Gebruikt voor de tabel in de app en de Excel-export.
+ * Tabel in de vorm van het houtbouwoverzicht van Blauwhoed: dezelfde kolommen in dezelfde volgorde en groepen als de Excel
+ * (indeling v0.4, zie excelkolommen.ts), één rij per concept. De cellen komen uit de bewaarde importrijen van de marktpartij;
+ * een streepje of lege cel blijft leeg. Marktpartijen zonder rij uit het overzicht doen alleen mee met `metOverige` en krijgen
+ * dan één rij met alleen naam, plaats en website. Gebruikt voor de tabel in de app en de Excel-export.
  */
 export function houtbouwTabel(db: Database, metGearchiveerd = false, metOverige = false) {
-  const kolommen = HOUTBOUW_KOLOMMEN.map((k) => k.label);
-  const opSleutel = new Map(kolommen.map((k) => [sleutel(k), k]));
+  const kolommen = EXCEL_KOLOMMEN;
   const rijen: Array<{ partnerId: string; cellen: Record<string, string> }> = [];
   exportPartners(db, metGearchiveerd).forEach((p) => {
-    const bronrijen = (p.brongegevens ?? [])
-      .map((b) => {
-        const cellen: Record<string, string> = {};
-        Object.entries(b.velden).forEach(([k, v]) => {
-          const kolom = opSleutel.get(sleutel(k));
-          if (kolom && cellen[kolom] === undefined) cellen[kolom] = String(v);
-        });
-        return cellen;
-      })
-      .filter((c) => c.Organisatie !== undefined || Object.keys(c).length >= 3);
+    const bronrijen = excelRijen(p.brongegevens);
     if (!bronrijen.length) {
       if (metOverige) rijen.push({ partnerId: p.id, cellen: { Organisatie: p.naam, Plaats: p.vestigingsplaats, "Bron 1 - Website": p.website ?? "" } });
       return;
     }
-    bronrijen.forEach((c) => rijen.push({ partnerId: p.id, cellen: { ...c, Organisatie: c.Organisatie ?? p.naam } }));
+    bronrijen.forEach((r) => {
+      const cellen: Record<string, string> = {};
+      kolommen.forEach((k) => {
+        if (r.cellen[k] !== undefined && !excelCel(k, r.cellen[k]).leeg) cellen[k] = r.cellen[k];
+      });
+      rijen.push({ partnerId: p.id, cellen: { ...cellen, Organisatie: r.cellen.Organisatie?.trim() || p.naam } });
+    });
   });
   rijen.sort((a, b) => (a.cellen.Organisatie ?? "").localeCompare(b.cellen.Organisatie ?? "", "nl") || (a.cellen.Conceptnaam ?? "").localeCompare(b.cellen.Conceptnaam ?? "", "nl"));
   // Groepskop: de groepsnaam staat boven de eerste kolom van elke groep (zoals in de Excel).
-  const groepen: Array<{ naam: string; aantal: number }> = [];
-  HOUTBOUW_KOLOMMEN.forEach((k) => {
-    const laatste = groepen[groepen.length - 1];
-    if (laatste && laatste.naam === k.groep) laatste.aantal++;
-    else groepen.push({ naam: k.groep, aantal: 1 });
-  });
-  const groepRij = HOUTBOUW_KOLOMMEN.map((k, i) => (i === 0 || HOUTBOUW_KOLOMMEN[i - 1].groep !== k.groep ? k.groep : ""));
+  const groepen = EXCEL_GROEPEN.map((g) => ({ naam: g.groep, aantal: g.kolommen.length }));
+  const groepRij = EXCEL_GROEPEN.flatMap((g) => g.kolommen.map((_, i) => (i === 0 ? g.groep : "")));
   return { kolommen, groepen, groepRij, rijen };
 }

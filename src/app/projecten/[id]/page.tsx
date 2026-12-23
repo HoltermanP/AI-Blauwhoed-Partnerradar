@@ -261,7 +261,7 @@ export default async function ProjectPagina({ params, searchParams }: { params: 
           ) : (
             <p className="muted">Nog geen marktpartijen vastgelegd voor dit project.</p>
           )}
-          <div style={{ marginTop: 12 }}>{magBewerken ? <EngagementFormulier projectId={p.id} partners={partners} bouwsystemen={bouwsystemen} /> : <span className="muted klein-tekst">Engagements toevoegen vereist recht &apos;bewerken&apos;.</span>}</div>
+          <div style={{ marginTop: 12 }}>{magBewerken ? <EngagementFormulier projectId={p.id} partners={partners} bouwsystemen={bouwsystemen} /> : <span className="muted klein-tekst">Projectdeelnames toevoegen vereist recht &apos;bewerken&apos;.</span>}</div>
         </Kaart>
       </div>
       ) : null}

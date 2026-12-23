@@ -107,7 +107,7 @@ export default async function VerbandenPagina({ searchParams }: { searchParams: 
       <Kaart>
         <Disclaimer>{VERBAND_DISCLAIMER}</Disclaimer>
         {verbanden.length === 0 ? (
-          <Leeg titel="Geen verbanden gevonden" tekst="Leg projecthistorie vast of verrijk partners; verbanden worden daaruit afgeleid." />
+          <Leeg titel="Geen verbanden gevonden" tekst="Leg projecthistorie vast of verrijk marktpartijen; verbanden worden daaruit afgeleid." />
         ) : (
           <div className="tabelWrap">
             <table className="tabel">

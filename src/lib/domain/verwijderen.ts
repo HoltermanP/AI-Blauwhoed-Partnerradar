@@ -4,7 +4,7 @@
 import { inhoudsHash } from "./enrichment";
 import type { Database, Partner } from "./types";
 
-export const VERWIJDERD = "[verwijderde partner]";
+export const VERWIJDERD = "[verwijderde marktpartij]";
 
 /** Partner-ID's zijn naam-gebaseerd (p-giesbers-wijchen); in de auditlog blijft alleen een pseudoniem over. */
 export function pseudoniem(partnerId: string) {

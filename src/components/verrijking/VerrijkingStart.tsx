@@ -13,7 +13,7 @@ const OMVANGEN: Array<{ id: VerrijkingsSchema["omvang"]; label: string }> = [
   { id: "alles", label: "Hele bestand" },
   { id: "gewijzigde_website", label: "Alleen gewijzigde websites" },
   { id: "niet_verrijkt_sinds", label: "Langer dan X maanden niet verrijkt (zie schema)" },
-  { id: "partnertype", label: "Partnertypen uit het schema" }
+  { id: "partnertype", label: "Typen marktpartij uit het schema" }
 ];
 
 
@@ -34,7 +34,7 @@ export default function VerrijkingStart({ partners, magBewerken, externeBronnen,
       const r = id ? await startVerrijking(id, t) : await startRonde(omvang);
       if (!r.ok) return setFout(r.fout);
       const u = r.data!;
-      setSucces(`${u.partners} partner(s) geraadpleegd (${u.overgeslagen} ongewijzigd overgeslagen), ${u.voorstellen} voorstel(len) gevonden waarvan ${u.nieuw} nieuw in de wachtrij${u.websitesGevonden ? `; ${u.websitesGevonden} website(s) gevonden` : ""}${u.nogTeGaan ? `. Nog ${u.nogTeGaan} partner(s) te gaan in deze ronde — klik opnieuw om te hervatten.` : ". Ronde afgerond; bekijk het verschillenoverzicht hieronder."}`);
+      setSucces(`${u.partners} marktpartij(en) geraadpleegd (${u.overgeslagen} ongewijzigd overgeslagen), ${u.voorstellen} voorstel(len) gevonden waarvan ${u.nieuw} nieuw in de wachtrij${u.websitesGevonden ? `; ${u.websitesGevonden} website(s) gevonden` : ""}${u.nogTeGaan ? `. Nog ${u.nogTeGaan} partner(s) te gaan in deze ronde — klik opnieuw om te hervatten.` : ". Ronde afgerond; bekijk het verschillenoverzicht hieronder."}`);
       router.refresh();
     });
   };
@@ -45,7 +45,7 @@ export default function VerrijkingStart({ partners, magBewerken, externeBronnen,
       {succes ? <Melding soort="succes">{succes}</Melding> : null}
       <p className="muted klein-tekst">
         {externeBronnen
-          ? "Per ronde worden maximaal 20 marktpartijen via internet verrijkt (minst recent geraadpleegde eerst): website opzoeken als die ontbreekt, home/over ons/projecten/duurzaamheid lezen, en voorstellen doen voor website, KVK, plaats, omschrijving, referenties en factorwaarden."
+          ? "Per ronde worden maximaal 20 marktpartijen via internet verrijkt (minst recent geraadpleegde eerst): website opzoeken als die ontbreekt, home/over ons/projecten/duurzaamheid lezen, en voorstellen doen voor website, KVK, plaats, omschrijving, referenties en kenmerkwaarden."
           : "Externe bronnen staan uit: alleen de vastgelegde profieltekst of geplakte tekst wordt gebruikt."}
       </p>
       {openRonde ? (
@@ -82,7 +82,7 @@ export default function VerrijkingStart({ partners, magBewerken, externeBronnen,
       {budgetOverschreden ? <Melding soort="waarschuwing">AI-maandbudget bereikt: rondes zijn gepauzeerd. Eén marktpartij verrijken kan nog.</Melding> : schatting.overschrijdtBudget ? <Melding soort="waarschuwing">Deze ronde zou het maandbudget overschrijden. Een geplande ronde start in dat geval niet automatisch; handmatig starten verwerkt 20 marktpartijen per klik.</Melding> : null}
       <div className="formulierActies">
         <button type="button" className="knop" disabled={bezig || !magBewerken || budgetOverschreden || (!openRonde && !schatting.partners)} onClick={() => draai()}>
-          {bezig ? "Bezig…" : openRonde ? "Ronde hervatten (volgende 20)" : "Ronde starten (per 20 partners)"}
+          {bezig ? "Bezig…" : openRonde ? "Ronde hervatten (volgende 20)" : "Ronde starten (per 20 marktpartijen)"}
         </button>
         {!magBewerken ? <span className="muted">Recht &lsquo;bewerken&rsquo; vereist.</span> : null}
       </div>

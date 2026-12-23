@@ -2,13 +2,11 @@
 import Link from "next/link";
 import DiscoveryStart from "@/components/discovery/DiscoveryStart";
 import KandidaatKaart from "@/components/discovery/KandidaatKaart";
-import AandraagPaneel from "@/components/discovery/AandraagPaneel";
 import WachtrijActies from "@/components/discovery/WachtrijActies";
 import { Kaart, Knop, Leeg, PaginaKop } from "@/components/ui";
 import { heeftRecht, huidigeGebruiker } from "@/lib/auth";
 import type { DiscoveryStatus } from "@/lib/domain/types";
 import { getDb } from "@/lib/store";
-import { aiAan } from "@/lib/aiplatform";
 
 // Discovery en aandragen raadplegen internetbronnen; server actions mogen tot 60 s duren (Vercel).
 export const maxDuration = 300;
@@ -38,8 +36,8 @@ export default async function DiscoveryPagina({ searchParams }: { searchParams: 
     <>
       <PaginaKop
         eyebrow="Ophalen"
-        titel="Nieuwe marktpartijen"
-        intro="Vind onbekende partijen op basis van een projectprofiel. Een geaccepteerde kandidaat wordt een concept; pas na vrijgave door een beheerder telt hij mee."
+        titel="Nieuwe marktpartijen zoeken"
+        intro="Gericht zoeken naar partijen die nog niet in het bestand staan: kies rollen, trefwoorden en regio, of neem ze over uit een project. Ook voor partijen waarmee Blauwhoed (nog) niet werkt. Een geaccepteerde kandidaat wordt een concept; pas na vrijgave door een beheerder komt hij in het bestand."
         acties={
           <Knop href="/beheer/ophalen?tab=marktpartijen" variant="secundair">
             Instellingen
@@ -47,14 +45,14 @@ export default async function DiscoveryPagina({ searchParams }: { searchParams: 
         }
       />
 
-      <div className="raster raster-2">
-        <Kaart titel="Zoekopdracht starten">
-          <DiscoveryStart profielen={db.zoekprofielen ?? []} projecten={projecten} magStarten={magStarten} />
-        </Kaart>
-        <Kaart titel="AI draagt marktpartijen aan">
-          <AandraagPaneel profielen={(db.zoekprofielen ?? []).map((z) => ({ id: z.id, naam: z.naam, trefwoorden: z.trefwoorden }))} magAandragen={heeftRecht(gebruiker.rol, "beheer")} aiActief={aiAan()} />
-        </Kaart>
-      </div>
+      <Kaart titel="Zoekopdracht starten">
+        <p className="muted klein-tekst">
+          Verschil met <Link href="/verrijking">Verrijken</Link>: Verrijken vult de marktpartijen aan die al in het bestand staan en laat AI
+          daarnaast in het algemeen nieuwe partijen aandragen. Hier zoek je zelf gericht, met je eigen rollen, trefwoorden en regio.
+          Bronnen zijn websites, brancheverenigingen en registers; certificaatdatabases zijn één bron onder vele.
+        </p>
+        <DiscoveryStart profielen={db.zoekprofielen ?? []} projecten={projecten} magStarten={magStarten} />
+      </Kaart>
 
       <Kaart
         titel="Kandidaten"

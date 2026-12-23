@@ -15,7 +15,7 @@ import type { Herkomstniveau } from "@/lib/domain/types";
 import { Badge, BetrouwbaarheidBadge, BronLabel, Melding } from "@/components/ui";
 import { FactorWaardeVeld, standaardWaarde } from "./FactorWaardeVeld";
 
-// US-50: alle bronnen in rangorde; Blauwdruk-Data vastleggen is voorbehouden aan de beheerder (server controleert).
+// US-50: alle bronnen in rangorde; Kernprofiel vastleggen is voorbehouden aan de beheerder (server controleert).
 const BRONNEN: Bron[] = ALLE_BRONNEN;
 
 type Props = {
@@ -170,7 +170,7 @@ export default function FactorenBeheer({ partnerId, rollen, factoren, effectief,
       {magBewerken ? (
         <div className="formulierActies" style={{ marginBottom: 14 }}>
           <button type="button" className="knop klein" onClick={() => setToonToevoegen((v) => !v)}>
-            {toonToevoegen ? "Sluiten" : "Factorwaarde toevoegen"}
+            {toonToevoegen ? "Sluiten" : "Kenmerkwaarde toevoegen"}
           </button>
         </div>
       ) : null}
@@ -185,7 +185,7 @@ export default function FactorenBeheer({ partnerId, rollen, factoren, effectief,
           }}
         />
       ) : null}
-      {perCategorie.length === 0 ? <p className="muted">Nog geen factorwaarden. Voeg een opgave toe of leg projecthistorie vast.</p> : null}
+      {perCategorie.length === 0 ? <p className="muted">Nog geen kenmerkwaarden. Voeg een opgave toe.</p> : null}
       {perCategorie.map(([cat, rijen]) => (
         <div key={cat} className="factorGroep">
           <h3>{cat}</h3>
@@ -439,7 +439,7 @@ function ToevoegFormulier({ partnerId, rollen, factoren, onKlaar }: { partnerId:
   const [bezig, start] = useTransition();
   const [fout, setFout] = useState<string | null>(null);
   const keuze = useMemo(
-    () => factoren.filter((f) => f.actief && !f.afgeleid && (f.rollen.length === 0 || f.rollen.some((r) => rollen.includes(r)))).sort((a, b) => a.code.localeCompare(b.code)),
+    () => factoren.filter((f) => f.actief && !f.afgeleid && (f.rollen.length === 0 || f.rollen.some((r) => rollen.includes(r)))),
     [factoren, rollen]
   );
   const [factorId, setFactorId] = useState(keuze[0]?.id ?? "");
@@ -474,7 +474,7 @@ function ToevoegFormulier({ partnerId, rollen, factoren, onKlaar }: { partnerId:
     });
   }
 
-  if (!factor) return <p className="muted">Geen invulbare factoren voor de rollen van deze marktpartij.</p>;
+  if (!factor) return <p className="muted">Geen invulbare kenmerken voor de rollen van deze marktpartij.</p>;
 
   return (
     <form className="formulier inlineFormulier" onSubmit={verzend} style={{ marginBottom: 20 }}>
@@ -483,10 +483,17 @@ function ToevoegFormulier({ partnerId, rollen, factoren, onKlaar }: { partnerId:
         <label>
           Factor
           <select value={factorId} onChange={(e) => kiesFactor(e.target.value)}>
-            {keuze.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.code} {f.naam}
-              </option>
+            {/* Volgorde en groepen van de Excel (catalogusvolgorde). */}
+            {Array.from(new Set(keuze.map((f) => f.categorie))).map((cat) => (
+              <optgroup key={cat} label={cat}>
+                {keuze
+                  .filter((f) => f.categorie === cat)
+                  .map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.naam}
+                    </option>
+                  ))}
+              </optgroup>
             ))}
           </select>
         </label>

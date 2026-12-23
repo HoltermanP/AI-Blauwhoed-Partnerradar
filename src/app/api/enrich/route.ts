@@ -16,7 +16,7 @@ export async function POST(request: Request) {
       field: "Actualisatie",
       current: "",
       suggestion: "Plan periodieke check op Conceptenboulevard, woningconceptenbrochure en organisatiewebsite.",
-      source: "Bronnenstrategie Blauwhoed partneroverzicht",
+      source: "Bronnenstrategie Blauwhoed marktpartijenoverzicht",
       confidence: 0.75
     }
   ];

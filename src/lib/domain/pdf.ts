@@ -44,7 +44,7 @@ function uit(doc: jsPDF): Buffer {
 export function partnersPdf(db: Database, metGearchiveerd = false): Buffer {
   const partners = db.partners.filter((p) => (metGearchiveerd || p.status !== "gearchiveerd") && p.status !== "concept").sort((a, b) => a.naam.localeCompare(b.naam));
   const doc = nieuwDoc(true);
-  kop(doc, "Marktpartijoverzicht", `${partners.length} partners · statussen en kerngegevens`);
+  kop(doc, "Marktpartijoverzicht", `${partners.length} marktpartijen · statussen en kerngegevens`);
   autoTable(doc, {
     startY: 28,
     styles: { fontSize: 8, cellPadding: 1.5 },
@@ -68,7 +68,7 @@ export function partnersPdf(db: Database, metGearchiveerd = false): Buffer {
 /** Projecthistorie als PDF. */
 export function historiePdf(db: Database): Buffer {
   const doc = nieuwDoc(true);
-  kop(doc, "Projecthistorie", `${db.engagements.length} engagements · ${db.evaluaties.length} evaluaties`);
+  kop(doc, "Projecthistorie", `${db.engagements.length} projectdeelnames · ${db.evaluaties.length} evaluaties`);
   autoTable(doc, {
     startY: 28,
     styles: { fontSize: 8, cellPadding: 1.5 },
@@ -107,7 +107,7 @@ export function partnerDossierPdf(p: Partner, db: Database): Buffer {
   const naY = (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 60;
   doc.setFontSize(12);
   doc.setTextColor(...BLAUW);
-  doc.text("Factorwaarden (met herkomst en status, eis 1)", 14, naY + 10);
+  doc.text("Kenmerkwaarden (met herkomst en status, eis 1)", 14, naY + 10);
   autoTable(doc, {
     startY: naY + 13,
     styles: { fontSize: 8, cellPadding: 1.4 },
